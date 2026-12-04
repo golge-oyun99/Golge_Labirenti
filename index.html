@@ -536,15 +536,15 @@
 
     // --- SAVAŞ MAPI YARATIK TÜRLERİ ---
     const ARENA_MONSTER_TYPES = [
-        { type: 'skeleton', name: 'İskelet Savaşçı', maxHp: 85, damage: 12, speed: 2.6, bodyColor: 0xe2e8f0, eyeColor: 0x38bdf8, scale: 1.0 },
-        { type: 'zombie', name: 'Lanetli Zombi', maxHp: 110, damage: 15, speed: 2.0, bodyColor: 0x15803d, eyeColor: 0xfacc15, scale: 1.08 },
-        { type: 'imp', name: 'Küçük İblis', maxHp: 75, damage: 14, speed: 3.1, bodyColor: 0x991b1b, eyeColor: 0xfef08a, scale: 0.85 },
-        { type: 'slime', name: 'Zehirli Balçık', maxHp: 95, damage: 11, speed: 2.2, bodyColor: 0x10b981, eyeColor: 0xffffff, scale: 1.15 }
+        { type: 'skeleton', name: 'İskelet Savaşçı', maxHp: 85, damage: 12, speed: 1.75, bodyColor: 0xe2e8f0, eyeColor: 0x38bdf8, scale: 1.0 },
+        { type: 'zombie', name: 'Lanetli Zombi', maxHp: 110, damage: 15, speed: 1.35, bodyColor: 0x15803d, eyeColor: 0xfacc15, scale: 1.08 },
+        { type: 'imp', name: 'Küçük İblis', maxHp: 75, damage: 14, speed: 2.1, bodyColor: 0x991b1b, eyeColor: 0xfef08a, scale: 0.85 },
+        { type: 'slime', name: 'Zehirli Balçık', maxHp: 95, damage: 11, speed: 1.45, bodyColor: 0x10b981, eyeColor: 0xffffff, scale: 1.15 }
     ];
 
     const WOLF_PACK_TYPES = {
-        wolf: { type: 'wolf', name: 'Kurt', maxHp: 65, damage: 10, speed: 3.1, bodyColor: 0x64748b, eyeColor: 0xfef08a, scale: 0.92, goldReward: 3 },
-        alpha_wolf: { type: 'alpha_wolf', name: 'Alfa Kurt', maxHp: 115, damage: 16, speed: 3.4, bodyColor: 0x1e293b, eyeColor: 0xef4444, scale: 1.22, goldReward: 3 }
+        wolf: { type: 'wolf', name: 'Kurt', maxHp: 65, damage: 10, speed: 2.05, bodyColor: 0x64748b, eyeColor: 0xfef08a, scale: 0.92, goldReward: 3 },
+        alpha_wolf: { type: 'alpha_wolf', name: 'Alfa Kurt', maxHp: 115, damage: 16, speed: 2.3, bodyColor: 0x1e293b, eyeColor: 0xef4444, scale: 1.22, goldReward: 3 }
     };
 
     const BOSS_RESPAWN_STORAGE_KEY = 'golge_labirenti_boss_respawn_v1';
@@ -3904,6 +3904,30 @@
 
     function update(dt) {
         if (!gameActive || !playerMesh) return;
+
+        if (keys.KeyQ || keys.ArrowLeft) player.yaw += 2.1 * dt;
+        if (keys.KeyE || keys.ArrowRight) player.yaw -= 2.1 * dt;
+
+        let forwardInput = 0;
+        let strafeInput = 0;
+        if (keys.KeyW || keys.ArrowUp) forwardInput += 1;
+        if (keys.KeyS || keys.ArrowDown) forwardInput -= 1;
+        if (keys.KeyA) strafeInput += 1;
+        if (keys.KeyD) strafeInput -= 1;
+
+        if (Math.abs(joyVecX) > 0.05 || Math.abs(joyVecY) > 0.05) {
+            forwardInput -= joyVecY;
+            strafeInput -= joyVecX;
+        }
+
+        const inputMag = Math.hypot(forwardInput, strafeInput);
+        if (inputMag > 1) {
+            forwardInput /= inputMag;
+            strafeInput /= inputMag;
+        }
+
+        const sinY = Math.sin(player.yaw);
+        const cosY = Math.cos(player.yaw);
 
         if (attackCooldown > 0) attackCooldown = Math.max(0, attackCooldown - dt);
         if (gameMode === 'battle' && (mobileAttackHeld || keys.Space || keys.KeyF) && attackCooldown <= 0) {
