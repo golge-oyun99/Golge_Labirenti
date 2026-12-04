@@ -193,7 +193,7 @@
         <div class="absolute bottom-3 right-3 flex items-end gap-1.5">
             <div id="skill-bubbles-bar" class="flex flex-wrap justify-end max-w-[180px] sm:max-w-[340px] items-center gap-1 mb-0.5"></div>
 
-            <button id="mobile-attack-btn" type="button" onclick="performBattleAttack()" class="hidden pointer-events-auto w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-rose-500/90 to-red-700/90 active:scale-90 border-2 border-rose-300/80 text-white font-black text-[10px] tracking-wider shadow-lg flex flex-col items-center justify-center backdrop-blur-sm p-2">
+            <button id="mobile-attack-btn" type="button" ontouchstart="event.preventDefault(); mobileAttackHeld = true; performBattleAttack();" ontouchend="mobileAttackHeld = false;" ontouchcancel="mobileAttackHeld = false;" onmousedown="mobileAttackHeld = true; performBattleAttack();" onmouseup="mobileAttackHeld = false;" onmouseleave="mobileAttackHeld = false;" class="hidden pointer-events-auto w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-rose-500/90 to-red-700/90 active:scale-90 border-2 border-rose-300/80 text-white font-black text-[10px] tracking-wider shadow-lg flex flex-col items-center justify-center backdrop-blur-sm p-2">
                 <span class="text-base leading-none">⚔️</span>
                 <span class="text-[8px] font-bold mt-0.5">VUR</span>
             </button>
@@ -536,15 +536,15 @@
 
     // --- SAVAŞ MAPI YARATIK TÜRLERİ ---
     const ARENA_MONSTER_TYPES = [
-        { type: 'skeleton', name: 'İskelet Savaşçı', maxHp: 85, damage: 12, speed: 4.5, bodyColor: 0xe2e8f0, eyeColor: 0x38bdf8, scale: 1.0 },
-        { type: 'zombie', name: 'Lanetli Zombi', maxHp: 110, damage: 15, speed: 3.5, bodyColor: 0x15803d, eyeColor: 0xfacc15, scale: 1.08 },
-        { type: 'imp', name: 'Küçük İblis', maxHp: 75, damage: 14, speed: 5.4, bodyColor: 0x991b1b, eyeColor: 0xfef08a, scale: 0.85 },
-        { type: 'slime', name: 'Zehirli Balçık', maxHp: 95, damage: 11, speed: 3.8, bodyColor: 0x10b981, eyeColor: 0xffffff, scale: 1.15 }
+        { type: 'skeleton', name: 'İskelet Savaşçı', maxHp: 85, damage: 12, speed: 2.6, bodyColor: 0xe2e8f0, eyeColor: 0x38bdf8, scale: 1.0 },
+        { type: 'zombie', name: 'Lanetli Zombi', maxHp: 110, damage: 15, speed: 2.0, bodyColor: 0x15803d, eyeColor: 0xfacc15, scale: 1.08 },
+        { type: 'imp', name: 'Küçük İblis', maxHp: 75, damage: 14, speed: 3.1, bodyColor: 0x991b1b, eyeColor: 0xfef08a, scale: 0.85 },
+        { type: 'slime', name: 'Zehirli Balçık', maxHp: 95, damage: 11, speed: 2.2, bodyColor: 0x10b981, eyeColor: 0xffffff, scale: 1.15 }
     ];
 
     const WOLF_PACK_TYPES = {
-        wolf: { type: 'wolf', name: 'Kurt', maxHp: 65, damage: 10, speed: 5.2, bodyColor: 0x64748b, eyeColor: 0xfef08a, scale: 0.92, goldReward: 3 },
-        alpha_wolf: { type: 'alpha_wolf', name: 'Alfa Kurt', maxHp: 115, damage: 16, speed: 5.6, bodyColor: 0x1e293b, eyeColor: 0xef4444, scale: 1.22, goldReward: 3 }
+        wolf: { type: 'wolf', name: 'Kurt', maxHp: 65, damage: 10, speed: 3.1, bodyColor: 0x64748b, eyeColor: 0xfef08a, scale: 0.92, goldReward: 3 },
+        alpha_wolf: { type: 'alpha_wolf', name: 'Alfa Kurt', maxHp: 115, damage: 16, speed: 3.4, bodyColor: 0x1e293b, eyeColor: 0xef4444, scale: 1.22, goldReward: 3 }
     };
 
     const BOSS_RESPAWN_STORAGE_KEY = 'golge_labirenti_boss_respawn_v1';
@@ -2546,9 +2546,9 @@
             addWorldMesh(bossMesh);
             arenaBoss = {
                 name: 'Kızıl Kıyamet Lordu',
-                hp: 1500,
-                maxHp: 1500,
-                speed: 2.3,
+                hp: 1000,
+                maxHp: 1000,
+                speed: 1.65,
                 x: bossSpot.x,
                 z: bossSpot.z,
                 provoked: false,
@@ -3038,8 +3038,10 @@
     const keys = {
         KeyW: false, KeyA: false, KeyS: false, KeyD: false,
         ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false,
-        KeyQ: false, KeyE: false, ShiftLeft: false, ShiftRight: false
+        KeyQ: false, KeyE: false, ShiftLeft: false, ShiftRight: false,
+        Space: false, KeyF: false
     };
+    let mobileAttackHeld = false;
 
     window.addEventListener('keydown', (e) => {
         if (e.code in keys) keys[e.code] = true;
@@ -3160,6 +3162,7 @@
             if (!gameActive) return;
             for (let i = 0; i < e.changedTouches.length; i++) {
                 const t = e.changedTouches[i];
+                if (t.target && t.target.closest('button, input, #joystick-zone')) continue;
                 if (t.identifier !== joyTouchId && camTouchId === null) {
                     camTouchId = t.identifier;
                     lastCamTouchX = t.clientX;
@@ -3903,28 +3906,8 @@
         if (!gameActive || !playerMesh) return;
 
         if (attackCooldown > 0) attackCooldown = Math.max(0, attackCooldown - dt);
-
-        const turnSpeed = 2.2;
-        if (keys.KeyQ || keys.ArrowLeft) player.yaw += turnSpeed * dt;
-        if (keys.KeyE || keys.ArrowRight) player.yaw -= turnSpeed * dt;
-
-        const sinY = Math.sin(player.yaw);
-        const cosY = Math.cos(player.yaw);
-
-        let forwardInput = 0;
-        let strafeInput = 0;
-        if (keys.KeyW || keys.ArrowUp) forwardInput += 1;
-        if (keys.KeyS || keys.ArrowDown) forwardInput -= 1;
-        if (keys.KeyA) strafeInput += 1;
-        if (keys.KeyD) strafeInput -= 1;
-
-        if (Math.abs(joyVecY) > 0.08) forwardInput -= joyVecY;
-        if (Math.abs(joyVecX) > 0.08) strafeInput -= joyVecX;
-
-        const inputMag = Math.hypot(forwardInput, strafeInput);
-        if (inputMag > 1) {
-            forwardInput /= inputMag;
-            strafeInput /= inputMag;
+        if (gameMode === 'battle' && (mobileAttackHeld || keys.Space || keys.KeyF) && attackCooldown <= 0) {
+            performBattleAttack();
         }
 
         const wantsSprint = keys.ShiftLeft || keys.ShiftRight || mobileSprintActive;
