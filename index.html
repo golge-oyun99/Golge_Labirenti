@@ -173,6 +173,16 @@
             <button type="button" onclick="openMarketModal()" title="Kıyafet, Araba, Silah & Yetenek Marketi" class="pointer-events-auto glass-panel px-2 py-1 rounded-xl border-amber-400/60 hover:border-amber-300 bg-amber-500/15 text-[11px] font-extrabold text-amber-300 shadow-lg transition shrink-0 flex items-center gap-1">
                 <span>🛍️</span><span class="hidden sm:inline">Market</span>
             </button>
+            <!-- Oyun İçi Açılır/Kapanır Karecikli Envanter Butonu -->
+            <button type="button" onclick="toggleInventoryPanel()" title="Envanter (Tuş: I)" class="pointer-events-auto glass-panel px-2.5 py-1 rounded-xl border-cyan-400/60 hover:border-cyan-300 bg-cyan-500/15 text-[11px] font-extrabold text-cyan-200 shadow-lg transition shrink-0 flex items-center gap-1.5">
+                <svg viewBox="0 0 24 24" class="w-4 h-4 text-cyan-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1">
+                    <rect x="3" y="3" width="7" height="7" rx="1.5" fill="rgba(56, 189, 248, 0.25)"/>
+                    <rect x="14" y="3" width="7" height="7" rx="1.5" fill="rgba(56, 189, 248, 0.25)"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1.5" fill="rgba(56, 189, 248, 0.25)"/>
+                    <rect x="14" y="14" width="7" height="7" rx="1.5" fill="rgba(56, 189, 248, 0.25)"/>
+                </svg>
+                <span>Envanter</span>
+            </button>
             <!-- Oyun İçi Çıkış (Ana Menüye Dönüş) Butonu -->
             <button type="button" onclick="openCharacterMenu()" title="Ana Menüye Çık" class="pointer-events-auto glass-panel px-2 py-1 rounded-xl border-rose-500/50 hover:border-rose-400 bg-rose-500/15 text-[10px] font-extrabold text-rose-300 shadow-lg transition shrink-0">
                 🚪 Çıkış
@@ -180,7 +190,26 @@
         </div>
     </div>
 
-    <!-- ZOMBİ EVİ YAKINLIK ETKİLEŞİM BİLDİRİMİ (TAMİR / SİLAH & MERMİ SATIN AL) -->
+    <!-- AÇILIR / KAPANIR KARECİKLİ ENVANTER PANELİ -->
+    <div id="inventory-drawer" class="hidden absolute top-14 right-2 z-30 w-80 sm:w-96 max-h-[72vh] glass-panel rounded-2xl p-3 border-cyan-400/50 shadow-2xl flex flex-col pointer-events-auto">
+        <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-700/80">
+            <div class="flex items-center gap-2">
+                <svg viewBox="0 0 24 24" class="w-4 h-4 text-cyan-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1">
+                    <rect x="3" y="3" width="7" height="7" rx="1.5" fill="rgba(56, 189, 248, 0.25)"/>
+                    <rect x="14" y="3" width="7" height="7" rx="1.5" fill="rgba(56, 189, 248, 0.25)"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1.5" fill="rgba(56, 189, 248, 0.25)"/>
+                    <rect x="14" y="14" width="7" height="7" rx="1.5" fill="rgba(56, 189, 248, 0.25)"/>
+                </svg>
+                <span class="text-xs font-black text-cyan-300 tracking-wide">ENVANTER SLOTLARI (I)</span>
+            </div>
+            <button type="button" onclick="toggleInventoryPanel(false)" class="px-2 py-0.5 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white font-extrabold text-[10px] transition">
+                ✕ Kapat
+            </button>
+        </div>
+        <div id="inventory-list" class="modal-scroll overflow-y-auto space-y-2.5 pr-0.5 text-[11px]"></div>
+    </div>
+
+    <!-- ZOMBİ EVİ YAKINLIK ETKİLEŞİM BİLDİRİMİ -->
     <div id="zombie-interact-prompt" class="hidden absolute bottom-24 left-1/2 -translate-x-1/2 z-20 glass-panel px-3.5 py-2 rounded-xl border-amber-400/70 bg-slate-950/90 text-center shadow-xl pointer-events-auto flex items-center gap-2">
         <span id="zombie-prompt-text" class="text-xs font-extrabold text-amber-300">Etkileşim</span>
         <button id="zombie-prompt-btn" type="button" onclick="triggerZombieContextAction()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black text-[11px] shadow transition">
@@ -201,13 +230,11 @@
 
     <!-- MOBİL / ANDROID DOKUNMATİK KONTROLLER -->
     <div id="mobile-controls" class="hidden absolute inset-0 z-20 pointer-events-none">
-        <!-- Sol Alt: Sanal Joystick -->
         <div id="joystick-zone" class="pointer-events-auto absolute bottom-3 left-3 w-24 h-24 rounded-full bg-slate-900/50 border border-cyan-400/50 backdrop-blur-sm flex items-center justify-center shadow-lg">
             <div class="w-12 h-12 rounded-full border border-cyan-400/20 pointer-events-none"></div>
             <div id="joystick-knob" class="w-9 h-9 rounded-full bg-gradient-to-br from-cyan-400/90 to-blue-600/90 border border-white/70 shadow-md absolute pointer-events-none" style="transform: translate(0px, 0px);"></div>
         </div>
 
-        <!-- Sağ Alt: Yetenek Baloncukları, Şarjör, Tamir, Saldırı & Koşu/Turbo Butonları -->
         <div class="absolute bottom-3 right-3 flex items-end gap-1.5">
             <div id="skill-bubbles-bar" class="flex flex-wrap justify-end max-w-[180px] sm:max-w-[340px] items-center gap-1 mb-0.5"></div>
 
@@ -241,14 +268,13 @@
                     <div id="auth-demon-icon" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden border border-rose-500/70 shrink-0"></div>
                     <div class="min-w-0">
                         <h2 class="text-sm sm:text-xl font-black bg-gradient-to-r from-cyan-400 to-purple-400 bg-clip-text text-transparent truncate">GÖLGE MACERASI — OYUNCU HESABI</h2>
-                        <p class="text-[10px] sm:text-[11px] text-slate-400">Kayıt ol veya 6 kayıt yuvasından birini yükle.</p>
+                        <p class="text-[10px] sm:text-[11px] text-slate-400">Önce kayıt ol, ardından kayıtlı kullanıcı adı ve şifrenle giriş yap.</p>
                     </div>
                 </div>
                 <span class="px-2 py-1 rounded-lg bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 text-[10px] font-bold shrink-0">6 Yuva</span>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <!-- Sol: Yeni Kayıt / Hızlı Giriş Formu -->
                 <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex flex-col justify-between">
                     <div class="space-y-2">
                         <div class="text-xs font-extrabold text-cyan-300 uppercase tracking-wider">Yeni Kayıt veya Hesap Girişi</div>
@@ -257,7 +283,7 @@
                             <input id="auth-username" type="text" maxlength="16" placeholder="Örn: GölgeAvcısı" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-400">
                         </div>
                         <div>
-                            <label class="block text-[10px] text-slate-400 mb-1">Hesap Şifresi / PIN</label>
+                            <label class="block text-[10px] text-slate-400 mb-1">Hesap Şifresi / PIN (En az 4 karakter)</label>
                             <input id="auth-password" type="password" maxlength="16" placeholder="••••••" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-400">
                         </div>
                         <div id="auth-feedback" class="text-[11px] font-bold text-amber-300 min-h-[16px]"></div>
@@ -272,7 +298,6 @@
                     </div>
                 </div>
 
-                <!-- Sağ: 6 Kayıt Yuvası -->
                 <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
                     <div class="flex items-center justify-between mb-2">
                         <span class="text-xs font-extrabold text-amber-300 uppercase tracking-wider">Kayıtlı Hesap Yuvaları</span>
@@ -324,12 +349,9 @@
                 </div>
             </div>
 
-            <!-- Karakter Kartları (Mobilde 3x2, Geniş Ekranda 6x1) -->
             <div id="character-grid" class="grid grid-cols-3 sm:grid-cols-6 gap-2 mb-3"></div>
 
-            <!-- Oyun Modu Seçimi (6 Mod) -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-2 border-t border-slate-800">
-                <!-- 1. Tek Oyunculu Labirent -->
                 <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-2.5 flex flex-col justify-between">
                     <div class="mb-2">
                         <div class="text-[11px] font-bold text-cyan-400 uppercase tracking-wider">Tek Oyunculu Labirent</div>
@@ -340,21 +362,19 @@
                     </button>
                 </div>
 
-                <!-- 2. Altın Savaş Mapı -->
                 <div class="bg-gradient-to-br from-amber-950/60 to-rose-950/50 border border-amber-500/50 rounded-xl p-2.5 flex flex-col justify-between">
                     <div class="mb-2">
                         <div class="flex items-center justify-between">
                             <span class="text-[11px] font-extrabold text-amber-300 uppercase tracking-wider">⚔️ Altın Savaş Mapı</span>
-                            <span class="px-1.5 py-0.5 rounded bg-rose-600/40 text-[9px] font-black text-rose-200">ARENA</span>
+                            <span class="px-1.5 py-0.5 rounded bg-rose-600/40 text-[9px] font-black text-rose-200">2 BÖLÜM</span>
                         </div>
-                        <p class="text-[10px] text-slate-300">Silah bul, Dev Boss, kurt sürüleri ve yaratıklarla savaş!</p>
+                        <p class="text-[10px] text-slate-300">Boss ölünce 1 dk geçit kapısından 2. Bölüme (1500 HP Boss) geç!</p>
                     </div>
                     <button type="button" onclick="startBattleMap()" class="w-full py-2 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-white font-extrabold text-xs shadow-lg shadow-amber-500/25 transition active:scale-95">
                         ⚔️ SAVAŞ MAPINA GİR
                     </button>
                 </div>
 
-                <!-- 3. Dağ Zirvesi Parkuru -->
                 <div class="bg-gradient-to-br from-emerald-950/70 to-teal-950/60 border border-emerald-500/50 rounded-xl p-2.5 flex flex-col justify-between">
                     <div class="mb-2">
                         <div class="flex items-center justify-between">
@@ -368,7 +388,6 @@
                     </button>
                 </div>
 
-                <!-- 4. Çöl Araba Pisti (Çarpışan Araba) -->
                 <div class="bg-gradient-to-br from-yellow-950/70 to-amber-950/60 border border-yellow-500/50 rounded-xl p-2.5 flex flex-col justify-between">
                     <div class="mb-2">
                         <div class="flex items-center justify-between">
@@ -382,7 +401,6 @@
                     </button>
                 </div>
 
-                <!-- 5. Zombi Hayatta Kalma Evi -->
                 <div class="bg-gradient-to-br from-lime-950/75 to-emerald-950/60 border border-lime-500/50 rounded-xl p-2.5 flex flex-col justify-between">
                     <div class="mb-2">
                         <div class="flex items-center justify-between">
@@ -396,7 +414,6 @@
                     </button>
                 </div>
 
-                <!-- 6. Çok Oyunculu (Multiplayer) -->
                 <div class="bg-slate-900/75 border border-purple-500/30 rounded-xl p-2.5 flex flex-col justify-between">
                     <div class="flex flex-wrap items-center justify-between gap-1 mb-1.5">
                         <span class="text-[11px] font-bold text-purple-400 uppercase tracking-wider">🌐 Online Oda</span>
@@ -491,6 +508,9 @@
                     </button>
                     <button id="mkt-tab-guns" type="button" onclick="switchMarketTab('guns')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-800/70 text-lime-300 transition">
                         🔫 Zombi Silahları (10)
+                    </button>
+                    <button id="mkt-tab-arena" type="button" onclick="switchMarketTab('arena')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-800/70 text-orange-300 transition">
+                        ⚔️ Arena Silahları (8)
                     </button>
                     <button id="mkt-tab-parkour" type="button" onclick="switchMarketTab('parkour')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-800/70 text-emerald-300 transition">
                         🎒 Dağ Parkuru Eşyası
@@ -607,7 +627,7 @@
         { id: 'car_pharaoh', name: 'Firavun Altın Lowrider', desc: 'Efsanevi Çöl Kralı & Altın Jant | 175 HP', price: 1350, maxHp: 175, speedMult: 1.2, ramBonus: 1.38, bodyColor: 0xf59e0b, midColor: 0x991b1b, skirtColor: 0x090d16, accentColor: 0xfef08a, hexColor: '#f59e0b', midHex: '#991b1b', style: 'lowrider', scale: 1.14 }
     ];
 
-    // --- SAVAŞ & ZOMBİ EVİ SİLAHLARI (10 MARKET SİLAHI + 4 DUVAR SİLAHI) ---
+    // --- SAVAŞ & ZOMBİ EVİ SİLAHLARI ---
     const WEAPON_TYPES = {
         staff: { id: 'staff', name: 'Büyücü Asası', icon: '🪄', damage: 34, range: 13.5, cooldown: 0.55, color: 0xa855f7, projectile: true },
         sword: { id: 'sword', name: 'Şövalye Kılıcı', icon: '🗡️', damage: 42, range: 3.4, cooldown: 0.48, color: 0x38bdf8, projectile: false },
@@ -628,10 +648,21 @@
         z_thompson: { id: 'z_thompson', name: 'Tamburlu Thompson', desc: '50 mermilik dev tambur şarjörlü klasik (50/200)', marketOnly: true, marketPrice: 1300, damage: 38, range: 26, cooldown: 0.12, color: 0xeab308, projectile: true, bulletSpeed: 45, pellets: 1, spread: 0.035, gunSound: 'rifle', magSize: 50, reserveMax: 200, reloadTime: 1.5, visualStyle: 'drum', bodyHex: '#78350f', trimHex: '#f59e0b' },
         z_barrett: { id: 'z_barrett', name: 'Barrett .50 Kalibre', desc: 'Tek atışta zombi indiren dev dürbünlü (8/40)', marketOnly: true, marketPrice: 1550, damage: 185, range: 45, cooldown: 0.85, color: 0xef4444, projectile: true, bulletSpeed: 60, pellets: 1, spread: 0.002, gunSound: 'sniper', magSize: 8, reserveMax: 40, reloadTime: 1.65, visualStyle: 'sniper', bodyHex: '#0f172a', trimHex: '#ef4444' },
         z_minigun: { id: 'z_minigun', name: 'Gölge Minigun', desc: '100 mermi kapasiteli çok namlulu canavar (100/300)', marketOnly: true, marketPrice: 1850, damage: 35, range: 28, cooldown: 0.07, color: 0xa855f7, projectile: true, bulletSpeed: 46, pellets: 1, spread: 0.06, gunSound: 'rifle', magSize: 100, reserveMax: 300, reloadTime: 1.9, visualStyle: 'minigun', bodyHex: '#312e81', trimHex: '#a855f7' },
-        z_plasma: { id: 'z_plasma', name: 'Plazma Lazer Tüfeği', desc: 'Çift plazma ışını atan gelecek teknolojisi (45/180)', marketOnly: true, marketPrice: 2200, damage: 95, range: 38, cooldown: 0.22, color: 0x06b6d4, projectile: true, bulletSpeed: 56, pellets: 2, spread: 0.025, gunSound: 'sniper', magSize: 45, reserveMax: 180, reloadTime: 1.4, visualStyle: 'plasma', bodyHex: '#083344', trimHex: '#22d3ee' }
+        z_plasma: { id: 'z_plasma', name: 'Plazma Lazer Tüfeği', desc: 'Çift plazma ışını atan gelecek teknolojisi (45/180)', marketOnly: true, marketPrice: 2200, damage: 95, range: 38, cooldown: 0.22, color: 0x06b6d4, projectile: true, bulletSpeed: 56, pellets: 2, spread: 0.025, gunSound: 'sniper', magSize: 45, reserveMax: 180, reloadTime: 1.4, visualStyle: 'plasma', bodyHex: '#083344', trimHex: '#22d3ee' },
+
+        // Altın Savaş Arenası İçin Özel Yüksek Hasarlı Silahlar (500 Altından Başlar, Sadece Savaş Arenasında Kullanılır)
+        a_flameblade: { id: 'a_flameblade', name: 'Alevli Ejderha Kılıcı', desc: 'Boss ve kurtlara yüksek yakın hasar (68 Hasar)', arenaOnly: true, marketPrice: 500, damage: 68, range: 3.9, cooldown: 0.42, color: 0xf97316, projectile: false, visualStyle: 'sword', bodyHex: '#ea580c', trimHex: '#fde047' },
+        a_icewand: { id: 'a_icewand', name: 'Buz Fırtınası Asası', desc: 'Uzak mesafe buz küresi fırlatır (62 Hasar)', arenaOnly: true, marketPrice: 680, damage: 62, range: 17.5, cooldown: 0.46, color: 0x38bdf8, projectile: true, visualStyle: 'staff', bodyHex: '#0284c7', trimHex: '#bae6fd' },
+        a_warhammer: { id: 'a_warhammer', name: 'Titan Savaş Çekici', desc: 'Ağır zırh kıran yıkıcı darbe (86 Hasar)', arenaOnly: true, marketPrice: 880, damage: 86, range: 3.7, cooldown: 0.54, color: 0xeab308, projectile: false, visualStyle: 'club', bodyHex: '#ca8a04', trimHex: '#fef08a' },
+        a_shadowdaggers: { id: 'a_shadowdaggers', name: 'Zehirli Gölge Hançeri', desc: 'Çok hızlı seri suikast vuruşu (54 Hasar)', arenaOnly: true, marketPrice: 1100, damage: 54, range: 3.1, cooldown: 0.20, color: 0x10b981, projectile: false, visualStyle: 'dagger', bodyHex: '#059669', trimHex: '#6ee7b7' },
+        a_phoenixstaff: { id: 'a_phoenixstaff', name: 'Anka Ateş Asası', desc: 'Alev topu yağdıran efsanevi asa (84 Hasar)', arenaOnly: true, marketPrice: 1350, damage: 84, range: 19.0, cooldown: 0.40, color: 0xef4444, projectile: true, visualStyle: 'staff', bodyHex: '#dc2626', trimHex: '#fca5a5' },
+        a_excalibur: { id: 'a_excalibur', name: 'Kutsal Excalibur Kılıcı', desc: 'Dev Boss avcısı kutsal kılıç (112 Hasar)', arenaOnly: true, marketPrice: 1650, damage: 112, range: 4.3, cooldown: 0.38, color: 0xfbbf24, projectile: false, visualStyle: 'sword', bodyHex: '#f59e0b', trimHex: '#ffffff' },
+        a_voidstaff: { id: 'a_voidstaff', name: 'Karanlık Boşluk Asası', desc: 'Yüksek enerjili mor plazma küresi (125 Hasar)', arenaOnly: true, marketPrice: 1950, damage: 125, range: 21.0, cooldown: 0.36, color: 0xa855f7, projectile: true, visualStyle: 'staff', bodyHex: '#7e22ce', trimHex: '#e9d5ff' },
+        a_godslayer: { id: 'a_godslayer', name: 'Kıyamet Lordu Kılıcı', desc: 'Arenanın en güçlü efsanevi kılıcı (155 Hasar)', arenaOnly: true, marketPrice: 2300, damage: 155, range: 4.6, cooldown: 0.34, color: 0xf43f5e, projectile: false, visualStyle: 'sword', bodyHex: '#be123c', trimHex: '#fde047' }
     };
 
     const ZOMBIE_MARKET_GUNS = Object.values(WEAPON_TYPES).filter((w) => w.marketOnly);
+    const ARENA_MARKET_WEAPONS = Object.values(WEAPON_TYPES).filter((w) => w.arenaOnly);
 
     // --- SAVAŞ MAPI YARATIK TÜRLERİ ---
     const ARENA_MONSTER_TYPES = [
@@ -683,7 +714,6 @@
     let selectedGender = 'female';
     let selectedChar = CHARACTERS.female[0];
     let savedLevel = 1;
-    // Her haritanın kendi altın bakiyesi vardır; bir haritada kazanılan para diğerinde geçerli değildir!
     let mapGold = { maze: 0, battle: 0, parkour: 0, bumper: 0, zombie: 0 };
     let ownedCharacters = ['yuki', 'hana', 'akira', 'ren'];
     let ownedOutfits = ['f_starter', 'm_starter'];
@@ -692,6 +722,8 @@
     let equippedCar = 'car_buggy';
     let ownedZombieGuns = [];
     let equippedZombieGun = null;
+    let ownedArenaWeapons = [];
+    let equippedArenaWeapon = null;
     let parkourResumeBags = 0;
     let parkourLastCheckpoint = { x: 0, z: 0, level: 1 };
     let ownedSkills = [];
@@ -716,6 +748,8 @@
     let gameMode = 'maze'; // 'maze' | 'battle' | 'parkour' | 'bumper' | 'zombie'
     let mpRoomMode = 'battle';
     let level = 1;
+    let battleStage = 1;
+    let battleStagePortal = null;
     let parkourLevel = 1;
     let zombieStage = 1;
     let zombieWave = 1;
@@ -740,6 +774,7 @@
     let groundWeapons = [];
     let battleMonsters = [];
     let arenaBoss = null;
+    let bossLootDrops = [];
     let enemyProjectiles = [];
     let projectiles = [];
     let terrainHills = [];
@@ -814,6 +849,8 @@
             equippedCar,
             ownedZombieGuns: [...ownedZombieGuns],
             equippedZombieGun,
+            ownedArenaWeapons: [...ownedArenaWeapons],
+            equippedArenaWeapon,
             parkourResumeBags,
             ownedSkills: [...ownedSkills],
             selectedGender,
@@ -850,6 +887,8 @@
         equippedCar = acc.equippedCar || 'car_buggy';
         ownedZombieGuns = (acc.ownedZombieGuns || []).filter((id) => Boolean(WEAPON_TYPES[id]));
         equippedZombieGun = acc.equippedZombieGun || null;
+        ownedArenaWeapons = (acc.ownedArenaWeapons || []).filter((id) => Boolean(WEAPON_TYPES[id]));
+        equippedArenaWeapon = acc.equippedArenaWeapon || null;
         parkourResumeBags = Math.min(10, Math.max(0, acc.parkourResumeBags || 0));
         ownedSkills = (acc.ownedSkills || []).filter((id) => SKILLS.some((s) => s.id === id));
         selectedGender = acc.selectedGender || 'female';
@@ -936,6 +975,22 @@
             fb.textContent = 'Lütfen en az 2 karakterli bir kullanıcı adı girin!';
             return;
         }
+        if (pwd.length < 4) {
+            fb.className = 'text-[11px] font-bold text-rose-400';
+            fb.textContent = 'Lütfen en az 4 karakterli bir şifre / PIN belirleyin!';
+            return;
+        }
+        if (saveSlots.some((s) => s && s.username.toLowerCase() === uname.toLowerCase())) {
+            fb.className = 'text-[11px] font-bold text-rose-400';
+            fb.textContent = 'Bu kullanıcı adı zaten kayıtlı! Şifrenle Oyuna Gir butonunu kullan.';
+            return;
+        }
+        const emptyIdx = saveSlots.findIndex((s) => !s);
+        if (emptyIdx === -1) {
+            fb.className = 'text-[11px] font-bold text-rose-400';
+            fb.textContent = 'Tüm 6 kayıt yuvası dolu! Mevcut yuvalardan birinin üzerine kaydedebilirsin.';
+            return;
+        }
         savedLevel = 1;
         mapGold = { maze: 0, battle: 0, parkour: 0, bumper: 0, zombie: 0 };
         ownedCharacters = ['yuki', 'hana', 'akira', 'ren'];
@@ -945,18 +1000,17 @@
         equippedCar = 'car_buggy';
         ownedZombieGuns = [];
         equippedZombieGun = null;
+        ownedArenaWeapons = [];
+        equippedArenaWeapon = null;
         parkourResumeBags = 0;
         ownedSkills = [];
         const snap = buildAccountSnapshot(uname, pwd);
-        const emptyIdx = saveSlots.findIndex((s) => !s);
-        if (emptyIdx !== -1) {
-            saveSlots[emptyIdx] = snap;
-            persistSlots();
-            renderSaveSlots();
-        }
+        saveSlots[emptyIdx] = snap;
+        persistSlots();
+        renderSaveSlots();
         applyAccountSnapshot(snap);
         fb.className = 'text-[11px] font-bold text-emerald-400';
-        fb.textContent = `Kayıt başarılı! Hoş geldin ${uname}, şimdi Oyuna Gir butonuna basabilirsin.`;
+        fb.textContent = `Kayıt başarılı (Yuva ${emptyIdx + 1})! Hoş geldin ${uname}, şimdi Oyuna Gir butonuna bas.`;
     };
 
     window.loginWithCredentials = function () {
@@ -966,30 +1020,29 @@
         const uname = (uInp.value || '').trim();
         const pwd = (pInp.value || '').trim();
 
-        if (!uname && currentUser) {
-            document.getElementById('auth-modal').classList.add('hidden');
-            document.getElementById('start-modal').classList.remove('hidden');
-            return;
-        }
         if (uname.length < 2) {
             fb.className = 'text-[11px] font-bold text-rose-400';
-            fb.textContent = 'Giriş yapmak için kullanıcı adını yaz veya sağdan bir yuva yükle!';
+            fb.textContent = 'Kayıt olmadan giriş yapılamaz! Önce kullanıcı adını yazıp Kayıt Ol butonuna bas.';
             return;
         }
 
         const matchedSlot = saveSlots.find((s) => s && s.username.toLowerCase() === uname.toLowerCase());
-        if (matchedSlot) {
-            if (matchedSlot.password && pwd && matchedSlot.password !== pwd) {
-                fb.className = 'text-[11px] font-bold text-rose-400';
-                fb.textContent = 'Hatalı şifre / PIN!';
-                return;
-            }
-            applyAccountSnapshot(matchedSlot);
-        } else {
-            const snap = buildAccountSnapshot(uname, pwd);
-            applyAccountSnapshot(snap);
+        if (!matchedSlot) {
+            fb.className = 'text-[11px] font-bold text-rose-400';
+            fb.textContent = `"${uname}" adına kayıtlı hesap bulunamadı! Önce ✨ Kayıt Ol butonuna basmalısın.`;
+            playTone(180, 0.22, 'sawtooth', 0.16, 110);
+            return;
         }
 
+        if (!pwd || matchedSlot.password !== pwd) {
+            fb.className = 'text-[11px] font-bold text-rose-400';
+            fb.textContent = 'Hatalı şifre / PIN! Kayıt olurken belirlediğin şifreyi gir.';
+            playTone(180, 0.22, 'sawtooth', 0.16, 110);
+            return;
+        }
+
+        fb.textContent = '';
+        applyAccountSnapshot(matchedSlot);
         document.getElementById('auth-modal').classList.add('hidden');
         document.getElementById('start-modal').classList.remove('hidden');
     };
@@ -998,8 +1051,15 @@
         const uInp = document.getElementById('auth-username');
         const pInp = document.getElementById('auth-password');
         const fb = document.getElementById('auth-feedback');
-        const uname = (uInp.value || '').trim() || (currentUser && currentUser.username) || `Oyuncu_${index + 1}`;
+        const uname = (uInp.value || '').trim() || (currentUser && currentUser.username);
         const pwd = (pInp.value || '').trim() || (currentUser && currentUser.password) || '';
+        if (!uname || uname.length < 2 || pwd.length < 4) {
+            if (fb) {
+                fb.className = 'text-[11px] font-bold text-rose-400';
+                fb.textContent = 'Yuvaya kaydetmek için kullanıcı adı (en az 2 harf) ve şifre (en az 4 karakter) gir!';
+            }
+            return;
+        }
         const snap = buildAccountSnapshot(uname, pwd);
         saveSlots[index] = snap;
         persistSlots();
@@ -1277,7 +1337,22 @@
             <rect width="120" height="120" rx="14" fill="#0b1220"/>
             <circle cx="60" cy="60" r="46" fill="${trim}" opacity="0.14"/>
             <rect x="12" y="96" width="96" height="6" rx="3" fill="#3f2e21"/>
-            ${style === 'pistol' ? `
+            ${style === 'sword' ? `
+                <polygon points="24,86 84,26 94,22 90,32 30,92" fill="${trim}" stroke="#ffffff" stroke-width="1.5"/>
+                <rect x="20" y="72" width="24" height="6" rx="2" transform="rotate(45 32 75)" fill="${body}"/>
+                <line x1="14" y1="102" x2="28" y2="88" stroke="#78350f" stroke-width="7" stroke-linecap="round"/>
+                <circle cx="13" cy="103" r="5" fill="${trim}"/>
+            ` : style === 'staff' ? `
+                <line x1="20" y1="100" x2="88" y2="32" stroke="#78350f" stroke-width="7" stroke-linecap="round"/>
+                <circle cx="92" cy="28" r="13" fill="${body}" stroke="${trim}" stroke-width="2.5"/>
+                <circle cx="92" cy="28" r="6" fill="${trim}"/>
+            ` : style === 'club' ? `
+                <line x1="22" y1="98" x2="78" y2="42" stroke="#78350f" stroke-width="7" stroke-linecap="round"/>
+                <rect x="68" y="20" width="32" height="20" rx="4" transform="rotate(45 84 30)" fill="${body}" stroke="${trim}" stroke-width="2"/>
+            ` : style === 'dagger' ? `
+                <polygon points="36,78 86,28 96,24 92,34 42,84" fill="${trim}" stroke="#ffffff" stroke-width="1.4"/>
+                <line x1="22" y1="94" x2="38" y2="78" stroke="${body}" stroke-width="6" stroke-linecap="round"/>
+            ` : style === 'pistol' ? `
                 <rect x="34" y="42" width="52" height="15" rx="3" fill="${body}" stroke="${trim}" stroke-width="2"/>
                 <rect x="86" y="45" width="12" height="8" rx="1" fill="#090d16"/>
                 <polygon points="36,57 52,57 46,84 30,84" fill="${trim}" stroke="#090d16" stroke-width="1.5"/>
@@ -1846,6 +1921,8 @@
         groundWeapons = [];
         battleMonsters = [];
         arenaBoss = null;
+        battleStagePortal = null;
+        bossLootDrops = [];
         enemyProjectiles = [];
         projectiles = [];
         terrainHills = [];
@@ -2472,13 +2549,13 @@
         if (gameMode === 'battle') {
             if (box) box.classList.remove('hidden');
             if (labelEl) labelEl.textContent = 'Silah';
-            if (nameEl) nameEl.textContent = typeKey ? `${WEAPON_TYPES[typeKey].icon} ${WEAPON_TYPES[typeKey].name}` : '👊 Yumruk';
+            if (nameEl) nameEl.textContent = typeKey ? `${WEAPON_TYPES[typeKey].icon || '⚔️'} ${WEAPON_TYPES[typeKey].name}` : '👊 Yumruk';
         } else if (gameMode === 'zombie') {
             if (box) box.classList.remove('hidden');
             if (labelEl) labelEl.textContent = 'Silah';
             const lvl = typeKey ? (zombieWeaponLevels[typeKey] || 1) : 0;
             const lvlTag = lvl > 1 ? ` +${lvl - 1}` : '';
-            if (nameEl) nameEl.textContent = typeKey ? `${WEAPON_TYPES[typeKey].icon} ${WEAPON_TYPES[typeKey].name}${lvlTag}` : '👊 Yumruk';
+            if (nameEl) nameEl.textContent = typeKey ? `${WEAPON_TYPES[typeKey].icon || '🔫'} ${WEAPON_TYPES[typeKey].name}${lvlTag}` : '👊 Yumruk';
             if (typeKey) ensureZombieAmmoForWeapon(typeKey);
             updateZombieAmmoUI();
         } else if (gameMode === 'bumper') {
@@ -2490,7 +2567,8 @@
         }
         if (typeKey && playerMesh.userData.rightArm) {
             playerWeaponMesh = createWeapon3DMesh(typeKey);
-            const isFirearm = WEAPON_TYPES[typeKey] && WEAPON_TYPES[typeKey].projectile && typeKey !== 'staff';
+            const wObj = WEAPON_TYPES[typeKey];
+            const isFirearm = wObj && wObj.projectile && wObj.visualStyle !== 'staff';
             if (isFirearm) {
                 playerWeaponMesh.position.set(0, -0.24, 0.14);
                 playerWeaponMesh.rotation.x = 0;
@@ -2963,6 +3041,184 @@
         return bagGroup;
     }
 
+    function createBossLootChestMesh(x, z, y = 0, glowColor = 0x38bdf8) {
+        const group = new THREE.Group();
+        const chestMat = new THREE.MeshStandardMaterial({ color: 0x3f2312, roughness: 0.5, metalness: 0.3 });
+        const trimMat = new THREE.MeshStandardMaterial({ color: glowColor, emissive: glowColor, emissiveIntensity: 0.8 });
+
+        const base = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.55, 0.68), chestMat);
+        base.position.y = 0.28;
+        group.add(base);
+
+        const lid = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.24, 0.72), trimMat);
+        lid.position.y = 0.66;
+        group.add(lid);
+
+        const beam = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.18, 0.45, 9, 12, 1, true),
+            new THREE.MeshBasicMaterial({ color: glowColor, transparent: true, opacity: 0.25, side: THREE.DoubleSide })
+        );
+        beam.position.y = 4.5;
+        group.add(beam);
+
+        group.position.set(x, y, z);
+        addWorldMesh(group);
+        return group;
+    }
+
+    function renderInventoryPanel() {
+        const listEl = document.getElementById('inventory-list');
+        if (!listEl) return;
+
+        const curOutfits = (OUTFITS[selectedGender] || []).filter((o) => o.price === 0 || ownedOutfits.includes(o.id));
+        const curArenaWeps = ARENA_MARKET_WEAPONS.filter((w) => ownedArenaWeapons.includes(w.id));
+        const curZombieGuns = ZOMBIE_MARKET_GUNS.filter((g) => ownedZombieGuns.includes(g.id));
+        const curCars = CARS.filter((c) => c.price === 0 || ownedCars.includes(c.id));
+
+        const slots = [];
+
+        curOutfits.forEach((o) => {
+            const isEq = equippedOutfit[selectedGender] === o.id;
+            slots.push({
+                kind: 'outfit',
+                id: o.id,
+                name: o.name,
+                sub: isEq ? '✓ Giyili' : 'Zırh',
+                active: isEq,
+                borderClass: isEq ? 'border-emerald-400 bg-emerald-500/15 shadow-md shadow-emerald-950/60' : 'border-slate-700/90 bg-slate-950/85 hover:border-cyan-400',
+                previewHtml: buildOutfitPreviewSVG(o, selectedGender)
+            });
+        });
+
+        curArenaWeps.forEach((w) => {
+            const isEq = equippedArenaWeapon === w.id || (gameMode === 'battle' && equippedWeapon === w.id);
+            slots.push({
+                kind: 'arena',
+                id: w.id,
+                name: w.name,
+                sub: isEq ? '✓ Takılı' : `${w.damage} Hasar`,
+                active: isEq,
+                borderClass: isEq ? 'border-orange-400 bg-orange-500/15 shadow-md shadow-orange-950/60' : 'border-slate-700/90 bg-slate-950/85 hover:border-orange-400',
+                previewHtml: buildGunPreviewSVG(w)
+            });
+        });
+
+        curZombieGuns.forEach((g) => {
+            const isEq = equippedZombieGun === g.id || (gameMode === 'zombie' && equippedWeapon === g.id);
+            slots.push({
+                kind: 'zombie',
+                id: g.id,
+                name: g.name,
+                sub: isEq ? '✓ Takılı' : `${g.damage} Hasar`,
+                active: isEq,
+                borderClass: isEq ? 'border-lime-400 bg-lime-500/15 shadow-md shadow-lime-950/60' : 'border-slate-700/90 bg-slate-950/85 hover:border-lime-400',
+                previewHtml: buildGunPreviewSVG(g)
+            });
+        });
+
+        curCars.forEach((c) => {
+            const isEq = equippedCar === c.id;
+            slots.push({
+                kind: 'car',
+                id: c.id,
+                name: c.name,
+                sub: isEq ? '✓ Seçili' : `${c.maxHp} HP`,
+                active: isEq,
+                borderClass: isEq ? 'border-amber-400 bg-amber-500/15 shadow-md shadow-amber-950/60' : 'border-slate-700/90 bg-slate-950/85 hover:border-amber-400',
+                previewHtml: buildCarPreviewSVG(c)
+            });
+        });
+
+        if (parkourResumeBags > 0) {
+            slots.push({
+                kind: 'parkour_bag',
+                id: 'resume_bag',
+                name: 'Devam Çantası',
+                sub: `${parkourResumeBags} / 10 Adet`,
+                active: true,
+                borderClass: 'border-emerald-400 bg-emerald-500/15',
+                previewHtml: `<div class="w-full h-full flex items-center justify-center text-2xl bg-emerald-950/60">🎒</div>`
+            });
+        }
+
+        const minTotalSlots = Math.max(12, Math.ceil(slots.length / 4) * 4);
+        let gridHtml = `<div class="grid grid-cols-4 gap-1.5">`;
+
+        for (let i = 0; i < minTotalSlots; i++) {
+            const item = slots[i];
+            if (item) {
+                const clickAttr = item.kind === 'parkour_bag'
+                    ? `onclick="setBanner('🎒 Dağ Parkuru Devam Çantası stoğun: ${parkourResumeBags}/10 adet', 'bg-emerald-400')"`
+                    : `onclick="quickEquipFromInventory('${item.kind}','${item.id}')"`;
+                gridHtml += `
+                <button type="button" ${clickAttr} title="${item.name} (${item.sub})" class="aspect-square rounded-xl border ${item.borderClass} p-1 flex flex-col items-center justify-between transition active:scale-95 relative overflow-hidden">
+                    <div class="w-10 h-10 rounded-lg overflow-hidden shrink-0">${item.previewHtml}</div>
+                    <div class="w-full text-[8px] font-extrabold text-white truncate leading-tight text-center">${item.name}</div>
+                    <div class="w-full text-[7px] font-bold ${item.active ? 'text-emerald-300' : 'text-slate-400'} truncate leading-none text-center">${item.sub}</div>
+                </button>`;
+            } else {
+                gridHtml += `
+                <div class="aspect-square rounded-xl border border-dashed border-slate-800 bg-slate-950/45 flex items-center justify-center text-slate-700 text-xs font-bold">
+                    +
+                </div>`;
+            }
+        }
+
+        gridHtml += `</div>
+        <div class="text-[10px] text-slate-400 text-center pt-1">Kuşanmak istediğin eşya kutucuğuna tıkla</div>`;
+
+        listEl.innerHTML = gridHtml;
+    }
+
+    window.toggleInventoryPanel = function (forceState) {
+        const drawer = document.getElementById('inventory-drawer');
+        if (!drawer) return;
+        const shouldOpen = typeof forceState === 'boolean' ? forceState : drawer.classList.contains('hidden');
+        if (shouldOpen) {
+            renderInventoryPanel();
+            drawer.classList.remove('hidden');
+        } else {
+            drawer.classList.add('hidden');
+        }
+    };
+
+    window.quickEquipFromInventory = function (kind, id) {
+        if (kind === 'outfit') {
+            equippedOutfit[selectedGender] = id;
+            const active = getActiveOutfit(selectedGender);
+            shieldCharges = active ? (active.shieldCharges || 0) : 0;
+            updateShieldUI();
+            saveEconomyState();
+            refreshPlayerOutfitMesh();
+            setBanner(`🛡️ ${active ? active.name : 'Kostüm'} kuşanıldı!`, 'bg-sky-400');
+        } else if (kind === 'arena') {
+            equippedArenaWeapon = id;
+            saveEconomyState();
+            if (gameMode === 'battle') attachWeaponToPlayer(id);
+            setBanner(`⚔️ ${WEAPON_TYPES[id].name} kuşanıldı!`, 'bg-orange-400');
+        } else if (kind === 'zombie') {
+            equippedZombieGun = id;
+            zombieWeaponLevels[id] = Math.max(1, zombieWeaponLevels[id] || 1);
+            ensureZombieAmmoForWeapon(id);
+            saveEconomyState();
+            if (gameMode === 'zombie') attachWeaponToPlayer(id);
+            setBanner(`🔫 ${WEAPON_TYPES[id].name} kuşanıldı!`, 'bg-lime-400');
+        } else if (kind === 'car') {
+            equippedCar = id;
+            saveEconomyState();
+            if (gameMode === 'bumper') {
+                const c = getActiveCar();
+                playerMaxHP = c.maxHp;
+                playerHP = c.maxHp;
+                refreshPlayerOutfitMesh();
+                attachWeaponToPlayer(null);
+            }
+            setBanner(`🏎️ ${getActiveCar().name} seçildi!`, 'bg-amber-400');
+        }
+        renderInventoryPanel();
+        playTone(620, 0.18, 'triangle', 0.2, 940);
+    };
+
     // --- YARDIMCI ÇARPIŞMA & ENGEBELİ ARAZİ YÜKSEKLİĞİ ---
     function canMoveTo(nx, nz, radius = 0.45) {
         if (gameMode === 'parkour') {
@@ -3282,14 +3538,16 @@
         setBanner(`Bölüm ${lvl}: ${totalCores} kristali topla ve geçiş kapısını aç!`, 'bg-amber-400');
     }
 
-    // --- ALTIN SAVAŞ MAPI OLUŞTURUCU ---
-    function generateBattleArena() {
+    // --- ALTIN SAVAŞ MAPI OLUŞTURUCU (BÖLÜM 1 & BÖLÜM 2) ---
+    function generateBattleArena(stageNum = 1, keepHp = false) {
         gameMode = 'battle';
+        battleStage = stageNum;
         clearWorld();
 
-        worldHalfSize = 56;
-        scene.background = new THREE.Color(0x0b1220);
-        scene.fog = new THREE.FogExp2(0x0b1220, 0.014);
+        const isStage2 = stageNum >= 2;
+        worldHalfSize = isStage2 ? 64 : 56;
+        scene.background = new THREE.Color(isStage2 ? 0x1a090d : 0x0b1220);
+        scene.fog = new THREE.FogExp2(isStage2 ? 0x1a090d : 0x0b1220, 0.013);
 
         const activeOutfit = getActiveOutfit(selectedGender);
         shieldCharges = activeOutfit ? (activeOutfit.shieldCharges || 0) : 0;
@@ -3298,13 +3556,13 @@
         updateShieldUI();
         updateGoldUI();
 
-        document.getElementById('hud-mode-label').textContent = 'Mod';
-        document.getElementById('hud-level').textContent = 'SAVAŞ MAPI';
-        document.getElementById('hud-theme').textContent = 'Engebeli Altın Vadisi';
+        document.getElementById('hud-mode-label').textContent = 'Savaş';
+        document.getElementById('hud-level').textContent = isStage2 ? `SAVAŞ BÖLÜM ${stageNum}` : 'SAVAŞ BÖLÜM 1';
+        document.getElementById('hud-theme').textContent = isStage2 ? 'Kızıl Volkan & Obsidyen Vadisi' : 'Engebeli Altın Vadisi';
         document.getElementById('hud-obj-label').textContent = 'Düşmanlar';
         document.getElementById('hud-cores').textContent = '26 / 26';
-        document.getElementById('hud-enemy-label').textContent = 'Kurt / Boss';
-        document.getElementById('hud-hunters').textContent = '4 Sürü + Boss';
+        document.getElementById('hud-enemy-label').textContent = isStage2 ? '1500 HP Boss' : '1000 HP Boss';
+        document.getElementById('hud-hunters').textContent = isStage2 ? '250 HP Sürü' : '4 Sürü + Boss';
         document.getElementById('exit-compass').classList.add('hidden');
         document.getElementById('mobile-attack-btn').classList.remove('hidden');
         document.getElementById('mobile-sprint-label').textContent = 'KOŞ';
@@ -3313,7 +3571,7 @@
         const floorGeo = new THREE.PlaneGeometry(floorSize, floorSize, 64, 64);
         floorGeo.rotateX(-Math.PI / 2);
 
-        for (let h = 0; h < 18; h++) {
+        for (let h = 0; h < (isStage2 ? 26 : 18); h++) {
             const hx = (Math.random() * 2 - 1) * (worldHalfSize - 10);
             const hz = (Math.random() * 2 - 1) * (worldHalfSize - 10);
             if (Math.hypot(hx, hz) < 8) continue;
@@ -3321,7 +3579,7 @@
                 x: hx,
                 z: hz,
                 radius: 6 + Math.random() * 6,
-                height: 0.7 + Math.random() * 1.4
+                height: (isStage2 ? 1.1 : 0.7) + Math.random() * 1.6
             });
         }
 
@@ -3333,11 +3591,21 @@
         }
         floorGeo.computeVertexNormals();
 
-        const floorMat = new THREE.MeshStandardMaterial({ color: 0x16241c, roughness: 0.88, flatShading: true });
+        const floorMat = new THREE.MeshStandardMaterial({ color: isStage2 ? 0x2d1115 : 0x16241c, roughness: 0.88, flatShading: true });
         const floorMesh = new THREE.Mesh(floorGeo, floorMat);
         addWorldMesh(floorMesh);
 
-        const wallMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.75 });
+        if (isStage2) {
+            const lavaMat = new THREE.MeshBasicMaterial({ color: 0xea580c, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+            [[-28, -28, 7], [30, -26, 6.5], [-26, 30, 6.5], [28, 28, 7]].forEach(([lx, lz, lr]) => {
+                const pool = new THREE.Mesh(new THREE.CircleGeometry(lr, 20), lavaMat);
+                pool.rotation.x = -Math.PI / 2;
+                pool.position.set(lx, getTerrainHeightAt(lx, lz) + 0.08, lz);
+                addWorldMesh(pool);
+            });
+        }
+
+        const wallMat = new THREE.MeshStandardMaterial({ color: isStage2 ? 0x451a1a : 0x334155, roughness: 0.75 });
         const wallH = 4.2;
         [
             [0, -worldHalfSize, floorSize, 1.4],
@@ -3355,7 +3623,9 @@
             const rw = 1.6 + Math.random() * 1.8;
             const rh = 1.4 + Math.random() * 1.8;
             const rd = 1.6 + Math.random() * 1.8;
-            const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(Math.max(rw, rd) * 0.55, 0), wallMat);
+            const rock = isStage2
+                ? new THREE.Mesh(new THREE.ConeGeometry(Math.max(rw, rd) * 0.65, rh * 1.8, 5), wallMat)
+                : new THREE.Mesh(new THREE.DodecahedronGeometry(Math.max(rw, rd) * 0.55, 0), wallMat);
             rock.position.set(spot.x, rh * 0.45 + getTerrainHeightAt(spot.x, spot.z), spot.z);
             addWorldMesh(rock);
             walls.push({ minX: spot.x - rw / 2, maxX: spot.x + rw / 2, minZ: spot.z - rd / 2, maxZ: spot.z + rd / 2 });
@@ -3363,7 +3633,7 @@
 
         for (let t = 0; t < 16; t++) {
             const spot = findOpenSpot(9, 5.5, []);
-            create3DTree(spot.x, spot.z, false);
+            create3DTree(spot.x, spot.z, isStage2);
         }
 
         const startDome = new THREE.Mesh(
@@ -3441,7 +3711,8 @@
         }
 
         for (let m = 0; m < 10; m++) {
-            const mType = ARENA_MONSTER_TYPES[m % ARENA_MONSTER_TYPES.length];
+            const baseMType = ARENA_MONSTER_TYPES[m % ARENA_MONSTER_TYPES.length];
+            const mType = isStage2 ? { ...baseMType, maxHp: 250, damage: baseMType.damage + 6 } : baseMType;
             const spot = findOpenSpot(11, 6, battleMonsters);
             const mMesh = createArenaMonsterMesh(mType);
             mMesh.position.set(spot.x, getTerrainHeightAt(spot.x, spot.z), spot.z);
@@ -3472,7 +3743,8 @@
         ];
         cornerCenters.forEach((cc, packIdx) => {
             packOffsets.forEach((off, memberIdx) => {
-                const wType = off.isAlpha ? WOLF_PACK_TYPES.alpha_wolf : WOLF_PACK_TYPES.wolf;
+                const baseWType = off.isAlpha ? WOLF_PACK_TYPES.alpha_wolf : WOLF_PACK_TYPES.wolf;
+                const wType = isStage2 ? { ...baseWType, maxHp: 250, damage: baseWType.damage + 6 } : baseWType;
                 const wx = cc.x + off.dx;
                 const wz = cc.z + off.dz;
                 const wMesh = createArenaMonsterMesh(wType);
@@ -3499,16 +3771,18 @@
             nextBossSpawn = Number(localStorage.getItem(BOSS_RESPAWN_STORAGE_KEY) || 0);
         } catch (e) {}
 
-        if (Date.now() >= nextBossSpawn) {
+        if (isStage2 || Date.now() >= nextBossSpawn) {
             const bossSpot = findOpenSpot(24, 8, battleMonsters);
             const bossMesh = createGiantBossMesh();
+            if (isStage2) bossMesh.scale.setScalar(1.22);
             bossMesh.position.set(bossSpot.x, getTerrainHeightAt(bossSpot.x, bossSpot.z), bossSpot.z);
             addWorldMesh(bossMesh);
+            const bossHp = isStage2 ? 1500 : 1000;
             arenaBoss = {
-                name: 'Kızıl Kıyamet Lordu',
-                hp: 1000,
-                maxHp: 1000,
-                speed: 1.65,
+                name: isStage2 ? 'Volkanik Kıyamet İmparatoru' : 'Kızıl Kıyamet Lordu',
+                hp: bossHp,
+                maxHp: bossHp,
+                speed: isStage2 ? 1.85 : 1.65,
                 x: bossSpot.x,
                 z: bossSpot.z,
                 provoked: false,
@@ -3531,21 +3805,22 @@
         player.pitch = 0;
         player.radius = 0.48;
         player.inSafeZone = false;
-        playerHP = 100;
+        if (!keepHp) playerHP = 100;
         playerMaxHP = 100;
         stamina = 100;
         invisibilityTimer = 0;
         freezeMonstersTimer = 0;
         tempDomeTimer = 0;
         speedAuraTimer = 0;
-        attachWeaponToPlayer(null);
+        const startArenaWep = (equippedArenaWeapon && ownedArenaWeapons.includes(equippedArenaWeapon)) ? equippedArenaWeapon : null;
+        attachWeaponToPlayer(startArenaWep);
         refreshPlayerOutfitMesh();
         updatePlayerHpUI();
         renderSkillBubbles();
-        setBanner('⚔️ ALTIN SAVAŞ ARENASI! Silahları bul, kurt sürüleri & Dev Boss ile savaş!', 'bg-amber-400');
+        setBanner(isStage2 ? '🌋 SAVAŞ BÖLÜM 2! Yeni 1500 HP Boss ve 250 HP yaratıklar sahada!' : (startArenaWep ? `⚔️ ALTIN SAVAŞ ARENASI! ${WEAPON_TYPES[startArenaWep].name} kuşanıldı!` : '⚔️ ALTIN SAVAŞ ARENASI! Silahları bul veya marketten al!'), isStage2 ? 'bg-orange-400' : 'bg-amber-400');
     }
 
-    // --- DAĞ ZİRVESİ PARKURU MAP OLUŞTURUCU (DİKENLİ KENARLAR + ORTADA CAN YENİLEME + UZAK GEÇİT) ---
+    // --- DAĞ ZİRVESİ PARKURU MAP OLUŞTURUCU ---
     let parkourExtraGates = [];
 
     const PARKOUR_THEMES = [
@@ -3672,7 +3947,6 @@
                 createParkourCliffTree(seg.x + seg.w * 0.44, seg.endY, midZ, theme.treeLeaf, 0.85);
             }
 
-            // Yolun sol ve sağ kenarlarını baştan en yukarıya kadar keskin kırmızı dikenlerle kapla
             const leftEdgeX = seg.x - seg.w / 2 + 0.35;
             const rightEdgeX = seg.x + seg.w / 2 - 0.35;
             for (let sz = Math.max(4, seg.minZ + 0.6); sz <= seg.maxZ - 0.4; sz += 1.65) {
@@ -3709,7 +3983,6 @@
         addWorldMesh(startDome);
         safeZones.push({ x: 0, z: 0, radius: 2.6 });
 
-        // Dağ Parkuru Ortada Can Yenileme Alanları (88m ve 131m terasları)
         [
             { x: (2.2 + shiftAmt) * dirSign, z: 88 },
             { x: 0, z: 131 }
@@ -3798,7 +4071,6 @@
             goldBags.push({ x: bs.x, z: bs.z, mesh: bagMesh, collected: false, reward: 6 });
         });
 
-        // 2. Bölüm Geçit Kapısı Z = 198.5m zirvesinde!
         const gx = 0;
         const gz = 198.5;
         const gy = getTerrainHeightAt(gx, gz);
@@ -4181,17 +4453,16 @@
         const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.78 });
         const stepTrimMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.55 });
         const railMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 });
-        const deckY = 2.75;
+        const deckY = 2.6;
 
-        // Merdiven önü tamamen açık — sağ taraftan rahatça yukarı kata çıkılır
         const stairX = isMansion ? 14.2 : 8.8;
-        const stairW = 3.2;
+        const stairW = 3.6;
         const rampMinZ = isMansion ? -9.5 : -6.5;
         const rampMaxZ = isMansion ? 2.5 : 2.5;
         const deckMinZ = rampMaxZ;
-        const deckMaxZ = isMansion ? 15.5 : 10.5;
+        const deckMaxZ = isMansion ? 15.8 : 11.0;
         const deckMinX = isMansion ? 4.5 : 1.5;
-        const deckMaxX = isMansion ? 16.5 : 10.8;
+        const deckMaxX = isMansion ? 16.8 : 11.0;
 
         const stepCount = 12;
         for (let s = 0; s < stepCount; s++) {
@@ -4200,7 +4471,7 @@
             const sz = rampMinZ + (rampMaxZ - rampMinZ) * ((t0 + t1) / 2);
             const sh = deckY * t1;
             const stepMesh = new THREE.Mesh(
-                new THREE.BoxGeometry(stairW, sh, (rampMaxZ - rampMinZ) / stepCount + 0.08),
+                new THREE.BoxGeometry(stairW, sh, (rampMaxZ - rampMinZ) / stepCount + 0.1),
                 woodMat
             );
             stepMesh.position.set(stairX, sh / 2, sz);
@@ -4214,7 +4485,6 @@
             addWorldMesh(edgeLip);
         }
 
-        // 2. Kat Üst Balkon Platformu
         const deckW = deckMaxX - deckMinX;
         const deckD = deckMaxZ - deckMinZ;
         const deckCenterX = (deckMinX + deckMaxX) / 2;
@@ -4224,7 +4494,6 @@
         deckMesh.position.set(deckCenterX, deckY - 0.17, deckCenterZ);
         addWorldMesh(deckMesh);
 
-        // Korkuluk (merdiven çıkış ağzı hariç)
         const railLeft = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.95, deckD), railMat);
         railLeft.position.set(deckMinX + 0.1, deckY + 0.48, deckCenterZ);
         addWorldMesh(railLeft);
@@ -4236,22 +4505,21 @@
             addWorldMesh(railFront);
         }
 
-        // Yürünebilir yükseklik bölgeleri (merdiven rampası + 2. kat balkon platformu)
         zombieStairBounds.push({
             type: 'ramp',
-            minX: stairX - stairW / 2 - 0.25,
-            maxX: stairX + stairW / 2 + 0.25,
-            minZ: rampMinZ - 0.5,
-            maxZ: rampMaxZ + 0.5,
+            minX: stairX - stairW / 2 - 0.45,
+            maxX: stairX + stairW / 2 + 0.45,
+            minZ: rampMinZ - 0.6,
+            maxZ: rampMaxZ + 1.0,
             startY: 0,
             endY: deckY
         });
         zombieStairBounds.push({
             type: 'flat',
-            minX: deckMinX + 0.3,
-            maxX: deckMaxX - 0.2,
-            minZ: deckMinZ - 0.2,
-            maxZ: deckMaxZ - 0.2,
+            minX: deckMinX + 0.1,
+            maxX: deckMaxX + 0.4,
+            minZ: deckMinZ - 0.6,
+            maxZ: deckMaxZ + 0.4,
             y: deckY
         });
     }
@@ -4515,7 +4783,6 @@
                 buildZombieHouseWallWithWindow(-worldHalfSize, pos, false, wallMat, idx === 1, winCounter++);
             });
 
-            // Sol iç oda bölmesi (sağdaki merdiven girişi tamamen açık)
             [
                 [-6.8, -3.5, 6.2, 0.75]
             ].forEach(([rx, rz, rw, rd]) => {
@@ -4546,7 +4813,6 @@
                 buildZombieHouseWallWithWindow(-worldHalfSize, pos, false, wallMat, idx === 1, winCounter++);
             });
 
-            // Sol iç oda bölmeleri (sağdaki merdiven koridoru tamamen açık)
             [
                 [-9.5, -6.5, 8.5, 0.85],
                 [-9.5, 6.5, 8.5, 0.85],
@@ -4574,7 +4840,6 @@
             createWallMountedWeapon('sniper', -worldHalfSize + 0.65, 12, Math.PI / 2);
         }
 
-        // Kaçış için 2. Kat & Merdivenler
         createHouseSecondFloorWithStairs(isMansion);
 
         if (playerMesh) scene.remove(playerMesh);
@@ -4595,7 +4860,6 @@
         tempDomeTimer = 0;
         speedAuraTimer = 0;
 
-        // Oyuna başlarken 30+120 mermili Tabanca veya marketten seçilen silahı kuşan
         let startGun = 'pistol';
         if (equippedZombieGun && ownedZombieGuns.includes(equippedZombieGun)) {
             startGun = equippedZombieGun;
@@ -4627,9 +4891,11 @@
             const bz = arenaBoss.z;
             scene.remove(arenaBoss.mesh);
             arenaBoss = null;
-            try {
-                localStorage.setItem(BOSS_RESPAWN_STORAGE_KEY, String(Date.now() + BOSS_RESPAWN_DURATION_MS));
-            } catch (e) {}
+            if (battleStage === 1) {
+                try {
+                    localStorage.setItem(BOSS_RESPAWN_STORAGE_KEY, String(Date.now() + BOSS_RESPAWN_DURATION_MS));
+                } catch (e) {}
+            }
 
             [[-1.8, 0], [0, 1.8], [1.8, 0]].forEach(([ox, oz]) => {
                 const gx = bx + ox;
@@ -4638,8 +4904,61 @@
                 bagMesh.scale.setScalar(1.35);
                 goldBags.push({ x: gx, z: gz, mesh: bagMesh, collected: false, reward: 80 });
             });
-            playTone(760, 0.5, 'triangle', 0.28, 1240);
-            setBanner('🏆 DEV BOSS YENİLDİ! Yere 3 adet 80 Altın kesesi düştü! (2 saat sonra yeniden doğar)', 'bg-amber-300');
+
+            // Boss'tan markette satılan en ucuz silah (Alevli Ejderha Kılıcı) ve en ucuz zırh düşme şansı
+            const weaponDropRoll = Math.random() < 0.65;
+            const armorDropRoll = Math.random() < 0.65;
+            if (weaponDropRoll) {
+                const wx = bx - 2.4;
+                const wz = bz - 1.5;
+                const lootMesh = createBossLootChestMesh(wx, wz, getTerrainHeightAt(wx, wz), 0xf97316);
+                bossLootDrops.push({
+                    x: wx,
+                    z: wz,
+                    kind: 'weapon',
+                    itemId: 'a_flameblade',
+                    label: '⚔️ Alevli Ejderha Kılıcı (En Ucuz Arena Silahı)',
+                    mesh: lootMesh,
+                    collected: false
+                });
+            }
+            if (armorDropRoll) {
+                const ax = bx + 2.4;
+                const az = bz - 1.5;
+                const cheapestArmorId = selectedGender === 'female' ? 'f_alice' : 'm_sailor';
+                const cheapestArmorName = selectedGender === 'female' ? 'Gökyüzü Elbisesi (%10 Zırh)' : 'Mavi Denizci Seti (%10 Zırh)';
+                const lootMesh = createBossLootChestMesh(ax, az, getTerrainHeightAt(ax, az), 0x38bdf8);
+                bossLootDrops.push({
+                    x: ax,
+                    z: az,
+                    kind: 'armor',
+                    itemId: cheapestArmorId,
+                    label: `🛡️ ${cheapestArmorName}`,
+                    mesh: lootMesh,
+                    collected: false
+                });
+            }
+
+            if (battleStage === 1) {
+                if (battleStagePortal && battleStagePortal.mesh) {
+                    scene.remove(battleStagePortal.mesh);
+                }
+                const portalMesh = createPortalGateMesh(true);
+                portalMesh.scale.set(1.35, 1.35, 1.35);
+                portalMesh.userData.portalDisc.material.color.setHex(0x10b981);
+                portalMesh.userData.beam.material.color.setHex(0x34d399);
+                portalMesh.userData.beam.material.opacity = 0.45;
+                portalMesh.position.set(bx, getTerrainHeightAt(bx, bz), bz);
+                addWorldMesh(portalMesh);
+                battleStagePortal = { x: bx, z: bz, timer: 60.0, mesh: portalMesh };
+                document.getElementById('exit-compass').classList.remove('hidden');
+                document.getElementById('exit-compass').textContent = '🚪 2. BÖLÜM GEÇİT KAPISI: 60 sn';
+                playTone(760, 0.5, 'triangle', 0.28, 1240);
+                setBanner('🚪 DEV BOSS YENİLDİ! 2. Bölüm Geçit Kapısı açıldı! 1 dakika içinde kapıdan geç!', 'bg-emerald-400');
+            } else {
+                playTone(760, 0.5, 'triangle', 0.28, 1240);
+                setBanner('🏆 BÖLÜM 2 DEV BOSS YENİLDİ! Yere 3 adet 80 Altın kesesi düştü!', 'bg-amber-300');
+            }
         }
     }
 
@@ -4667,7 +4986,6 @@
             battleMonsters.splice(idx, 1);
 
             if (gameMode === 'zombie') {
-                // Zombiler öldükçe +3 Altın direkt Zombi mapı hesabına geçer
                 addCurrentGold(3);
                 saveEconomyState();
                 const remaining = battleMonsters.length + zombieWaveSpawnQueue;
@@ -4706,8 +5024,10 @@
                 setBanner('🎉 TÜM YARATIKLAR YENİLDİ! Yeni dalga 5 saniye içinde geliyor...', 'bg-emerald-400');
                 setTimeout(() => {
                     if (gameActive && gameMode === 'battle') {
+                        const hpOverride = battleStage >= 2 ? 250 : null;
                         for (let k = 0; k < 10; k++) {
-                            const mType = ARENA_MONSTER_TYPES[k % ARENA_MONSTER_TYPES.length];
+                            const baseMType = ARENA_MONSTER_TYPES[k % ARENA_MONSTER_TYPES.length];
+                            const mType = hpOverride ? { ...baseMType, maxHp: hpOverride, damage: baseMType.damage + 6 } : baseMType;
                             const spot = findOpenSpot(12, 6, battleMonsters);
                             const mMesh = createArenaMonsterMesh(mType);
                             mMesh.position.set(spot.x, getTerrainHeightAt(spot.x, spot.z), spot.z);
@@ -4733,7 +5053,6 @@
     window.performBattleAttack = function () {
         if (!gameActive || (gameMode !== 'battle' && gameMode !== 'zombie') || attackCooldown > 0) return;
 
-        // Zombi evinde sınırlı mermi ve şarjör kontrolü
         if (gameMode === 'zombie' && equippedWeapon) {
             if (zombieReloadTimer > 0) return;
             ensureZombieAmmoForWeapon(equippedWeapon);
@@ -4882,6 +5201,10 @@
             if (e.code === 'Digit7') useSkill('meteor_nova');
             if (e.code === 'Digit8') useSkill('speed_aura');
             if (e.code === 'KeyC') activateOutfitShield();
+            if (e.code === 'KeyI') {
+                e.preventDefault();
+                toggleInventoryPanel();
+            }
             if (e.code === 'KeyR' && gameMode === 'zombie') {
                 e.preventDefault();
                 reloadZombieWeapon();
@@ -5053,7 +5376,7 @@
     function handleIncomingMpMessage(msg) {
         if (!msg || msg.sender === myPlayerId) return;
         if (msg.type === 'room_mode' && msg.mode && msg.mode !== gameMode) {
-            if (msg.mode === 'battle') generateBattleArena();
+            if (msg.mode === 'battle') generateBattleArena(1);
             else if (msg.mode === 'parkour') generateMountainParkour(1);
             else if (msg.mode === 'bumper') generateBumperCarsArena();
             else if (msg.mode === 'zombie') generateZombieSurvivalHouse(1);
@@ -5124,7 +5447,7 @@
         document.getElementById('hud-room-code').textContent = code;
         document.getElementById('hud-players').textContent = '1';
 
-        if (chosenMode === 'battle') generateBattleArena();
+        if (chosenMode === 'battle') generateBattleArena(1);
         else if (chosenMode === 'parkour') generateMountainParkour(1);
         else if (chosenMode === 'bumper') generateBumperCarsArena();
         else if (chosenMode === 'zombie') generateZombieSurvivalHouse(1);
@@ -5217,7 +5540,7 @@
         document.getElementById('gameover-modal').classList.add('hidden');
         document.getElementById('hud-bar').classList.remove('hidden');
         document.getElementById('mobile-controls').classList.remove('hidden');
-        generateBattleArena();
+        generateBattleArena(1);
         gameActive = true;
     };
 
@@ -5332,6 +5655,8 @@
         document.getElementById('gameover-modal').classList.add('hidden');
         document.getElementById('hud-bar').classList.add('hidden');
         document.getElementById('mobile-controls').classList.add('hidden');
+        const invDrawer = document.getElementById('inventory-drawer');
+        if (invDrawer) invDrawer.classList.add('hidden');
         const promptEl = document.getElementById('zombie-interact-prompt');
         if (promptEl) promptEl.classList.add('hidden');
         updateSavedLabels();
@@ -5395,6 +5720,7 @@
         const tabM = document.getElementById('mkt-tab-male');
         const tabC = document.getElementById('mkt-tab-cars');
         const tabG = document.getElementById('mkt-tab-guns');
+        const tabA = document.getElementById('mkt-tab-arena');
         const tabP = document.getElementById('mkt-tab-parkour');
         const tabS = document.getElementById('mkt-tab-skills');
         if (!grid) return;
@@ -5413,6 +5739,11 @@
                 ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold border border-lime-400 bg-lime-500/25 text-lime-200 transition'
                 : 'px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-800/70 text-lime-300 transition';
         }
+        if (tabA) {
+            tabA.className = marketTab === 'arena'
+                ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold border border-orange-400 bg-orange-500/25 text-orange-200 transition'
+                : 'px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-800/70 text-orange-300 transition';
+        }
         if (tabP) {
             tabP.className = marketTab === 'parkour'
                 ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold border border-emerald-400 bg-emerald-500/25 text-emerald-200 transition'
@@ -5424,6 +5755,80 @@
 
         grid.innerHTML = '';
         const curG = getCurrentGold();
+
+        if (marketTab === 'guns') {
+            ZOMBIE_MARKET_GUNS.forEach((gun) => {
+                const isOwned = ownedZombieGuns.includes(gun.id);
+                const isEquipped = equippedZombieGun === gun.id || (gameMode === 'zombie' && equippedWeapon === gun.id);
+                const canAfford = curG >= gun.marketPrice;
+                const ammoCost = 25;
+                const canAffordAmmo = curG >= ammoCost;
+
+                let btnHtml = '';
+                if (isOwned) {
+                    btnHtml = `
+                    <div class="flex gap-1.5">
+                        <button type="button" onclick="refillOrEquipZombieGun('${gun.id}')" class="flex-1 py-1.5 rounded-lg ${isEquipped ? 'bg-emerald-600/40 border border-emerald-400/70 text-emerald-200' : 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white'} font-extrabold text-[10px] transition active:scale-95">
+                            ${isEquipped ? '✓ KUŞANILDI' : 'KUŞAN'}
+                        </button>
+                        <button type="button" onclick="buyZombieGunAmmo('${gun.id}')" class="px-2 py-1.5 rounded-lg ${canAffordAmmo ? 'bg-amber-600 hover:bg-amber-500 text-white' : 'bg-slate-800 text-slate-400'} font-extrabold text-[10px] transition active:scale-95">
+                            +Mermi 25🪙
+                        </button>
+                    </div>`;
+                } else {
+                    btnHtml = `<button type="button" onclick="buyZombieMarketGun('${gun.id}')" class="w-full py-1.5 rounded-lg ${canAfford ? 'bg-gradient-to-r from-lime-500 to-emerald-600 hover:from-lime-400 hover:to-emerald-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'} font-extrabold text-[11px] shadow transition active:scale-95">🪙 ${gun.marketPrice} SATIN AL & KUŞAN</button>`;
+                }
+
+                const card = document.createElement('div');
+                card.className = `rounded-xl p-2.5 bg-slate-900/85 border ${isEquipped ? 'border-lime-400 shadow-lg shadow-lime-950/50' : 'border-slate-700/80'} flex flex-col justify-between gap-2`;
+                card.innerHTML = `
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-12 h-12 rounded-xl overflow-hidden border border-slate-700 shrink-0">${buildGunPreviewSVG(gun)}</div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-extrabold text-white truncate">${gun.name}</div>
+                            <div class="text-[10px] text-lime-200 font-semibold leading-tight">${gun.desc}</div>
+                            <div class="mt-0.5 text-[10px] font-bold text-amber-300">Hasar: ${gun.damage} | 🪙 ${gun.marketPrice} (Sadece Zombi Mapı)</div>
+                        </div>
+                    </div>
+                    ${btnHtml}
+                `;
+                grid.appendChild(card);
+            });
+            return;
+        }
+
+        if (marketTab === 'arena') {
+            ARENA_MARKET_WEAPONS.forEach((wep) => {
+                const isOwned = ownedArenaWeapons.includes(wep.id);
+                const isEquipped = equippedArenaWeapon === wep.id || (gameMode === 'battle' && equippedWeapon === wep.id);
+                const canAfford = curG >= wep.marketPrice;
+
+                let btnHtml = '';
+                if (isEquipped) {
+                    btnHtml = `<button type="button" disabled class="w-full py-1.5 rounded-lg bg-emerald-600/35 border border-emerald-400/60 text-emerald-200 font-extrabold text-[11px] cursor-default">✓ KUŞANILDI (SAVAŞ ARENASI)</button>`;
+                } else if (isOwned) {
+                    btnHtml = `<button type="button" onclick="equipArenaWeapon('${wep.id}')" class="w-full py-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-400 hover:to-amber-500 text-white font-extrabold text-[11px] shadow transition active:scale-95">SİLAHI KUŞAN</button>`;
+                } else {
+                    btnHtml = `<button type="button" onclick="buyArenaMarketWeapon('${wep.id}')" class="w-full py-1.5 rounded-lg ${canAfford ? 'bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'} font-extrabold text-[11px] shadow transition active:scale-95">🪙 ${wep.marketPrice} SATIN AL & KUŞAN</button>`;
+                }
+
+                const card = document.createElement('div');
+                card.className = `rounded-xl p-2.5 bg-slate-900/85 border ${isEquipped ? 'border-orange-400 shadow-lg shadow-orange-950/50' : 'border-slate-700/80'} flex flex-col justify-between gap-2`;
+                card.innerHTML = `
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-12 h-12 rounded-xl overflow-hidden border border-slate-700 shrink-0">${buildGunPreviewSVG(wep)}</div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-extrabold text-white truncate">${wep.name}</div>
+                            <div class="text-[10px] text-orange-200 font-semibold leading-tight">${wep.desc}</div>
+                            <div class="mt-0.5 text-[10px] font-bold text-amber-300">Hasar: ${wep.damage} | 🪙 ${wep.marketPrice} (Sadece Savaş Mapı)</div>
+                        </div>
+                    </div>
+                    ${btnHtml}
+                `;
+                grid.appendChild(card);
+            });
+            return;
+        }
 
         if (marketTab === 'parkour') {
             const maxBags = 10;
@@ -5549,7 +5954,7 @@
     }
 
     window.openMarketModal = function () {
-        marketTab = gameMode === 'bumper' ? 'cars' : gameMode === 'zombie' ? 'guns' : gameMode === 'parkour' ? 'parkour' : selectedGender;
+        marketTab = gameMode === 'bumper' ? 'cars' : gameMode === 'zombie' ? 'guns' : gameMode === 'battle' ? 'arena' : gameMode === 'parkour' ? 'parkour' : selectedGender;
         document.getElementById('market-feedback').textContent = '';
         updateGoldUI();
         renderMarketItems();
@@ -5636,6 +6041,33 @@
         playTone(620, 0.2, 'triangle', 0.2, 920);
     };
 
+    window.buyZombieGunAmmo = function (gunId) {
+        const gun = WEAPON_TYPES[gunId];
+        const fb = document.getElementById('market-feedback');
+        if (!gun) return;
+        const curG = getCurrentGold();
+        if (curG < 25) {
+            if (fb) {
+                fb.className = 'text-[10px] sm:text-[11px] font-bold text-rose-400';
+                fb.textContent = 'Mermi paketi için 25 Zombi Altını gerekli!';
+            }
+            playTone(180, 0.2, 'sawtooth', 0.15, 120);
+            return;
+        }
+        spendCurrentGold(25);
+        zombieAmmoState[gunId] = { clip: gun.magSize || 30, reserve: gun.reserveMax || 120 };
+        saveEconomyState();
+        if (gameMode === 'zombie' && equippedWeapon === gunId) {
+            updateZombieAmmoUI();
+        }
+        renderMarketItems();
+        if (fb) {
+            fb.className = 'text-[10px] sm:text-[11px] font-bold text-cyan-300';
+            fb.textContent = `${gun.name} mermileri tamamen dolduruldu! (-25🪙)`;
+        }
+        playTone(660, 0.2, 'triangle', 0.2, 980);
+    };
+
     window.buyZombieMarketGun = function (gunId) {
         const gun = WEAPON_TYPES[gunId];
         const fb = document.getElementById('market-feedback');
@@ -5644,7 +6076,7 @@
         if (curG < gun.marketPrice) {
             if (fb) {
                 fb.className = 'text-[10px] sm:text-[11px] font-bold text-rose-400';
-                fb.textContent = `Bu haritada yetersiz altın! (${gun.marketPrice - curG} altın daha topla)`;
+                fb.textContent = `Zombi Mapı altını yetersiz! (${gun.marketPrice - curG} altın daha topla)`;
             }
             playTone(180, 0.25, 'sawtooth', 0.15, 120);
             return;
@@ -5662,6 +6094,51 @@
         if (fb) {
             fb.className = 'text-[10px] sm:text-[11px] font-bold text-emerald-300';
             fb.textContent = `${gun.name} satın alındı ve kuşanıldı!`;
+        }
+        playTone(680, 0.28, 'triangle', 0.24, 1120);
+    };
+
+    window.equipArenaWeapon = function (wepId) {
+        const wep = WEAPON_TYPES[wepId];
+        if (!wep) return;
+        equippedArenaWeapon = wepId;
+        saveEconomyState();
+        if (gameMode === 'battle') {
+            attachWeaponToPlayer(wepId);
+        }
+        renderMarketItems();
+        const fb = document.getElementById('market-feedback');
+        if (fb) {
+            fb.className = 'text-[10px] sm:text-[11px] font-bold text-emerald-300';
+            fb.textContent = `${wep.name} kuşanıldı! (Hasar: ${wep.damage} — Sadece Savaş Arenasında geçerlidir)`;
+        }
+        playTone(620, 0.2, 'triangle', 0.2, 920);
+    };
+
+    window.buyArenaMarketWeapon = function (wepId) {
+        const wep = WEAPON_TYPES[wepId];
+        const fb = document.getElementById('market-feedback');
+        if (!wep) return;
+        const curG = getCurrentGold();
+        if (curG < wep.marketPrice) {
+            if (fb) {
+                fb.className = 'text-[10px] sm:text-[11px] font-bold text-rose-400';
+                fb.textContent = `Savaş Arenası altını yetersiz! (${wep.marketPrice - curG} altın daha topla)`;
+            }
+            playTone(180, 0.25, 'sawtooth', 0.15, 120);
+            return;
+        }
+        spendCurrentGold(wep.marketPrice);
+        if (!ownedArenaWeapons.includes(wepId)) ownedArenaWeapons.push(wepId);
+        equippedArenaWeapon = wepId;
+        saveEconomyState();
+        if (gameMode === 'battle') {
+            attachWeaponToPlayer(wepId);
+        }
+        renderMarketItems();
+        if (fb) {
+            fb.className = 'text-[10px] sm:text-[11px] font-bold text-emerald-300';
+            fb.textContent = `${wep.name} satın alındı ve kuşanıldı! (Hasar: ${wep.damage})`;
         }
         playTone(680, 0.28, 'triangle', 0.24, 1120);
     };
@@ -6508,7 +6985,6 @@
             if (fallingInPitTimer <= 0 && player.z > parkourLastCheckpoint.z) {
                 parkourLastCheckpoint = { x: player.x, z: player.z, level: parkourLevel };
             }
-            // Dikenli kenarlara dokunma kontrolü (baştan zirveye kadar)
             for (const sp of parkourSpikes) {
                 if (sp.hitCd > 0) sp.hitCd = Math.max(0, sp.hitCd - dt);
                 if (!player.inSafeZone && invisibilityTimer <= 0 && sp.hitCd <= 0 && Math.hypot(player.x - sp.x, player.z - sp.z) < 0.72) {
@@ -6666,7 +7142,6 @@
                 repairHoldTimer = 0;
             }
 
-            // Yakındaki Silah Rafı veya Pencere Etkileşim Bildirimi
             const promptEl = document.getElementById('zombie-interact-prompt');
             const promptText = document.getElementById('zombie-prompt-text');
             const promptBtn = document.getElementById('zombie-prompt-btn');
@@ -6750,6 +7225,7 @@
                 }
             }
 
+            const isMansionHouse = zombieStage >= 2;
             let nearestZombieDist = 999;
             battleMonsters.forEach((m) => {
                 if (freezeMonstersTimer > 0) return;
@@ -6789,9 +7265,8 @@
                     return;
                 }
 
-                // İçeri giren zombiler alt katta oyuncu peşinden gider; oyuncu 2. kata çıkarsa merdiven altında bekler
-                const targetX = py > 1.6 ? (isMansion ? 14.2 : 8.8) : player.x;
-                const targetZ = py > 1.6 ? (isMansion ? -9.5 : -6.5) : player.z;
+                const targetX = py > 1.6 ? (isMansionHouse ? 14.2 : 8.8) : player.x;
+                const targetZ = py > 1.6 ? (isMansionHouse ? -9.5 : -6.5) : player.z;
                 const distToTarget = Math.hypot(targetX - m.x, targetZ - m.z);
                 const distToPlayer = Math.hypot(player.x - m.x, player.z - m.z);
                 nearestZombieDist = Math.min(nearestZombieDist, distToPlayer);
@@ -6823,12 +7298,63 @@
                 }
             }
         } else if (gameMode === 'battle') {
+            if (battleStagePortal) {
+                battleStagePortal.timer -= dt;
+                battleStagePortal.mesh.userData.portalDisc.rotation.z += dt * 2.4;
+                const distToPortal = Math.hypot(player.x - battleStagePortal.x, player.z - battleStagePortal.z);
+                const remSec = Math.max(0, Math.ceil(battleStagePortal.timer));
+                const compass = document.getElementById('exit-compass');
+                if (compass) {
+                    compass.classList.remove('hidden');
+                    compass.textContent = `🚪 2. BÖLÜM KAPISI: ${Math.round(distToPortal)}m (${remSec}s)`;
+                }
+                if (distToPortal < 2.6) {
+                    scene.remove(battleStagePortal.mesh);
+                    battleStagePortal = null;
+                    if (compass) compass.classList.add('hidden');
+                    playTone(540, 0.55, 'triangle', 0.28, 1240);
+                    generateBattleArena(2, true);
+                    return;
+                }
+                if (battleStagePortal.timer <= 0) {
+                    scene.remove(battleStagePortal.mesh);
+                    battleStagePortal = null;
+                    if (compass) compass.classList.add('hidden');
+                    setBanner('⏳ 1 dakika doldu! 2. Bölüm geçit kapısı kayboldu.', 'bg-rose-400');
+                }
+            }
+
             groundWeapons.forEach((gw) => {
                 gw.mesh.children[0].rotation.y += dt * 2.2;
                 if (Math.hypot(player.x - gw.x, player.z - gw.z) < 1.35 && equippedWeapon !== gw.type) {
                     attachWeaponToPlayer(gw.type);
                     playTone(620, 0.2, 'triangle', 0.2, 940);
                     setBanner(`${WEAPON_TYPES[gw.type].icon} ${WEAPON_TYPES[gw.type].name} kuşandın! (Hasar: ${WEAPON_TYPES[gw.type].damage})`, 'bg-cyan-400');
+                }
+            });
+
+            bossLootDrops.forEach((drop) => {
+                if (drop.collected) return;
+                drop.mesh.rotation.y += dt * 1.8;
+                if (Math.hypot(player.x - drop.x, player.z - drop.z) < 1.8) {
+                    drop.collected = true;
+                    drop.mesh.visible = false;
+                    if (drop.kind === 'weapon') {
+                        if (!ownedArenaWeapons.includes(drop.itemId)) ownedArenaWeapons.push(drop.itemId);
+                        equippedArenaWeapon = drop.itemId;
+                        attachWeaponToPlayer(drop.itemId);
+                    } else if (drop.kind === 'armor') {
+                        if (!ownedOutfits.includes(drop.itemId)) ownedOutfits.push(drop.itemId);
+                        equippedOutfit[selectedGender] = drop.itemId;
+                        const active = getActiveOutfit(selectedGender);
+                        shieldCharges = active ? (active.shieldCharges || 0) : 0;
+                        updateShieldUI();
+                        refreshPlayerOutfitMesh();
+                    }
+                    saveEconomyState();
+                    renderInventoryPanel();
+                    playTone(760, 0.35, 'triangle', 0.26, 1280);
+                    setBanner(`🎁 BOSS GANİMETİ ALINDI: ${drop.label}! (Çantana eklendi)`, 'bg-emerald-300');
                 }
             });
 
