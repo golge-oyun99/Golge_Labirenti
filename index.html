@@ -69,12 +69,33 @@
     <!-- KORKU KIRMIZI VİNYET -->
     <div id="danger-vignette" class="absolute inset-0 z-10"></div>
 
-    <!-- ÇÖL ARABA PİSTİ 5 SANİYE GERİ SAYIM GÖSTERGESİ -->
+    <!-- SİLAH HEDEF NİŞANGAHI (CROSSHAIR) -->
+    <div id="weapon-crosshair" class="hidden fixed z-20 pointer-events-none -translate-x-1/2 -translate-y-1/2 transition-transform duration-75" style="left: 50%; top: 50%;">
+        <svg id="weapon-crosshair-svg" viewBox="0 0 48 48" class="w-10 h-10 drop-shadow-[0_0_6px_rgba(34,211,238,0.85)]">
+            <circle cx="24" cy="24" r="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="6 4"/>
+            <line x1="24" y1="3" x2="24" y2="12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="24" y1="36" x2="24" y2="45" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="3" y1="24" x2="12" y2="24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="36" y1="24" x2="45" y2="24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="24" cy="24" r="2.6" fill="#ef4444"/>
+        </svg>
+    </div>
+
+    <!-- ÇÖL & ŞEHİR ARABA PİSTİ 5 SANİYE GERİ SAYIM GÖSTERGESİ -->
     <div id="bumper-countdown-overlay" class="hidden absolute inset-0 z-25 flex items-center justify-center pointer-events-none">
         <div class="glass-panel px-7 py-4 rounded-3xl border-2 border-amber-400/80 bg-slate-950/85 text-center shadow-2xl">
-            <div class="text-xs font-extrabold text-amber-300 uppercase tracking-widest mb-1">🏎️ YARIŞ BAŞLIYOR — KÖŞELERDE HAZIRLAN!</div>
+            <div id="bumper-countdown-title" class="text-xs font-extrabold text-amber-300 uppercase tracking-widest mb-1">🏎️ YARIŞ BAŞLIYOR — KÖŞELERDE HAZIRLAN!</div>
             <div id="bumper-countdown-number" class="text-5xl sm:text-6xl font-black text-white drop-shadow-[0_0_16px_rgba(251,191,36,0.8)]">5</div>
         </div>
+    </div>
+
+    <!-- SAĞ ÜST CANLI ŞEHİR YARIŞI YOL HARİTASI -->
+    <div id="city-minimap-box" class="hidden absolute top-14 right-2 z-20 glass-panel p-2 rounded-2xl border-cyan-400/60 bg-slate-950/85 shadow-xl pointer-events-none">
+        <div class="flex items-center justify-between text-[9px] font-extrabold text-cyan-300 mb-1 px-0.5">
+            <span>🗺️ YOL HARİTASI</span>
+            <span class="text-emerald-400">🏁 BİTİŞ</span>
+        </div>
+        <canvas id="city-minimap-canvas" width="128" height="148" class="rounded-xl bg-slate-900/95 border border-slate-700/80 block"></canvas>
     </div>
 
     <!-- ÜST HUD -->
@@ -337,17 +358,10 @@
                     <div id="saved-progress-badge" class="hidden px-2 py-1 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[10px] font-bold">
                         Bölüm 1
                     </div>
-                    <button id="btn-lobby-music" type="button" onclick="toggleLobbyMusic()" title="Lobi Müziğini Aç / Kapat" class="px-2.5 py-1.5 rounded-xl font-extrabold text-xs border border-purple-400/60 bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 shadow transition flex items-center gap-1">
-                        <span>🎵</span>
-                        <span id="lobby-music-label">Müzik Açık</span>
-                    </button>
                     <button type="button" onclick="openMarketModal()" title="Kıyafet, Araba, Silah & Yetenek Marketi" class="px-2.5 py-1.5 rounded-xl font-extrabold text-xs border border-amber-400/60 bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 shadow transition flex items-center gap-1">
                         <span>🛍️</span>
                         <span>Market</span>
                         <span class="px-1.5 py-0.5 rounded-md bg-slate-950/70 text-amber-300">🪙 <span id="menu-gold-amount">0</span></span>
-                    </button>
-                    <button type="button" onclick="openPrivacyModal()" class="px-2.5 py-1.5 rounded-xl font-bold text-xs border border-cyan-500/50 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 shadow transition">
-                        Gizlilik
                     </button>
                     <button id="btn-gender-female" type="button" onclick="selectGender('female')" class="px-2.5 py-1.5 rounded-xl font-bold text-xs border border-pink-400 bg-pink-500/25 text-pink-200 shadow transition">
                         ♀ Kız (6)
@@ -401,15 +415,18 @@
                 </div>
 
                 <div class="bg-gradient-to-br from-yellow-950/70 to-amber-950/60 border border-yellow-500/50 rounded-xl p-2.5 flex flex-col justify-between">
-                    <div class="mb-2">
-                        <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-extrabold text-yellow-300 uppercase tracking-wider">🏜️ Çöl Araba Pisti</span>
-                            <span class="px-1.5 py-0.5 rounded bg-yellow-500/30 text-[9px] font-black text-yellow-200">5 SN START</span>
+                    <div class="mb-1.5">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-[11px] font-extrabold text-yellow-300 uppercase tracking-wider">🏎️ Çöl & Şehir Yarışı</span>
+                            <div class="flex gap-1">
+                                <button id="bumper-st-1" type="button" onclick="selectBumperStage(1)" class="px-1.5 py-0.5 rounded text-[9px] font-extrabold border border-amber-400 bg-amber-500/30 text-amber-200 transition">B1</button>
+                                <button id="bumper-st-2" type="button" onclick="selectBumperStage(2)" class="px-1.5 py-0.5 rounded text-[9px] font-bold border border-slate-700 bg-slate-900 text-slate-300 transition">B2</button>
+                            </div>
                         </div>
-                        <p class="text-[10px] text-slate-300">Her araç ayrı köşeden başlar, 5 saniye süre dolunca çarpışma başlar!</p>
+                        <p id="bumper-stage-desc" class="text-[10px] text-slate-300 mt-0.5">Bölüm 1: Eski çöl çarpışma arenası! 4 bot arabaya 4 kez vur patlat!</p>
                     </div>
                     <button type="button" onclick="startBumperCarsMap()" class="w-full py-2 rounded-xl bg-gradient-to-r from-yellow-500 via-amber-500 to-orange-600 hover:from-yellow-400 hover:to-orange-500 text-white font-extrabold text-xs shadow-lg shadow-yellow-500/25 transition active:scale-95">
-                        🏎️ ÇÖL PİSTİNE ÇIK
+                        🏎️ PİSTE ÇIK
                     </button>
                 </div>
 
@@ -460,6 +477,60 @@
                     </div>
                     <div id="mp-status-msg" class="text-[10px] text-amber-300 mt-1 hidden"></div>
                 </div>
+            </div>
+
+            <div class="mt-2.5 pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
+                <button type="button" onclick="openCopyrightModal()" class="text-left text-slate-300 hover:text-amber-300 underline decoration-slate-600 hover:decoration-amber-400 font-semibold transition">
+                    © 2026 Gölge Macerası — Tüm Hakları Saklıdır (Detaylar için tıkla)
+                </button>
+                <button type="button" onclick="openPrivacyModal()" class="px-2.5 py-1 rounded-lg border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 font-bold transition">
+                    📜 Gizlilik Sözleşmesi
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TÜM HAKLARI SAKLIDIR & TELİF BİLDİRİMİ MODALI -->
+    <div id="copyright-modal" class="hidden absolute inset-0 z-40 flex items-center justify-center bg-slate-950/92 backdrop-blur-md p-3">
+        <div class="glass-panel max-w-2xl w-full rounded-2xl p-4 sm:p-6 border-amber-500/40 shadow-2xl flex flex-col max-h-[85vh]">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+                    <h2 class="text-sm sm:text-lg font-extrabold text-amber-300 truncate">© 2026 Gölge Macerası — Telif Hakkı & Kullanım Koşulları</h2>
+                </div>
+                <button type="button" onclick="closeCopyrightModal()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shrink-0 transition">✕ Kapat</button>
+            </div>
+            <div class="modal-scroll overflow-y-auto pr-1 space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <p><strong class="text-white">1. Fikri Mülkiyet ve Telif Hakları:</strong> © 2026 <strong>Gölge Macerası</strong> oyununa ait tüm 3D sahne tasarımları, karakter ve yaratık modelleri, oyun mekanikleri, arayüz grafikleri, ses sentezleri ve kaynak kodlarının tüm hakları saklıdır.</p>
+                <p><strong class="text-white">2. Kişisel ve Eğlence Amaçlı Kullanım:</strong> Oyuncular oyunu tarayıcıları üzerinden ücretsiz olarak oynayabilir, arkadaşlarıyla oda kodu paylaşarak çevrimiçi oturumlara katılabilirler. Oyunun ticari amaçla izinsiz kopyalanması, çoğaltılması veya farklı adlarla dağıtılması yasaktır.</p>
+                <p><strong class="text-white">3. Adil Oyun Kuralları:</strong> Çevrimiçi çok oyunculu odalarda diğer oyuncuların deneyimini bozacak hile, otomasyon veya zararlı müdahalelerde bulunulmamalıdır. Oyun içi altın bakiyeleri ve eşyalar yalnızca eğlence amaçlı sanal öğelerdir; gerçek para karşılığı alınıp satılamaz.</p>
+                <p><strong class="text-white">4. Sorumluluk Sınırı:</strong> Oyun "olduğu gibi" sunulmaktadır. Tarayıcı önbelleğinin temizlenmesi veya cihaz değişikliği nedeniyle yerel kayıt yuvalarının sıfırlanmasından geliştirici sorumlu tutulamaz.</p>
+            </div>
+            <div class="pt-3 mt-3 border-t border-slate-800 flex justify-end">
+                <button type="button" onclick="closeCopyrightModal()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-bold text-xs shadow">Anladım, Kapat</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GİZLİLİK SÖZLEŞMESİ MODALI -->
+    <div id="privacy-modal" class="hidden absolute inset-0 z-40 flex items-center justify-center bg-slate-950/92 backdrop-blur-md p-3">
+        <div class="glass-panel max-w-2xl w-full rounded-2xl p-4 sm:p-6 border-cyan-500/40 shadow-2xl flex flex-col max-h-[85vh]">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 shrink-0"></span>
+                    <h2 class="text-sm sm:text-lg font-extrabold text-white truncate">Gölge Macerası — Gizlilik Politikası ve Veri Aydınlatma Metni</h2>
+                </div>
+                <button type="button" onclick="closePrivacyModal()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shrink-0 transition">✕ Kapat</button>
+            </div>
+            <div class="modal-scroll overflow-y-auto pr-1 space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <p><strong class="text-cyan-300">1. Veri Sorumlusu ve Kapsam:</strong> Bu Gizlilik Politikası, <strong>Gölge Macerası</strong> web tabanlı oyununu kullanan oyuncuların gizliliğini korumak amacıyla hazırlanmıştır. Oyunu kullanarak aşağıda belirtilen yerel veri işleme ilkelerini kabul etmiş sayılırsınız.</p>
+                <p><strong class="text-cyan-300">2. Cihaz İçi Yerel Depolama (LocalStorage):</strong> Oyunumuz harici bir merkezi veritabanına kişisel kimlik bilgisi, e-posta adresi, telefon numarası veya konum verisi göndermez. Oluşturduğunuz oyuncu kullanıcı adı, kayıt yuvası şifresi, haritalara özel altın bakiyeleri, kilidi açılan karakterler, zırhlar, silahlar ve araç ilerlemeniz yalnızca kendi tarayıcınızın yerel depolama alanında (<em>LocalStorage</em>) saklanır.</p>
+                <p><strong class="text-cyan-300">3. Çok Oyunculu Eşleşme ve Ağ Güvenliği:</strong> Çevrimiçi oda kurduğunuzda veya bir odaya katıldığınızda, oyuncular arası gerçek zamanlı hareket senkronizasyonu için geçici bir oda kodu ve rastgele oturum kimliği kullanılır. Bu veriler oturum sona erdiğinde sunucularda kalıcı olarak tutulmaz.</p>
+                <p><strong class="text-cyan-300">4. Üçüncü Taraf Altyapı Sağlayıcıları:</strong> Oyunun grafik motoru (Three.js), arayüz stilleri (Tailwind CSS) ve eşler arası bağlantı (PeerJS) kütüphaneleri güvenilir içerik dağıtım ağları (CDN) üzerinden yüklenir. Bu servisler yalnızca teknik bağlantı gereksinimleri doğrultusunda standart ağ isteklerini işler.</p>
+                <p><strong class="text-cyan-300">5. Kullanıcı Hakları ve Veri Silme:</strong> Kayıt yuvalarınızda tutulan tüm oyun verileri tamamen sizin kontrolünüzdedir. Dilediğiniz zaman tarayıcı ayarlarından site verilerini temizleyerek tüm kayıtlarınızı kalıcı olarak silebilirsiniz.</p>
+            </div>
+            <div class="pt-3 mt-3 border-t border-slate-800 flex justify-end">
+                <button type="button" onclick="closePrivacyModal()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold text-xs shadow">Okudum, Kabul Ediyorum</button>
             </div>
         </div>
     </div>
@@ -629,7 +700,7 @@
         { id: 'speed_aura', name: 'Rüzgar Kanatları', desc: '6 sn boyunca süper hız ve sınırsız enerji kazan (Tuş: 8)', icon: '🪽', price: 1400, cooldown: 16, keyLabel: '8' }
     ];
 
-    // --- MARKET ARABALARI (6 ÇEŞİT - SADECE ÇÖL ARABA PİSTİNDE KULLANILABİLİR) ---
+    // --- MARKET ARABALARI (6 ÇEŞİT - SADECE ÇÖL & ŞEHİR ARABA PİSTİNDE KULLANILABİLİR) ---
     const CARS = [
         { id: 'car_buggy', name: 'Kızıl-Mor Lowrider Sedan', desc: 'Modifiyeli Altın Jant & Spoiler | 100 HP', price: 0, maxHp: 100, speedMult: 1.0, ramBonus: 1.0, bodyColor: 0xe11d48, midColor: 0x7c3aed, skirtColor: 0x18181b, accentColor: 0xfbbf24, hexColor: '#e11d48', midHex: '#7c3aed', style: 'lowrider', scale: 1.04 },
         { id: 'car_jeep', name: 'Alev-Safir Sokak Sedani', desc: 'Çift Renk Boya & Krom Jant | 120 HP', price: 600, maxHp: 120, speedMult: 1.05, ramBonus: 1.12, bodyColor: 0xf97316, midColor: 0x2563eb, skirtColor: 0x111827, accentColor: 0xfde047, hexColor: '#f97316', midHex: '#2563eb', style: 'lowrider', scale: 1.06 },
@@ -651,7 +722,6 @@
         rifle: { id: 'rifle', name: 'AK-47 Taarruz Tüfeği', icon: '🪖', damage: 34, range: 28, cooldown: 0.16, color: 0xfacc15, projectile: true, bulletSpeed: 44, pellets: 1, spread: 0.03, gunSound: 'rifle', basePrice: 110, magSize: 30, reserveMax: 150, reloadTime: 1.35, visualStyle: 'rifle' },
         sniper: { id: 'sniper', name: 'Keskin Nişancı Tüfeği', icon: '🎯', damage: 115, range: 40, cooldown: 0.88, color: 0xef4444, projectile: true, bulletSpeed: 54, pellets: 1, spread: 0.004, gunSound: 'sniper', basePrice: 150, magSize: 6, reserveMax: 36, reloadTime: 1.6, visualStyle: 'sniper' },
 
-        // Markette Satılan 10 Yeni Zombi Silahı (300 Altından Başlar, Sadece Zombi Mapında Kullanılır)
         z_deagle: { id: 'z_deagle', name: 'Altın Desert Eagle', desc: 'Yüksek kalibre altın tabanca (15/75 Mermi)', marketOnly: true, marketPrice: 300, damage: 48, range: 26, cooldown: 0.32, color: 0xfbbf24, projectile: true, bulletSpeed: 42, pellets: 1, spread: 0.01, gunSound: 'pistol', magSize: 15, reserveMax: 75, reloadTime: 1.15, visualStyle: 'pistol', bodyHex: '#f59e0b', trimHex: '#18181b' },
         z_uzi: { id: 'z_uzi', name: 'Mikro Uzi SMG', desc: 'Çok seri tam otomatik hafif makineli (40/160)', marketOnly: true, marketPrice: 420, damage: 26, range: 22, cooldown: 0.10, color: 0x38bdf8, projectile: true, bulletSpeed: 42, pellets: 1, spread: 0.05, gunSound: 'rifle', magSize: 40, reserveMax: 160, reloadTime: 1.2, visualStyle: 'smg', bodyHex: '#334155', trimHex: '#38bdf8' },
         z_mp5: { id: 'z_mp5', name: 'Susturuculu MP5', desc: 'Dengeli ve isabetli taktik SMG (32/160)', marketOnly: true, marketPrice: 550, damage: 32, range: 25, cooldown: 0.13, color: 0x22d3ee, projectile: true, bulletSpeed: 44, pellets: 1, spread: 0.025, gunSound: 'pistol', magSize: 32, reserveMax: 160, reloadTime: 1.25, visualStyle: 'smg', bodyHex: '#1e293b', trimHex: '#22d3ee' },
@@ -663,7 +733,6 @@
         z_minigun: { id: 'z_minigun', name: 'Gölge Minigun', desc: '100 mermi kapasiteli çok namlulu canavar (100/300)', marketOnly: true, marketPrice: 1850, damage: 35, range: 28, cooldown: 0.07, color: 0xa855f7, projectile: true, bulletSpeed: 46, pellets: 1, spread: 0.06, gunSound: 'rifle', magSize: 100, reserveMax: 300, reloadTime: 1.9, visualStyle: 'minigun', bodyHex: '#312e81', trimHex: '#a855f7' },
         z_plasma: { id: 'z_plasma', name: 'Plazma Lazer Tüfeği', desc: 'Çift plazma ışını atan gelecek teknolojisi (45/180)', marketOnly: true, marketPrice: 2200, damage: 95, range: 38, cooldown: 0.22, color: 0x06b6d4, projectile: true, bulletSpeed: 56, pellets: 2, spread: 0.025, gunSound: 'sniper', magSize: 45, reserveMax: 180, reloadTime: 1.4, visualStyle: 'plasma', bodyHex: '#083344', trimHex: '#22d3ee' },
 
-        // Altın Savaş Arenası İçin Özel Yüksek Hasarlı Silahlar (500 Altından Başlar, Sadece Savaş Arenasında Kullanılır)
         a_flameblade: { id: 'a_flameblade', name: 'Alevli Ejderha Kılıcı', desc: 'Boss ve kurtlara yüksek yakın hasar (68 Hasar)', arenaOnly: true, marketPrice: 500, damage: 68, range: 3.9, cooldown: 0.42, color: 0xf97316, projectile: false, visualStyle: 'sword', bodyHex: '#ea580c', trimHex: '#fde047' },
         a_icewand: { id: 'a_icewand', name: 'Buz Fırtınası Asası', desc: 'Uzak mesafe buz küresi fırlatır (62 Hasar)', arenaOnly: true, marketPrice: 680, damage: 62, range: 17.5, cooldown: 0.46, color: 0x38bdf8, projectile: true, visualStyle: 'staff', bodyHex: '#0284c7', trimHex: '#bae6fd' },
         a_warhammer: { id: 'a_warhammer', name: 'Titan Savaş Çekici', desc: 'Ağır zırh kıran yıkıcı darbe (86 Hasar)', arenaOnly: true, marketPrice: 880, damage: 86, range: 3.7, cooldown: 0.54, color: 0xeab308, projectile: false, visualStyle: 'club', bodyHex: '#ca8a04', trimHex: '#fef08a' },
@@ -802,8 +871,18 @@
     let fallingInPitTimer = 0;
     let activePitObj = null;
 
-    // Çöl Araba Pisti Değişkenleri
+    // Çöl Araba Pisti & Şehir Yarışı Değişkenleri
+    const BUMPER_STAGES = [
+        { stage: 1, name: 'Bölüm 1 — Sahra Çöl Pisti', theme: 'Eski Çöl Çarpışma Arenası', isCity: false },
+        { stage: 2, name: 'Bölüm 2 — Gökdelen Otoyolu', theme: 'Gökdelenli Uzun Şehir Yolu', isCity: true, roadWidth: 22, bg: 0x0b1528, botSpeed: 16.5 }
+    ];
+    let bumperStage = 1;
     let bumperCars = [];
+    let bumperRaceWaypoints = [];
+    let bumperCityRoadSegments = [];
+    let bumperFinishZ = 820;
+    let bumperRaceFinished = false;
+    let bumperRaceFinishOrder = [];
     let bumperScore = 0;
     let bumperHitCooldown = 0;
     let bumperCountdownTimer = 0;
@@ -814,6 +893,30 @@
     let desertTireTracks = [];
     let playerTrackTimer = 0;
     let playerDustTimer = 0;
+
+    function awardUniversalGold(amount) {
+        Object.keys(mapGold).forEach((k) => {
+            mapGold[k] = Math.max(0, (mapGold[k] || 0) + amount);
+        });
+    }
+
+    window.selectBumperStage = function (stNum) {
+        bumperStage = stNum === 2 ? 2 : 1;
+        [1, 2].forEach((n) => {
+            const btn = document.getElementById(`bumper-st-${n}`);
+            if (!btn) return;
+            btn.className = n === bumperStage
+                ? 'px-1.5 py-0.5 rounded text-[9px] font-extrabold border border-amber-400 bg-amber-500/30 text-amber-200 transition'
+                : 'px-1.5 py-0.5 rounded text-[9px] font-bold border border-slate-700 bg-slate-900 text-slate-300 transition';
+        });
+        const st = BUMPER_STAGES[bumperStage - 1] || BUMPER_STAGES[0];
+        const desc = document.getElementById('bumper-stage-desc');
+        if (desc) {
+            desc.textContent = st.isCity
+                ? `${st.name}: Yan yana başlangıç, uzun şehir yolu! Kazanana +10🪙!`
+                : `${st.name}: Eski çöl çarpışma arenası! 4 bot arabaya 4 kez vur patlat!`;
+        }
+    };
 
     function getActiveCar() {
         return CARS.find((c) => c.id === equippedCar) || CARS[0];
@@ -1245,6 +1348,7 @@
     let fakeDoors = [];
     let playerMesh = null;
     let playerWeaponMesh = null;
+    let aimTargetRing = null;
 
     const player = {
         x: 0,
@@ -1419,7 +1523,7 @@
         </svg>`;
     }
 
-    // --- SES & İNCE MÜZİK KUTUSU LOBİ MELODİSİ SİSTEMİ ---
+    // --- SES & 30 SANİYEDE BİR DEĞİŞEN 3 FARKLI MACERA OYUNU LOBİ MELODİSİ ---
     let audioCtx = null;
     let riririTimer = 0;
     let monsterGrowlTimer = 0;
@@ -1427,6 +1531,8 @@
     let lobbyMusicTimer = null;
     let lobbyMusicEnabled = true;
     let lobbyStepIndex = 0;
+    let lobbyTrackIndex = 0;
+    let lobbyTrackElapsedMs = 0;
 
     function ensureAudio() {
         if (!audioCtx) {
@@ -1438,38 +1544,6 @@
         }
     }
 
-    function playMusicBoxBell(freq, startTime, duration = 0.72, volume = 0.045) {
-        if (!audioCtx || !freq) return;
-        const oscMain = audioCtx.createOscillator();
-        const oscHarm = audioCtx.createOscillator();
-        const gainMain = audioCtx.createGain();
-        const gainHarm = audioCtx.createGain();
-
-        oscMain.type = 'sine';
-        oscMain.frequency.setValueAtTime(freq, startTime);
-
-        oscHarm.type = 'sine';
-        oscHarm.frequency.setValueAtTime(freq * 2, startTime);
-
-        gainMain.gain.setValueAtTime(0.0001, startTime);
-        gainMain.gain.linearRampToValueAtTime(volume, startTime + 0.012);
-        gainMain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
-
-        gainHarm.gain.setValueAtTime(0.0001, startTime);
-        gainHarm.gain.linearRampToValueAtTime(volume * 0.22, startTime + 0.008);
-        gainHarm.gain.exponentialRampToValueAtTime(0.0001, startTime + duration * 0.45);
-
-        oscMain.connect(gainMain);
-        oscHarm.connect(gainHarm);
-        gainMain.connect(audioCtx.destination);
-        gainHarm.connect(audioCtx.destination);
-
-        oscMain.start(startTime);
-        oscHarm.start(startTime);
-        oscMain.stop(startTime + duration + 0.04);
-        oscHarm.stop(startTime + duration * 0.5);
-    }
-
     function startLobbyMusic() {
         if (!lobbyMusicEnabled) return;
         const startModal = document.getElementById('start-modal');
@@ -1477,69 +1551,125 @@
         ensureAudio();
         if (lobbyMusicTimer) return;
 
-        // İnce, kristal parlaklığında huzurlu müzik kutusu / arp melodisi
-        const notes = [
-            { lead: 659.25, arp: 329.63 }, // E5 + E4
-            { lead: 783.99, arp: 493.88 }, // G5 + B4
-            { lead: 987.77, arp: 659.25 }, // B5 + E5
-            { lead: 880.00, arp: 493.88 }, // A5 + B4
-            { lead: 783.99, arp: 293.66 }, // G5 + D4
-            { lead: 659.25, arp: 440.00 }, // E5 + A4
-            { lead: 587.33, arp: 587.33 }, // D5 + D5
-            { lead: 659.25, arp: 440.00 }, // E5 + A4
-            { lead: 523.25, arp: 261.63 }, // C5 + C4
-            { lead: 659.25, arp: 392.00 }, // E5 + G4
-            { lead: 783.99, arp: 523.25 }, // G5 + C5
-            { lead: 1046.50, arp: 392.00 }, // C6 + G4
-            { lead: 987.77, arp: 293.66 }, // B5 + D4
-            { lead: 783.99, arp: 440.00 }, // G5 + A4
-            { lead: 659.25, arp: 587.33 }, // E5 + D5
-            { lead: 587.33, arp: 392.00 }  // D5 + G4
+        const lobbyTracks = [
+            {
+                name: 'Macera Teması',
+                tickMs: 220,
+                steps: [
+                    { lead: 329.63, arp: 164.81, dur: 0.42 },
+                    { lead: 392.00, arp: 0, dur: 0.42 },
+                    { lead: 493.88, arp: 246.94, dur: 0.45 },
+                    { lead: 587.33, arp: 0, dur: 0.55 },
+                    { lead: 493.88, arp: 196.00, dur: 0.42 },
+                    { lead: 392.00, arp: 0, dur: 0.42 },
+                    { lead: 440.00, arp: 220.00, dur: 0.65 },
+                    { lead: 0, arp: 164.81, dur: 0.35 },
+                    { lead: 523.25, arp: 261.63, dur: 0.45 },
+                    { lead: 493.88, arp: 0, dur: 0.42 },
+                    { lead: 392.00, arp: 196.00, dur: 0.45 },
+                    { lead: 329.63, arp: 164.81, dur: 0.72 }
+                ]
+            },
+            {
+                name: 'Gökyüzü Yolculuğu',
+                tickMs: 250,
+                steps: [
+                    { lead: 523.25, arp: 261.63, dur: 0.65 },
+                    { lead: 0, arp: 329.63, dur: 0.4 },
+                    { lead: 659.25, arp: 392.00, dur: 0.55 },
+                    { lead: 783.99, arp: 261.63, dur: 0.75 },
+                    { lead: 659.25, arp: 329.63, dur: 0.5 },
+                    { lead: 587.33, arp: 293.66, dur: 0.65 },
+                    { lead: 0, arp: 349.23, dur: 0.4 },
+                    { lead: 493.88, arp: 246.94, dur: 0.55 },
+                    { lead: 523.25, arp: 261.63, dur: 0.85 }
+                ]
+            },
+            {
+                name: 'Efsanevi Ufuk',
+                tickMs: 280,
+                steps: [
+                    { lead: 440.00, arp: 220.00, dur: 0.75 },
+                    { lead: 523.25, arp: 261.63, dur: 0.55 },
+                    { lead: 659.25, arp: 329.63, dur: 0.8 },
+                    { lead: 587.33, arp: 293.66, dur: 0.6 },
+                    { lead: 493.88, arp: 246.94, dur: 0.7 },
+                    { lead: 523.25, arp: 261.63, dur: 0.55 },
+                    { lead: 440.00, arp: 220.00, dur: 0.9 }
+                ]
+            }
         ];
 
-        const playStep = () => {
-            if (!lobbyMusicEnabled || !audioCtx) return;
+        const scheduleNextTick = () => {
+            if (!lobbyMusicEnabled) return;
             const sModal = document.getElementById('start-modal');
             if (!sModal || sModal.classList.contains('hidden')) {
                 stopLobbyMusic();
                 return;
             }
-            const now = audioCtx.currentTime;
-            const step = notes[lobbyStepIndex % notes.length];
-            lobbyStepIndex += 1;
+            const track = lobbyTracks[lobbyTrackIndex % lobbyTracks.length];
+            if (audioCtx) {
+                const now = audioCtx.currentTime;
+                const step = track.steps[lobbyStepIndex % track.steps.length];
+                lobbyStepIndex += 1;
+                if (step.lead > 0) {
+                    const osc = audioCtx.createOscillator();
+                    const sub = audioCtx.createOscillator();
+                    const filter = audioCtx.createBiquadFilter();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    sub.type = 'sine';
+                    osc.frequency.setValueAtTime(step.lead, now);
+                    sub.frequency.setValueAtTime(step.lead * 0.5, now);
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(1600, now);
+                    const dur = step.dur || 0.55;
+                    gain.gain.setValueAtTime(0.0001, now);
+                    gain.gain.linearRampToValueAtTime(0.055, now + 0.025);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+                    osc.connect(filter);
+                    sub.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    sub.start(now);
+                    osc.stop(now + dur + 0.04);
+                    sub.stop(now + dur + 0.04);
+                }
+                if (step.arp > 0) {
+                    const padOsc = audioCtx.createOscillator();
+                    const padGain = audioCtx.createGain();
+                    padOsc.type = 'sine';
+                    padOsc.frequency.setValueAtTime(step.arp, now);
+                    const pDur = (step.dur || 0.55) * 1.15;
+                    padGain.gain.setValueAtTime(0.0001, now);
+                    padGain.gain.linearRampToValueAtTime(0.036, now + 0.04);
+                    padGain.gain.exponentialRampToValueAtTime(0.0001, now + pDur);
+                    padOsc.connect(padGain);
+                    padGain.connect(audioCtx.destination);
+                    padOsc.start(now);
+                    padOsc.stop(now + pDur + 0.04);
+                }
+            }
 
-            playMusicBoxBell(step.lead, now, 0.85, 0.042);
-            playMusicBoxBell(step.arp, now + 0.04, 0.65, 0.024);
+            lobbyTrackElapsedMs += track.tickMs;
+            if (lobbyTrackElapsedMs >= 30000) {
+                lobbyTrackElapsedMs = 0;
+                lobbyTrackIndex = (lobbyTrackIndex + 1) % lobbyTracks.length;
+                lobbyStepIndex = 0;
+            }
+            lobbyMusicTimer = setTimeout(scheduleNextTick, track.tickMs);
         };
 
-        playStep();
-        lobbyMusicTimer = setInterval(playStep, 440);
+        scheduleNextTick();
     }
 
     function stopLobbyMusic() {
         if (lobbyMusicTimer) {
-            clearInterval(lobbyMusicTimer);
+            clearTimeout(lobbyMusicTimer);
             lobbyMusicTimer = null;
         }
     }
-
-    window.toggleLobbyMusic = function () {
-        lobbyMusicEnabled = !lobbyMusicEnabled;
-        const lbl = document.getElementById('lobby-music-label');
-        const btn = document.getElementById('btn-lobby-music');
-        if (lbl) lbl.textContent = lobbyMusicEnabled ? 'Müzik Açık' : 'Müzik Kapalı';
-        if (btn) {
-            btn.className = lobbyMusicEnabled
-                ? 'px-2.5 py-1.5 rounded-xl font-extrabold text-xs border border-purple-400/60 bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 shadow transition flex items-center gap-1'
-                : 'px-2.5 py-1.5 rounded-xl font-extrabold text-xs border border-slate-700 bg-slate-800/70 text-slate-400 shadow transition flex items-center gap-1';
-        }
-        if (lobbyMusicEnabled) {
-            ensureAudio();
-            startLobbyMusic();
-        } else {
-            stopLobbyMusic();
-        }
-    };
 
     function updateCarEngineSound(isActive, speedRatio, isGassing, isTurbo) {
         if (!audioCtx || !isActive) {
@@ -1620,56 +1750,113 @@
     function playRockfallSound() {
         if (!audioCtx) return;
         const now = audioCtx.currentTime;
-        const dur = 0.55;
-        const osc = audioCtx.createOscillator();
-        const sub = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
+        const dur = 0.95;
 
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(92, now);
-        osc.frequency.exponentialRampToValueAtTime(34, now + dur);
+        const bufSize = Math.floor(audioCtx.sampleRate * dur);
+        const noiseBuf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) {
+            const t = i / audioCtx.sampleRate;
+            const pulse = 0.55 + 0.45 * Math.sin(t * 28) * Math.cos(t * 17);
+            data[i] = (Math.random() * 2 - 1) * pulse * Math.exp(-t * 1.4);
+        }
 
-        sub.type = 'triangle';
-        sub.frequency.setValueAtTime(58, now);
-        sub.frequency.exponentialRampToValueAtTime(24, now + dur);
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuf;
 
-        gain.gain.setValueAtTime(0.24, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(340, now);
+        lp.frequency.exponentialRampToValueAtTime(115, now + dur);
+        lp.Q.setValueAtTime(3.2, now);
 
-        osc.connect(gain);
-        sub.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now);
-        sub.start(now);
-        osc.stop(now + dur);
-        sub.stop(now + dur);
+        const nGain = audioCtx.createGain();
+        nGain.gain.setValueAtTime(0.01, now);
+        nGain.gain.linearRampToValueAtTime(0.32, now + 0.05);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        noise.connect(lp);
+        lp.connect(nGain);
+        nGain.connect(audioCtx.destination);
+        noise.start(now);
+
+        [0.02, 0.19, 0.38, 0.58, 0.76].forEach((offset, idx) => {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = 'triangle';
+            const baseF = 88 - idx * 8 + Math.random() * 10;
+            osc.frequency.setValueAtTime(baseF, now + offset);
+            osc.frequency.exponentialRampToValueAtTime(32, now + offset + 0.16);
+
+            g.gain.setValueAtTime(0.24 * (1 - idx * 0.14), now + offset);
+            g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.17);
+
+            osc.connect(g);
+            g.connect(audioCtx.destination);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.18);
+        });
     }
 
     function playRollingLogSound() {
         if (!audioCtx) return;
         const now = audioCtx.currentTime;
-        const dur = 0.42;
-        const osc = audioCtx.createOscillator();
-        const filter = audioCtx.createBiquadFilter();
-        const gain = audioCtx.createGain();
+        const dur = 0.85;
 
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(145, now);
-        osc.frequency.linearRampToValueAtTime(108, now + dur * 0.5);
-        osc.frequency.exponentialRampToValueAtTime(76, now + dur);
+        [0.0, 0.15, 0.31, 0.48, 0.66].forEach((offset, idx) => {
+            const osc = audioCtx.createOscillator();
+            const bodyOsc = audioCtx.createOscillator();
+            const bp = audioCtx.createBiquadFilter();
+            const g = audioCtx.createGain();
 
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(220, now);
-        filter.Q.setValueAtTime(2.5, now);
+            osc.type = 'triangle';
+            const f1 = 195 - idx * 10 + (idx % 2) * 14;
+            osc.frequency.setValueAtTime(f1, now + offset);
+            osc.frequency.exponentialRampToValueAtTime(92, now + offset + 0.13);
 
-        gain.gain.setValueAtTime(0.2, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            bodyOsc.type = 'sine';
+            bodyOsc.frequency.setValueAtTime(132 - idx * 6, now + offset);
+            bodyOsc.frequency.exponentialRampToValueAtTime(68, now + offset + 0.13);
 
-        osc.connect(filter);
-        filter.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + dur);
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(260, now + offset);
+            bp.Q.setValueAtTime(4.0, now + offset);
+
+            const vol = 0.25 * (1 - idx * 0.12);
+            g.gain.setValueAtTime(vol, now + offset);
+            g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.14);
+
+            osc.connect(bp);
+            bodyOsc.connect(bp);
+            bp.connect(g);
+            g.connect(audioCtx.destination);
+
+            osc.start(now + offset);
+            bodyOsc.start(now + offset);
+            osc.stop(now + offset + 0.15);
+            bodyOsc.stop(now + offset + 0.15);
+        });
+
+        const bufSize = Math.floor(audioCtx.sampleRate * dur);
+        const noiseBuf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) {
+            const t = i / audioCtx.sampleRate;
+            data[i] = (Math.random() * 2 - 1) * (0.5 + 0.5 * Math.sin(t * 36)) * Math.exp(-t * 1.8);
+        }
+        const nSrc = audioCtx.createBufferSource();
+        nSrc.buffer = noiseBuf;
+        const nFilter = audioCtx.createBiquadFilter();
+        nFilter.type = 'bandpass';
+        nFilter.frequency.setValueAtTime(420, now);
+        nFilter.Q.setValueAtTime(2.8, now);
+        const nGain = audioCtx.createGain();
+        nGain.gain.setValueAtTime(0.11, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        nSrc.connect(nFilter);
+        nFilter.connect(nGain);
+        nGain.connect(audioCtx.destination);
+        nSrc.start(now);
     }
 
     function playHorrorProximitySound(dangerRatio) {
@@ -2065,6 +2252,10 @@
         fallingInPitTimer = 0;
         activePitObj = null;
         bumperCars = [];
+        bumperRaceWaypoints = [];
+        bumperCityRoadSegments = [];
+        bumperRaceFinished = false;
+        bumperRaceFinishOrder = [];
         bumperCountdownTimer = 0;
         playerCarVelX = 0;
         playerCarVelZ = 0;
@@ -2075,6 +2266,11 @@
         playerDustTimer = 0;
         const cdOverlay = document.getElementById('bumper-countdown-overlay');
         if (cdOverlay) cdOverlay.classList.add('hidden');
+        const miniMapBox = document.getElementById('city-minimap-box');
+        if (miniMapBox) miniMapBox.classList.add('hidden');
+        const chEl = document.getElementById('weapon-crosshair');
+        if (chEl) chEl.classList.add('hidden');
+        aimTargetRing = null;
         zombieWindows = [];
         wallGunRacks = [];
         zombieStairBounds = [];
@@ -2740,71 +2936,176 @@
 
     function createShadowDemonMesh() {
         const group = new THREE.Group();
-        const darkMat = new THREE.MeshStandardMaterial({ color: 0x090306, roughness: 0.3, metalness: 0.4 });
-        const crimsonMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0xef4444, emissiveIntensity: 1.4 });
-        const boneMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 });
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0x160a10, roughness: 0.42, metalness: 0.35 });
+        const armorMat = new THREE.MeshStandardMaterial({ color: 0x090407, roughness: 0.3, metalness: 0.65 });
+        const crimsonMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0xef4444, emissiveIntensity: 1.45 });
+        const hornMat = new THREE.MeshStandardMaterial({ color: 0x261217, roughness: 0.35, metalness: 0.4 });
+        const boneMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35 });
+        const capeMat = new THREE.MeshStandardMaterial({ color: 0x1a050b, roughness: 0.85, side: THREE.DoubleSide });
 
-        const body = new THREE.Mesh(new THREE.ConeGeometry(0.68, 2.35, 12), darkMat);
-        body.position.y = 1.25;
-        group.add(body);
+        // Bacaklar ve pençeli ayaklar
+        const leftLeg = new THREE.Group();
+        leftLeg.position.set(-0.22, 0.92, 0);
+        const lThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.48, 10), skinMat);
+        lThigh.position.y = -0.22;
+        leftLeg.add(lThigh);
+        const lShin = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.075, 0.46, 10), armorMat);
+        lShin.position.y = -0.66;
+        leftLeg.add(lShin);
+        const lFoot = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.11, 0.32), armorMat);
+        lFoot.position.set(0, -0.87, 0.06);
+        leftLeg.add(lFoot);
+        group.add(leftLeg);
+
+        const rightLeg = new THREE.Group();
+        rightLeg.position.set(0.22, 0.92, 0);
+        const rThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.48, 10), skinMat);
+        rThigh.position.y = -0.22;
+        rightLeg.add(rThigh);
+        const rShin = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.075, 0.46, 10), armorMat);
+        rShin.position.y = -0.66;
+        rightLeg.add(rShin);
+        const rFoot = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.11, 0.32), armorMat);
+        rFoot.position.set(0, -0.87, 0.06);
+        rightLeg.add(rFoot);
+        group.add(rightLeg);
+
+        // Kaslı gövde, kaburga zırhı ve omuzluklar
+        const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.22, 0.26, 12), armorMat);
+        pelvis.position.y = 0.98;
+        group.add(pelvis);
+
+        const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.25, 0.86, 14), skinMat);
+        chest.position.y = 1.5;
+        chest.rotation.x = 0.12;
+        group.add(chest);
+
+        for (let r = 0; r < 3; r++) {
+            const rib = new THREE.Mesh(new THREE.TorusGeometry(0.32 - r * 0.025, 0.028, 6, 14, Math.PI * 1.2), crimsonMat);
+            rib.rotation.x = Math.PI / 2 + 0.12;
+            rib.rotation.z = -Math.PI * 0.1;
+            rib.position.set(0, 1.32 + r * 0.16, 0.06);
+            group.add(rib);
+        }
 
         for (let i = 0; i < 4; i++) {
-            const spine = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.55, 6), crimsonMat);
-            spine.position.set(0, 1.1 + i * 0.28, -0.35);
-            spine.rotation.x = -0.8;
+            const spine = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.46, 6), crimsonMat);
+            spine.position.set(0, 1.22 + i * 0.24, -0.28);
+            spine.rotation.x = -0.85;
             group.add(spine);
         }
 
-        const skull = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 1), darkMat);
-        skull.position.y = 2.45;
-        group.add(skull);
+        // Dalgalanan karanlık pelerin
+        const cape = new THREE.Mesh(new THREE.BoxGeometry(0.88, 1.48, 0.04), capeMat);
+        cape.position.set(0, 1.18, -0.32);
+        cape.rotation.x = 0.22;
+        group.add(cape);
+
+        // Boyun, gerçekçi iblis kafatası, kaş kemeri, dişli çene ve kıvrımlı boynuzlar
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.22, 10), skinMat);
+        neck.position.set(0, 1.98, 0.06);
+        group.add(neck);
+
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 2.26, 0.12);
+
+        const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), skinMat);
+        cranium.scale.set(0.95, 1.08, 1.05);
+        headGroup.add(cranium);
+
+        const browRidge = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.07, 0.14), armorMat);
+        browRidge.position.set(0, 0.07, 0.22);
+        browRidge.rotation.x = 0.25;
+        headGroup.add(browRidge);
+
+        const snoutJaw = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 0.24), skinMat);
+        snoutJaw.position.set(0, -0.12, 0.18);
+        headGroup.add(snoutJaw);
 
         for (let t = -2; t <= 2; t++) {
-            const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.14, 5), boneMat);
-            tooth.position.set(t * 0.065, 2.26, 0.36);
-            tooth.rotation.x = Math.PI;
-            group.add(tooth);
+            const upperFang = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.09, 5), boneMat);
+            upperFang.position.set(t * 0.048, -0.06, 0.29);
+            upperFang.rotation.x = Math.PI;
+            headGroup.add(upperFang);
         }
 
-        const eyeGeo = new THREE.SphereGeometry(0.065, 8, 8);
-        [[-0.14, 2.5, 0.35], [0.14, 2.5, 0.35], [-0.22, 2.4, 0.31], [0.22, 2.4, 0.31]].forEach(([ex, ey, ez]) => {
-            const eye = new THREE.Mesh(eyeGeo, crimsonMat);
-            eye.position.set(ex, ey, ez);
-            group.add(eye);
+        [-0.11, 0.11].forEach((ex) => {
+            const socket = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), armorMat);
+            socket.position.set(ex, 0.02, 0.24);
+            headGroup.add(socket);
+
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), crimsonMat);
+            eye.position.set(ex, 0.02, 0.27);
+            headGroup.add(eye);
         });
 
-        const hornGeo = new THREE.ConeGeometry(0.11, 0.85, 8);
-        const leftHorn = new THREE.Mesh(hornGeo, crimsonMat);
-        leftHorn.position.set(-0.34, 2.88, 0.05);
-        leftHorn.rotation.z = 0.45;
-        group.add(leftHorn);
+        // Kıvrımlı ikili boynuzlar
+        [-1, 1].forEach((side) => {
+            const hornBase = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.48, 8), hornMat);
+            hornBase.position.set(side * 0.22, 0.3, -0.02);
+            hornBase.rotation.z = -side * 0.55;
+            hornBase.rotation.x = -0.2;
+            headGroup.add(hornBase);
 
-        const rightHorn = new THREE.Mesh(hornGeo, crimsonMat);
-        rightHorn.position.set(0.34, 2.88, 0.05);
-        rightHorn.rotation.z = -0.45;
-        group.add(rightHorn);
+            const hornTip = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.44, 8), crimsonMat);
+            hornTip.position.set(side * 0.36, 0.62, 0.06);
+            hornTip.rotation.z = -side * 0.15;
+            hornTip.rotation.x = 0.35;
+            headGroup.add(hornTip);
+        });
+        group.add(headGroup);
 
-        const armGeo = new THREE.CylinderGeometry(0.07, 0.03, 1.35, 8);
-        const leftArm = new THREE.Mesh(armGeo, darkMat);
-        leftArm.position.set(-0.62, 1.45, 0.32);
-        leftArm.rotation.x = 0.85;
-        leftArm.rotation.z = 0.25;
+        // Omuzluklu kollar ve uzun pençeli eller
+        function buildDemonArm(side) {
+            const armPivot = new THREE.Group();
+            armPivot.position.set(side * 0.48, 1.82, 0.06);
+
+            const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), armorMat);
+            armPivot.add(pauldron);
+
+            const pauldronSpike = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.28, 6), crimsonMat);
+            pauldronSpike.position.set(side * 0.12, 0.14, 0);
+            pauldronSpike.rotation.z = -side * 0.5;
+            armPivot.add(pauldronSpike);
+
+            const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.08, 0.48, 8), skinMat);
+            upperArm.position.set(side * 0.04, -0.24, 0.08);
+            upperArm.rotation.x = 0.35;
+            armPivot.add(upperArm);
+
+            const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.065, 0.48, 8), armorMat);
+            forearm.position.set(side * 0.05, -0.58, 0.28);
+            forearm.rotation.x = 0.65;
+            armPivot.add(forearm);
+
+            const hand = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.14), skinMat);
+            hand.position.set(side * 0.05, -0.78, 0.45);
+            armPivot.add(hand);
+
+            [-0.032, 0, 0.032].forEach((cx) => {
+                const claw = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.22, 5), crimsonMat);
+                claw.position.set(side * 0.05 + cx, -0.84, 0.54);
+                claw.rotation.x = Math.PI * 0.65;
+                armPivot.add(claw);
+            });
+
+            return armPivot;
+        }
+
+        const leftArm = buildDemonArm(-1);
         group.add(leftArm);
-
-        const rightArm = new THREE.Mesh(armGeo, darkMat);
-        rightArm.position.set(0.62, 1.45, 0.32);
-        rightArm.rotation.x = 0.85;
-        rightArm.rotation.z = -0.25;
+        const rightArm = buildDemonArm(1);
         group.add(rightArm);
 
         const aura = new THREE.Mesh(
             new THREE.RingGeometry(0.45, 1.15, 24),
-            new THREE.MeshBasicMaterial({ color: 0xdc2626, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
+            new THREE.MeshBasicMaterial({ color: 0xdc2626, side: THREE.DoubleSide, transparent: true, opacity: 0.42 })
         );
         aura.rotation.x = -Math.PI / 2;
         aura.position.y = 0.04;
         group.add(aura);
 
+        group.userData = { leftLeg, rightLeg, leftArm, rightArm, headGroup, cape };
         return group;
     }
 
@@ -2812,7 +3113,9 @@
         const group = new THREE.Group();
         const bodyMat = new THREE.MeshStandardMaterial({ color: mType.bodyColor, roughness: 0.45, metalness: 0.15 });
         const darkMat = new THREE.MeshStandardMaterial({ color: 0x090508, roughness: 0.5 });
-        const boneMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35 });
+        const boneMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.38 });
+        const rustedArmorMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.65 });
+        const crimsonMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0xef4444, emissiveIntensity: 1.2 });
         const eyeMat = new THREE.MeshBasicMaterial({ color: mType.eyeColor });
         const auraMat = new THREE.MeshBasicMaterial({ color: mType.eyeColor, side: THREE.DoubleSide, transparent: true, opacity: 0.35 });
 
@@ -2822,91 +3125,213 @@
         group.add(auraRing);
 
         const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.14), new THREE.MeshBasicMaterial({ color: 0x090d16, side: THREE.DoubleSide }));
-        hpBg.position.set(0, mType.type.includes('wolf') ? 1.35 : 2.38, 0);
+        hpBg.position.set(0, mType.type.includes('wolf') ? 1.42 : 2.38, 0);
         group.add(hpBg);
 
         const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 0.09), new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide }));
-        hpFill.position.set(0, mType.type.includes('wolf') ? 1.35 : 2.38, 0.01);
+        hpFill.position.set(0, mType.type.includes('wolf') ? 1.42 : 2.38, 0.01);
         group.add(hpFill);
 
         if (mType.type === 'wolf' || mType.type === 'alpha_wolf') {
-            const furMat = new THREE.MeshStandardMaterial({ color: mType.bodyColor, roughness: 0.7 });
-            const wolfBody = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.44, 0.96), furMat);
-            wolfBody.position.set(0, 0.48, 0);
-            group.add(wolfBody);
+            const furMat = new THREE.MeshStandardMaterial({ color: mType.bodyColor, roughness: 0.72 });
+            const bellyMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8 });
+            const clawMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 });
 
-            const wolfHead = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.34, 0.38), furMat);
-            wolfHead.position.set(0, 0.68, 0.52);
+            // Kaslı göğüs ve bel gövdesi
+            const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.21, 0.56, 12), furMat);
+            chest.rotation.x = Math.PI / 2;
+            chest.position.set(0, 0.52, 0.22);
+            group.add(chest);
+
+            const abdomen = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.18, 0.52, 12), furMat);
+            abdomen.rotation.x = Math.PI / 2;
+            abdomen.position.set(0, 0.5, -0.24);
+            group.add(abdomen);
+
+            const belly = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.72), bellyMat);
+            belly.position.set(0, 0.36, 0);
+            group.add(belly);
+
+            // Sırt kürk yelesi
+            for (let f = 0; f < 4; f++) {
+                const ruff = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.26, 6), furMat);
+                ruff.position.set(0, 0.74 - f * 0.03, 0.34 - f * 0.18);
+                ruff.rotation.x = -0.5;
+                group.add(ruff);
+            }
+
+            // Boyun, kurt başı, uzun çene, sivri dişler ve gözler
+            const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.28, 10), furMat);
+            neck.position.set(0, 0.64, 0.46);
+            neck.rotation.x = 0.55;
+            group.add(neck);
+
+            const wolfHead = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 14), furMat);
+            wolfHead.scale.set(0.95, 0.92, 1.15);
+            wolfHead.position.set(0, 0.76, 0.6);
             group.add(wolfHead);
 
-            const snout = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.18, 0.26), darkMat);
-            snout.position.set(0, 0.62, 0.76);
-            group.add(snout);
+            const upperSnout = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.11, 0.28), furMat);
+            upperSnout.position.set(0, 0.73, 0.8);
+            group.add(upperSnout);
 
-            [-0.12, 0.12].forEach((ex) => {
-                const ear = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.2, 4), furMat);
-                ear.position.set(ex, 0.92, 0.48);
+            const lowerJaw = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.06, 0.24), darkMat);
+            lowerJaw.position.set(0, 0.66, 0.78);
+            lowerJaw.rotation.x = 0.18;
+            group.add(lowerJaw);
+
+            const noseTip = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), darkMat);
+            noseTip.position.set(0, 0.76, 0.94);
+            group.add(noseTip);
+
+            [-0.045, 0.045].forEach((fx) => {
+                const fang = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.06, 5), clawMat);
+                fang.rotation.x = Math.PI;
+                fang.position.set(fx, 0.67, 0.88);
+                group.add(fang);
+            });
+
+            [-0.11, 0.11].forEach((ex) => {
+                const ear = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.22, 5), furMat);
+                ear.position.set(ex, 0.95, 0.54);
+                ear.rotation.z = ex < 0 ? 0.18 : -0.18;
                 group.add(ear);
 
-                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.042, 6, 6), eyeMat);
-                eye.position.set(ex, 0.72, 0.71);
+                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), eyeMat);
+                eye.position.set(ex * 0.9, 0.8, 0.76);
                 group.add(eye);
             });
 
-            const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.52, 6), furMat);
-            tail.position.set(0, 0.55, -0.62);
-            tail.rotation.x = -0.8;
+            const tail = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.56, 8), furMat);
+            tail.position.set(0, 0.48, -0.68);
+            tail.rotation.x = -0.95;
             group.add(tail);
 
-            [[-0.14, 0.32], [0.14, 0.32], [-0.14, -0.32], [0.14, -0.32]].forEach(([lx, lz]) => {
-                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.36, 6), darkMat);
-                leg.position.set(lx, 0.18, lz);
-                group.add(leg);
+            const wolfLegs = [];
+            [[-0.15, 0.34], [0.15, 0.34], [-0.15, -0.34], [0.15, -0.34]].forEach(([lx, lz]) => {
+                const legPivot = new THREE.Group();
+                legPivot.position.set(lx, 0.42, lz);
+                const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.052, 0.24, 8), furMat);
+                upper.position.y = -0.1;
+                legPivot.add(upper);
+                const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.038, 0.22, 8), darkMat);
+                lower.position.y = -0.3;
+                legPivot.add(lower);
+                const paw = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.14), darkMat);
+                paw.position.set(0, -0.4, 0.03);
+                legPivot.add(paw);
+                group.add(legPivot);
+                wolfLegs.push(legPivot);
             });
 
             if (mType.type === 'alpha_wolf') {
                 const crest = new THREE.Mesh(
                     new THREE.ConeGeometry(0.14, 0.34, 5),
-                    new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.7 })
+                    new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.75 })
                 );
-                crest.position.set(0, 1.02, 0.48);
+                crest.position.set(0, 1.06, 0.56);
                 group.add(crest);
             }
+            group.scale.setScalar(mType.scale);
+            group.userData = { hpBg, hpFill, wolfLegs, tail, animSeed: Math.random() * 10 };
+            return group;
         } else if (mType.type === 'skeleton') {
-            const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.95, 8), boneMat);
-            spine.position.y = 0.9;
+            // Gerçekçi zırhlı iskelet savaşçı: bacak kemikleri, zırhlı göğüs kafesi, miğfer ve kılıç
+            const leftLeg = new THREE.Group();
+            leftLeg.position.set(-0.14, 0.72, 0);
+            const lFemur = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.036, 0.34, 7), boneMat);
+            lFemur.position.y = -0.16;
+            leftLeg.add(lFemur);
+            const lTibia = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.03, 0.34, 7), boneMat);
+            lTibia.position.y = -0.5;
+            leftLeg.add(lTibia);
+            const lBoot = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.22), rustedArmorMat);
+            lBoot.position.set(0, -0.68, 0.04);
+            leftLeg.add(lBoot);
+            group.add(leftLeg);
+
+            const rightLeg = new THREE.Group();
+            rightLeg.position.set(0.14, 0.72, 0);
+            const rFemur = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.036, 0.34, 7), boneMat);
+            rFemur.position.y = -0.16;
+            rightLeg.add(rFemur);
+            const rTibia = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.03, 0.34, 7), boneMat);
+            rTibia.position.y = -0.5;
+            rightLeg.add(rTibia);
+            const rBoot = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.22), rustedArmorMat);
+            rBoot.position.set(0, -0.68, 0.04);
+            rightLeg.add(rBoot);
+            group.add(rightLeg);
+
+            const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.2), boneMat);
+            pelvis.position.y = 0.76;
+            group.add(pelvis);
+
+            const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.72, 8), boneMat);
+            spine.position.y = 1.15;
             group.add(spine);
 
             for (let r = 0; r < 4; r++) {
-                const rib = new THREE.Mesh(new THREE.TorusGeometry(0.24 - r * 0.02, 0.03, 6, 12, Math.PI * 1.4), boneMat);
+                const rib = new THREE.Mesh(new THREE.TorusGeometry(0.24 - r * 0.02, 0.026, 6, 12, Math.PI * 1.4), boneMat);
                 rib.rotation.x = Math.PI / 2;
                 rib.rotation.z = -Math.PI * 0.2;
-                rib.position.y = 0.78 + r * 0.13;
+                rib.position.y = 0.96 + r * 0.12;
                 group.add(rib);
             }
 
-            [-0.14, 0.14].forEach((lx) => {
-                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.55, 6), boneMat);
-                leg.position.set(lx, 0.28, 0);
-                group.add(leg);
-            });
+            const chestPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.22, 0.32, 10, 1, true), rustedArmorMat);
+            chestPlate.position.y = 1.24;
+            group.add(chestPlate);
 
-            const skull = new THREE.Mesh(new THREE.DodecahedronGeometry(0.3, 1), boneMat);
-            skull.position.y = 1.62;
+            const skull = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 14), boneMat);
+            skull.scale.set(0.92, 1.08, 1.0);
+            skull.position.set(0, 1.72, 0.04);
             group.add(skull);
 
-            [-0.11, 0.11].forEach((ex) => {
-                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), eyeMat);
-                eye.position.set(ex, 1.63, 0.26);
+            const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.1, 0.18), boneMat);
+            jaw.position.set(0, 1.56, 0.08);
+            group.add(jaw);
+
+            const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.245, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), rustedArmorMat);
+            helmet.position.set(0, 1.75, 0.04);
+            group.add(helmet);
+
+            [-0.08, 0.08].forEach((ex) => {
+                const socket = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), darkMat);
+                socket.position.set(ex, 1.72, 0.22);
+                group.add(socket);
+                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), eyeMat);
+                eye.position.set(ex, 1.72, 0.25);
                 group.add(eye);
             });
 
-            [-0.36, 0.36].forEach((ax) => {
-                const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.65, 6), boneMat);
-                arm.position.set(ax, 0.96, 0.16);
-                arm.rotation.x = 0.65;
-                group.add(arm);
-            });
+            const leftArm = new THREE.Group();
+            leftArm.position.set(-0.34, 1.38, 0);
+            const lShoulder = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), rustedArmorMat);
+            leftArm.add(lShoulder);
+            const lBoneArm = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.03, 0.56, 7), boneMat);
+            lBoneArm.position.set(0, -0.26, 0.14);
+            lBoneArm.rotation.x = 0.55;
+            leftArm.add(lBoneArm);
+            group.add(leftArm);
+
+            const rightArm = new THREE.Group();
+            rightArm.position.set(0.34, 1.38, 0);
+            const rShoulder = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), rustedArmorMat);
+            rightArm.add(rShoulder);
+            const rBoneArm = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.03, 0.56, 7), boneMat);
+            rBoneArm.position.set(0, -0.26, 0.14);
+            rBoneArm.rotation.x = 0.65;
+            rightArm.add(rBoneArm);
+            const skelBlade = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.72, 0.02), rustedArmorMat);
+            skelBlade.position.set(0, -0.45, 0.45);
+            skelBlade.rotation.x = 1.25;
+            rightArm.add(skelBlade);
+            group.add(rightArm);
+
+            group.scale.setScalar(mType.scale);
+            group.userData = { hpBg, hpFill, leftLeg, rightLeg, leftArm, rightArm, animSeed: Math.random() * 10 };
+            return group;
         } else if (mType.type === 'zombie') {
             const zSkinMat = new THREE.MeshStandardMaterial({ color: mType.bodyColor || 0x7c9473, roughness: 0.65 });
             const coatMat = new THREE.MeshStandardMaterial({ color: mType.coatColor || 0x5c3a21, roughness: 0.8 });
@@ -2968,66 +3393,69 @@
             torsoGroup.add(tie);
             group.add(torsoGroup);
 
-            const head = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.5, 0.5), zSkinMat);
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), zSkinMat);
+            head.scale.set(0.92, 1.08, 0.96);
             head.position.set(0, 1.54, 0.19);
             group.add(head);
 
-            const brow = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.06), darkMat);
-            brow.position.set(0, 1.71, 0.43);
-            brow.rotation.z = 0.08;
+            // Gerçekçi çökük elmacık kemikleri, burun, çene ve alın kırışıklıkları
+            const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.3), zSkinMat);
+            jaw.position.set(0, 1.38, 0.23);
+            group.add(jaw);
+
+            const nose = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.11, 5), zSkinMat);
+            nose.rotation.x = Math.PI / 2 - 0.2;
+            nose.position.set(0, 1.54, 0.46);
+            group.add(nose);
+
+            [-0.14, 0.14].forEach((cx) => {
+                const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), zSkinMat);
+                cheek.position.set(cx, 1.49, 0.37);
+                group.add(cheek);
+            });
+
+            const brow = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.045, 0.08), darkMat);
+            brow.position.set(0, 1.66, 0.41);
+            brow.rotation.z = 0.06;
             group.add(brow);
 
-            [-0.15, -0.04, 0.06, 0.16].forEach((hx) => {
-                const hair = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.015, 0.18, 5), darkMat);
-                hair.position.set(hx, 1.86, 0.16);
-                hair.rotation.z = hx * 1.6;
+            [-0.16, -0.07, 0.02, 0.1, 0.17].forEach((hx, idx) => {
+                const hair = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.018, 0.16 + (idx % 2) * 0.05, 5), darkMat);
+                hair.position.set(hx, 1.82, 0.16 + (idx % 2) * 0.04);
+                hair.rotation.z = hx * 1.4;
+                hair.rotation.x = 0.15;
                 group.add(hair);
             });
 
+            // Gerçekçi göz çukurları ve kanlı zombi gözleri
+            const socketMat = new THREE.MeshStandardMaterial({ color: 0x261717, roughness: 0.9 });
             const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xfefce8 });
-            const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 10), eyeWhiteMat);
-            leftEye.position.set(-0.14, 1.58, 0.42);
-            group.add(leftEye);
-            const leftPupil = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 6), darkMat);
-            leftPupil.position.set(-0.14, 1.58, 0.51);
-            group.add(leftPupil);
+            const irisMat = new THREE.MeshBasicMaterial({ color: 0x7f1d1d });
 
-            const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.125, 10, 10), eyeWhiteMat);
-            rightEye.position.set(0.13, 1.59, 0.42);
-            group.add(rightEye);
-            const rightPupil = new THREE.Mesh(new THREE.SphereGeometry(0.038, 6, 6), darkMat);
-            rightPupil.position.set(0.13, 1.59, 0.53);
-            group.add(rightPupil);
+            [-0.11, 0.11].forEach((ex, eIdx) => {
+                const socket = new THREE.Mesh(new THREE.SphereGeometry(0.078, 10, 10), socketMat);
+                socket.position.set(ex, 1.58, 0.39);
+                group.add(socket);
 
-            const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.08), new THREE.MeshBasicMaterial({ color: 0x3f1212 }));
-            mouth.position.set(0, 1.37, 0.42);
+                const eyeBall = new THREE.Mesh(new THREE.SphereGeometry(0.056, 10, 10), eyeWhiteMat);
+                eyeBall.position.set(ex, 1.58, 0.425);
+                group.add(eyeBall);
+
+                const iris = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), irisMat);
+                iris.position.set(ex + (eIdx === 0 ? 0.01 : -0.01), 1.58, 0.472);
+                group.add(iris);
+            });
+
+            const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.11, 0.08), new THREE.MeshBasicMaterial({ color: 0x3b0d0d }));
+            mouth.position.set(0, 1.36, 0.37);
             group.add(mouth);
 
-            [-0.08, 0.04].forEach((tx) => {
-                const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.048, 0.09), boneMat);
-                tooth.position.set(tx, 1.41, 0.425);
+            [-0.06, 0.0, 0.06].forEach((tx) => {
+                const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.04, 0.08), boneMat);
+                tooth.position.set(tx, 1.395, 0.375);
                 group.add(tooth);
             });
 
-            if (mType.variant === 'bucket') {
-                const bucket = new THREE.Mesh(
-                    new THREE.CylinderGeometry(0.29, 0.25, 0.38, 12),
-                    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.75, roughness: 0.3 })
-                );
-                bucket.position.set(0, 1.89, 0.17);
-                bucket.rotation.z = 0.14;
-                group.add(bucket);
-            } else if (mType.variant === 'cone') {
-                const coneHat = new THREE.Mesh(
-                    new THREE.ConeGeometry(0.25, 0.5, 12),
-                    new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 })
-                );
-                coneHat.position.set(0, 1.98, 0.17);
-                coneHat.rotation.z = -0.12;
-                group.add(coneHat);
-            }
-
-            // İleri uzatılmış gerçekçi zombi kolları, manşetler ve parmaklı eller
             function buildZombieArmAndHand(sideSign) {
                 const pivot = new THREE.Group();
                 pivot.position.set(sideSign * 0.35, 1.24, 0.08);
@@ -3063,7 +3491,6 @@
                 palm.position.set(-sideSign * 0.03, -0.08, 0.77);
                 pivot.add(palm);
 
-                // 4 parmak + başparmak (pençe gibi hafif kıvrık)
                 [-0.038, -0.013, 0.013, 0.038].forEach((fy, fIdx) => {
                     const fingerLen = fIdx === 1 || fIdx === 2 ? 0.095 : 0.08;
                     const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.01, fingerLen, 6), zSkinMat);
@@ -3091,52 +3518,252 @@
             group.scale.setScalar(mType.scale);
             return group;
         } else if (mType.type === 'imp') {
-            const torso = new THREE.Mesh(new THREE.ConeGeometry(0.38, 1.15, 10), bodyMat);
-            torso.position.y = 0.88;
+            // Gerçekçi kanatlı ateş iblisi
+            const leftLeg = new THREE.Group();
+            leftLeg.position.set(-0.14, 0.64, 0);
+            const lLegM = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.055, 0.6, 8), bodyMat);
+            lLegM.position.y = -0.3;
+            leftLeg.add(lLegM);
+            group.add(leftLeg);
+
+            const rightLeg = new THREE.Group();
+            rightLeg.position.set(0.14, 0.64, 0);
+            const rLegM = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.055, 0.6, 8), bodyMat);
+            rLegM.position.y = -0.3;
+            rightLeg.add(rLegM);
+            group.add(rightLeg);
+
+            const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.18, 0.72, 10), bodyMat);
+            torso.position.y = 1.02;
+            torso.rotation.x = 0.2;
             group.add(torso);
 
-            const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 1), bodyMat);
-            head.position.y = 1.58;
+            // Sırt yarasa kanatları
+            [-1, 1].forEach((side) => {
+                const wing = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.34, 0.03), darkMat);
+                wing.position.set(side * 0.38, 1.24, -0.18);
+                wing.rotation.y = -side * 0.35;
+                wing.rotation.z = side * 0.25;
+                group.add(wing);
+            });
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 14), bodyMat);
+            head.position.set(0, 1.54, 0.1);
             group.add(head);
 
-            [-0.11, 0.11].forEach((ex) => {
-                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), eyeMat);
-                eye.position.set(ex, 1.61, 0.26);
+            const jawImp = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.11, 0.2), darkMat);
+            jawImp.position.set(0, 1.42, 0.16);
+            group.add(jawImp);
+
+            [-0.09, 0.09].forEach((ex) => {
+                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.044, 8, 8), eyeMat);
+                eye.position.set(ex, 1.57, 0.31);
                 group.add(eye);
             });
 
-            [-0.22, 0.22].forEach((hx) => {
-                const horn = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.58, 7), darkMat);
-                horn.position.set(hx, 1.96, 0.02);
+            [-0.18, 0.18].forEach((hx) => {
+                const horn = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.52, 7), crimsonMat);
+                horn.position.set(hx, 1.88, 0.04);
                 horn.rotation.z = hx < 0 ? 0.42 : -0.42;
                 group.add(horn);
             });
+
+            const leftArm = new THREE.Group();
+            leftArm.position.set(-0.32, 1.26, 0.06);
+            const lImpArm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.045, 0.54, 8), bodyMat);
+            lImpArm.position.set(0, -0.22, 0.16);
+            lImpArm.rotation.x = 0.7;
+            leftArm.add(lImpArm);
+            group.add(leftArm);
+
+            const rightArm = new THREE.Group();
+            rightArm.position.set(0.32, 1.26, 0.06);
+            const rImpArm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.045, 0.54, 8), bodyMat);
+            rImpArm.position.set(0, -0.22, 0.16);
+            rImpArm.rotation.x = 0.7;
+            rightArm.add(rImpArm);
+            group.add(rightArm);
+
+            group.scale.setScalar(mType.scale);
+            group.userData = { hpBg, hpFill, leftLeg, rightLeg, leftArm, rightArm, animSeed: Math.random() * 10 };
+            return group;
         } else {
+            // Gerçekçi Zehirli Asit Golemi / Yaratığı
             const slimeMat = new THREE.MeshStandardMaterial({
                 color: mType.bodyColor,
                 emissive: 0x059669,
-                emissiveIntensity: 0.35,
-                roughness: 0.2,
+                emissiveIntensity: 0.42,
+                roughness: 0.25,
                 transparent: true,
-                opacity: 0.82
+                opacity: 0.85
             });
-            const outerBlob = new THREE.Mesh(new THREE.SphereGeometry(0.76, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.68), slimeMat);
-            outerBlob.position.y = 0.04;
+            const outerBlob = new THREE.Mesh(new THREE.DodecahedronGeometry(0.72, 1), slimeMat);
+            outerBlob.scale.set(1.1, 0.75, 1.1);
+            outerBlob.position.y = 0.46;
             group.add(outerBlob);
 
-            const innerSkull = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), boneMat);
-            innerSkull.position.set(0, 0.48, 0.05);
+            for (let b = 0; b < 5; b++) {
+                const ang = (b / 5) * Math.PI * 2;
+                const bubble = new THREE.Mesh(new THREE.SphereGeometry(0.18 + (b % 2) * 0.07, 10, 10), slimeMat);
+                bubble.position.set(Math.cos(ang) * 0.48, 0.35 + (b % 2) * 0.22, Math.sin(ang) * 0.48);
+                group.add(bubble);
+            }
+
+            const innerSkull = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 1), boneMat);
+            innerSkull.position.set(0, 0.56, 0.08);
             group.add(innerSkull);
 
-            [-0.22, 0.22].forEach((ex) => {
-                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), eyeMat);
-                eye.position.set(ex, 0.52, 0.56);
+            [-0.2, 0.2].forEach((ex) => {
+                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), eyeMat);
+                eye.position.set(ex, 0.62, 0.58);
                 group.add(eye);
             });
+
+            group.scale.setScalar(mType.scale);
+            group.userData = { hpBg, hpFill, outerBlob, animSeed: Math.random() * 10 };
+            return group;
+        }
+    }
+
+    function createGiantBossMesh() {
+        const group = new THREE.Group();
+        const armorMat = new THREE.MeshStandardMaterial({ color: 0x16060a, roughness: 0.32, metalness: 0.68 });
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0x2c0b12, roughness: 0.5 });
+        const lavaMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 1.35 });
+        const crownMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.95 });
+        const boneMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 });
+
+        // Dev zırhlı bacaklar
+        const leftLeg = new THREE.Group();
+        leftLeg.position.set(-0.55, 1.55, 0);
+        const lThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.28, 0.85, 12), armorMat);
+        lThigh.position.y = -0.38;
+        leftLeg.add(lThigh);
+        const lShin = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.82, 12), armorMat);
+        lShin.position.y = -1.12;
+        leftLeg.add(lShin);
+        const lBoot = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.28, 0.78), armorMat);
+        lBoot.position.set(0, -1.44, 0.14);
+        leftLeg.add(lBoot);
+        group.add(leftLeg);
+
+        const rightLeg = new THREE.Group();
+        rightLeg.position.set(0.55, 1.55, 0);
+        const rThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.28, 0.85, 12), armorMat);
+        rThigh.position.y = -0.38;
+        rightLeg.add(rThigh);
+        const rShin = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.82, 12), armorMat);
+        rShin.position.y = -1.12;
+        rightLeg.add(rShin);
+        const rBoot = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.28, 0.78), armorMat);
+        rBoot.position.set(0, -1.44, 0.14);
+        rightLeg.add(rBoot);
+        group.add(rightLeg);
+
+        // Dev lav çatlaklı zırhlı gövde ve sırt dikenleri
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(1.22, 0.82, 2.25, 14), armorMat);
+        torso.position.y = 2.65;
+        group.add(torso);
+
+        const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.58, 1), lavaMat);
+        core.position.set(0, 2.75, 0.95);
+        group.add(core);
+
+        for (let s = 0; s < 4; s++) {
+            const backSpike = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.85, 6), lavaMat);
+            backSpike.position.set(0, 2.1 + s * 0.45, -0.92);
+            backSpike.rotation.x = -0.9;
+            group.add(backSpike);
         }
 
-        group.scale.setScalar(mType.scale);
-        group.userData = { hpBg, hpFill };
+        // Gerçekçi dev iblis başı, çene dişleri ve dev boynuzlar
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.68, 16, 16), skinMat);
+        head.scale.set(0.95, 1.05, 1.05);
+        head.position.set(0, 4.28, 0.18);
+        group.add(head);
+
+        const brow = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.18, 0.34), armorMat);
+        brow.position.set(0, 4.44, 0.66);
+        group.add(brow);
+
+        const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.34, 0.56), skinMat);
+        jaw.position.set(0, 3.88, 0.48);
+        group.add(jaw);
+
+        for (let t = -3; t <= 3; t++) {
+            const fang = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.22, 5), boneMat);
+            fang.position.set(t * 0.09, 4.02, 0.76);
+            fang.rotation.x = Math.PI;
+            group.add(fang);
+        }
+
+        [-0.25, 0.25].forEach((ex) => {
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), lavaMat);
+            eye.position.set(ex, 4.32, 0.78);
+            group.add(eye);
+        });
+
+        [-0.58, 0.58].forEach((hx) => {
+            const horn = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.48, 8), crownMat);
+            horn.position.set(hx, 5.05, 0.08);
+            horn.rotation.z = hx < 0 ? 0.42 : -0.42;
+            group.add(horn);
+        });
+
+        // Zırhlı omuzluklar, dev kollar ve alevli savaş baltası
+        const leftArm = new THREE.Group();
+        leftArm.position.set(-1.38, 3.45, 0.1);
+        const lPauldron = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 12), armorMat);
+        leftArm.add(lPauldron);
+        const lUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.2, 1.15, 10), skinMat);
+        lUpper.position.set(-0.1, -0.58, 0.18);
+        lUpper.rotation.x = 0.35;
+        leftArm.add(lUpper);
+        const lFore = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 1.1, 10), armorMat);
+        lFore.position.set(-0.1, -1.35, 0.52);
+        lFore.rotation.x = 0.65;
+        leftArm.add(lFore);
+        group.add(leftArm);
+
+        const rightArm = new THREE.Group();
+        rightArm.position.set(1.38, 3.45, 0.1);
+        const rPauldron = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 12), armorMat);
+        rightArm.add(rPauldron);
+        const rUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.2, 1.15, 10), skinMat);
+        rUpper.position.set(0.1, -0.58, 0.18);
+        rUpper.rotation.x = 0.35;
+        rightArm.add(rUpper);
+        const rFore = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 1.1, 10), armorMat);
+        rFore.position.set(0.1, -1.35, 0.52);
+        rFore.rotation.x = 0.65;
+        rightArm.add(rFore);
+        const axeShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.8, 8), armorMat);
+        axeShaft.position.set(0.1, -1.65, 1.25);
+        axeShaft.rotation.x = 1.2;
+        rightArm.add(axeShaft);
+        const axeBlade = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.95, 0.72), lavaMat);
+        axeBlade.position.set(0.1, -2.05, 2.25);
+        rightArm.add(axeBlade);
+        group.add(rightArm);
+
+        const aoeRing = new THREE.Mesh(
+            new THREE.RingGeometry(0.5, 7.2, 32),
+            new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+        );
+        aoeRing.rotation.x = -Math.PI / 2;
+        aoeRing.position.y = 0.08;
+        aoeRing.visible = false;
+        group.add(aoeRing);
+
+        const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.28), new THREE.MeshBasicMaterial({ color: 0x090d16, side: THREE.DoubleSide }));
+        hpBg.position.set(0, 6.05, 0);
+        group.add(hpBg);
+
+        const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(3.08, 0.2), new THREE.MeshBasicMaterial({ color: 0xf97316, side: THREE.DoubleSide }));
+        hpFill.position.set(0, 6.05, 0.01);
+        group.add(hpFill);
+
+        group.userData = { hpBg, hpFill, aoeRing, leftLeg, rightLeg, leftArm, rightArm };
         return group;
     }
 
@@ -3224,7 +3851,6 @@
         const group = new THREE.Group();
         const stoneMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
         const ringColor = isReal ? 0xf59e0b : 0xa855f7;
-        const ringMat = new THREE.MeshStandardMaterial({ color: ringColor, emissive: ringColor, emissiveIntensity: 0.75 });
 
         const leftPillar = new THREE.Mesh(new THREE.BoxGeometry(0.55, 3.8, 0.55), stoneMat);
         leftPillar.position.set(-1.35, 1.9, 0);
@@ -3464,7 +4090,19 @@
     };
 
     // --- YARDIMCI ÇARPIŞMA & ENGEBELİ ARAZİ YÜKSEKLİĞİ ---
+    function isInsideCityRoad(nx, nz, margin = 1.6) {
+        for (const seg of bumperCityRoadSegments) {
+            if (nx >= seg.minX + margin && nx <= seg.maxX - margin && nz >= seg.minZ + margin && nz <= seg.maxZ - margin) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     function canMoveTo(nx, nz, radius = 0.45) {
+        if (gameMode === 'bumper' && bumperCityRoadSegments.length > 0) {
+            return isInsideCityRoad(nx, nz, radius);
+        }
         if (gameMode === 'parkour') {
             if (Math.abs(nx) > 13.5 || nz < -8 || nz > 205) return false;
             const curH = getTerrainHeightAt(player.x, player.z);
@@ -3774,6 +4412,7 @@
         if (playerMesh) scene.remove(playerMesh);
         playerMesh = createAnimeCharacterMesh(selectedChar, selectedGender);
         scene.add(playerMesh);
+        initWeaponAimSight();
 
         player.x = 0;
         player.z = 0;
@@ -4369,11 +5008,11 @@
         setBanner(`🏔️ DAĞ BÖLÜM ${pLvl}: Dikenli kenarlara değme, ortadaki yeşil alanda can yenile!`, 'bg-emerald-400');
     }
 
-    // --- ÇÖL ARABA PİSTİ (5 SANİYE BAŞLANGIÇ SÜRESİ + AYRI KÖŞELER + TOZ & TEKERLEK İZİ) ---
-    function spawnDesertBotVehicle(index, customCorner = null) {
+    // --- ÇÖL ARABA PİSTİ (BÖLÜM 1) & GÖKDELENLİ ŞEHİR YARIŞI (BÖLÜM 2) ---
+    function spawnDesertBotVehicle(index, customCorner = null, customYaw = null, customSpeed = null) {
         const botSpec = CARS[(index + 1) % CARS.length];
         const spot = customCorner || findOpenSpot(14, 10, bumperCars);
-        const startYaw = Math.atan2(-spot.x, -spot.z);
+        const startYaw = customYaw !== null ? customYaw : Math.atan2(-spot.x, -spot.z);
         const mesh = createRealisticCarMesh(botSpec, false);
         mesh.position.set(spot.x, getTerrainHeightAt(spot.x, spot.z), spot.z);
         mesh.rotation.y = startYaw;
@@ -4389,17 +5028,150 @@
             hp: 100,
             maxHp: 100,
             hitsTaken: 0,
-            speed: 11.5 + (index % 3) * 1.4,
+            speed: customSpeed !== null ? customSpeed : (11.5 + (index % 3) * 1.4),
             ramBonus: botSpec.ramBonus || 1.0,
             radius: 1.5,
             hitCd: 0,
             aiTimer: 0.4 + Math.random() * 1.2,
             targetMode: index % 2 === 0 ? 'chase' : 'roam',
             roamTarget: findOpenSpot(10, 8, []),
+            waypointIdx: 0,
+            finished: false,
             dustTimer: 0,
             trackTimer: 0,
             mesh
         };
+    }
+
+    function renderCityMiniMap() {
+        const box = document.getElementById('city-minimap-box');
+        const canvas = document.getElementById('city-minimap-canvas');
+        if (!box || !canvas || gameMode !== 'bumper' || bumperCityRoadSegments.length === 0) {
+            if (box) box.classList.add('hidden');
+            return;
+        }
+        box.classList.remove('hidden');
+        const ctx = canvas.getContext('2d');
+        const cw = canvas.width;
+        const ch = canvas.height;
+        ctx.clearRect(0, 0, cw, ch);
+
+        const toMapX = (wx) => ((wx + 135) / 270) * cw;
+        const toMapY = (wz) => ch - ((wz + 195) / 1045) * ch;
+
+        ctx.fillStyle = '#334155';
+        bumperCityRoadSegments.forEach((seg) => {
+            const x1 = toMapX(seg.minX);
+            const x2 = toMapX(seg.maxX);
+            const y1 = toMapY(seg.maxZ);
+            const y2 = toMapY(seg.minZ);
+            ctx.fillRect(x1, y1, Math.max(4, x2 - x1), Math.max(4, y2 - y1));
+        });
+
+        if (bumperRaceWaypoints.length > 1) {
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(toMapX(0), toMapY(-162));
+            bumperRaceWaypoints.forEach((wp) => {
+                ctx.lineTo(toMapX(wp.x), toMapY(wp.z));
+            });
+            ctx.stroke();
+        }
+
+        const finX = toMapX(0);
+        const finY = toMapY(bumperFinishZ);
+        ctx.fillStyle = '#10b981';
+        ctx.fillRect(finX - 9, finY - 2.5, 18, 5);
+
+        bumperCars.forEach((bot) => {
+            ctx.fillStyle = '#f43f5e';
+            ctx.beginPath();
+            ctx.arc(toMapX(bot.x), toMapY(bot.z), 3, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        const px = toMapX(player.x);
+        const py = toMapY(player.z);
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(px, py, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+    }
+
+    function createCityStreetLamp(x, z, rotY = 0, bulbColor = 0xfef08a) {
+        const group = new THREE.Group();
+        const poleMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.7 });
+        const bulbMat = new THREE.MeshBasicMaterial({ color: bulbColor });
+
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 0.65, 8), poleMat);
+        base.position.y = 0.32;
+        group.add(base);
+
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 7.6, 8), poleMat);
+        pole.position.y = 4.1;
+        group.add(pole);
+
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.1, 0.12), poleMat);
+        arm.position.set(0.65, 7.9, 0);
+        group.add(arm);
+
+        const lampHead = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.18, 0.28), poleMat);
+        lampHead.position.set(1.25, 7.82, 0);
+        group.add(lampHead);
+
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), bulbMat);
+        bulb.position.set(1.25, 7.66, 0);
+        group.add(bulb);
+
+        group.rotation.y = rotY;
+        group.position.set(x, 0, z);
+        addWorldMesh(group);
+    }
+
+    function createCityDecorTree(x, z, scale = 1.0) {
+        const group = new THREE.Group();
+        const trunk = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.26, 0.38, 2.4, 8),
+            new THREE.MeshStandardMaterial({ color: 0x452715, roughness: 0.9 })
+        );
+        trunk.position.y = 1.2;
+        group.add(trunk);
+
+        const leafColors = [0x15803d, 0x166534, 0x10b981];
+        for (let i = 0; i < 3; i++) {
+            const leafMat = new THREE.MeshStandardMaterial({ color: leafColors[i % leafColors.length], roughness: 0.78, flatShading: true });
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(1.5 - i * 0.28, 1.9, 9), leafMat);
+            cone.position.y = 2.6 + i * 1.05;
+            group.add(cone);
+        }
+        group.scale.setScalar(scale);
+        group.position.set(x, 0, z);
+        addWorldMesh(group);
+    }
+
+    function createCityDecorBush(x, z, scale = 1.0) {
+        const group = new THREE.Group();
+        const bushMatA = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85 });
+        const bushMatB = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.82 });
+
+        const puffs = [
+            [0, 0.45, 0, 0.68, bushMatA],
+            [-0.48, 0.36, 0.16, 0.5, bushMatB],
+            [0.48, 0.36, -0.16, 0.5, bushMatA],
+            [0.08, 0.4, 0.45, 0.46, bushMatB]
+        ];
+        puffs.forEach(([px, py, pz, pr, mat]) => {
+            const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(pr, 1), mat);
+            puff.position.set(px, py, pz);
+            group.add(puff);
+        });
+        group.scale.setScalar(scale);
+        group.position.set(x, 0, z);
+        addWorldMesh(group);
     }
 
     function spawnDesertCarDust(x, y, z, yaw, speedAbs, isTurbo = false) {
@@ -4511,6 +5283,336 @@
         gameMode = 'bumper';
         clearWorld();
 
+        const stCfg = BUMPER_STAGES[bumperStage - 1] || BUMPER_STAGES[0];
+        const isCity = Boolean(stCfg.isCity);
+
+        if (isCity) {
+            worldHalfSize = 480;
+            scene.background = new THREE.Color(stCfg.bg);
+            scene.fog = new THREE.FogExp2(stCfg.bg, 0.0019);
+            if (ambientLight) ambientLight.intensity = 1.05;
+            if (dirLight) dirLight.intensity = 1.15;
+            if (flashLight) flashLight.intensity = 0;
+
+            shieldCharges = 0;
+            outfitShieldActiveTimer = 0;
+            outfitShieldCooldown = 0;
+            updateShieldUI();
+            updateGoldUI();
+
+            const myCar = getActiveCar();
+            bumperScore = 0;
+            bumperHitCooldown = 0;
+            bumperCountdownTimer = 5.0;
+            playerHP = myCar.maxHp;
+            playerMaxHP = myCar.maxHp;
+
+            document.getElementById('hud-mode-label').textContent = `Bölüm ${bumperStage}`;
+            document.getElementById('hud-level').textContent = stCfg.name;
+            document.getElementById('hud-theme').textContent = stCfg.theme;
+            document.getElementById('hud-obj-label').textContent = 'Mesafe';
+            document.getElementById('hud-cores').textContent = '0%';
+            document.getElementById('hud-enemy-label').textContent = 'Rakipler';
+            document.getElementById('hud-hunters').textContent = '4 Yarışçı';
+            document.getElementById('exit-compass').classList.remove('hidden');
+            document.getElementById('exit-compass').textContent = `🏁 BİTİŞ: 1250m (+10🪙)`;
+            document.getElementById('mobile-attack-btn').classList.add('hidden');
+            document.getElementById('mobile-sprint-label').textContent = 'TURBO';
+
+            const cityGround = new THREE.Mesh(
+                new THREE.PlaneGeometry(950, 1280),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.92 })
+            );
+            cityGround.rotation.x = -Math.PI / 2;
+            cityGround.position.set(0, -0.05, 320);
+            addWorldMesh(cityGround);
+
+            const rw = stCfg.roadWidth || 22;
+            const halfW = rw / 2;
+            const roadBoxes = [
+                { minX: -halfW, maxX: halfW, minZ: -180, maxZ: 20 + halfW },
+                { minX: -halfW, maxX: 95 + halfW, minZ: 20 - halfW, maxZ: 20 + halfW },
+                { minX: 95 - halfW, maxX: 95 + halfW, minZ: 20 - halfW, maxZ: 210 + halfW },
+                { minX: -95 - halfW, maxX: 95 + halfW, minZ: 210 - halfW, maxZ: 210 + halfW },
+                { minX: -95 - halfW, maxX: -95 + halfW, minZ: 210 - halfW, maxZ: 420 + halfW },
+                { minX: -95 - halfW, maxX: 95 + halfW, minZ: 420 - halfW, maxZ: 420 + halfW },
+                { minX: 95 - halfW, maxX: 95 + halfW, minZ: 420 - halfW, maxZ: 630 + halfW },
+                { minX: -halfW, maxX: 95 + halfW, minZ: 630 - halfW, maxZ: 630 + halfW },
+                { minX: -halfW, maxX: halfW, minZ: 630 - halfW, maxZ: 835 }
+            ];
+
+            const asphaltMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 });
+            const stripeMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+            const barrierMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x7f1d1d, emissiveIntensity: 0.35, roughness: 0.5 });
+            const whiteBarrierMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
+
+            const edgeSegments = [
+                { x1: -halfW, z1: -180, x2: halfW, z2: -180 },
+                { x1: -halfW, z1: -180, x2: -halfW, z2: 20 + halfW },
+                { x1: halfW, z1: -180, x2: halfW, z2: 20 - halfW },
+                { x1: halfW, z1: 20 - halfW, x2: 95 + halfW, z2: 20 - halfW },
+                { x1: -halfW, z1: 20 + halfW, x2: 95 - halfW, z2: 20 + halfW },
+                { x1: 95 + halfW, z1: 20 - halfW, x2: 95 + halfW, z2: 210 + halfW },
+                { x1: 95 - halfW, z1: 20 + halfW, x2: 95 - halfW, z2: 210 - halfW },
+                { x1: -95 - halfW, z1: 210 - halfW, x2: 95 - halfW, z2: 210 - halfW },
+                { x1: -95 + halfW, z1: 210 + halfW, x2: 95 + halfW, z2: 210 + halfW },
+                { x1: -95 - halfW, z1: 210 - halfW, x2: -95 - halfW, z2: 420 + halfW },
+                { x1: -95 + halfW, z1: 210 + halfW, x2: -95 + halfW, z2: 420 - halfW },
+                { x1: -95 + halfW, z1: 420 - halfW, x2: 95 + halfW, z2: 420 - halfW },
+                { x1: -95 - halfW, z1: 420 + halfW, x2: 95 - halfW, z2: 420 + halfW },
+                { x1: 95 + halfW, z1: 420 - halfW, x2: 95 + halfW, z2: 630 + halfW },
+                { x1: 95 - halfW, z1: 420 + halfW, x2: 95 - halfW, z2: 630 - halfW },
+                { x1: -halfW, z1: 630 - halfW, x2: 95 - halfW, z2: 630 - halfW },
+                { x1: halfW, z1: 630 + halfW, x2: 95 + halfW, z2: 630 + halfW },
+                { x1: -halfW, z1: 630 - halfW, x2: -halfW, z2: 835 },
+                { x1: halfW, z1: 630 + halfW, x2: halfW, z2: 835 }
+            ];
+
+            roadBoxes.forEach((rb) => {
+                bumperCityRoadSegments.push(rb);
+                const w = rb.maxX - rb.minX;
+                const d = rb.maxZ - rb.minZ;
+                const cx = (rb.minX + rb.maxX) / 2;
+                const cz = (rb.minZ + rb.maxZ) / 2;
+
+                const roadSlab = new THREE.Mesh(new THREE.BoxGeometry(w, 0.16, d), asphaltMat);
+                roadSlab.position.set(cx, 0.04, cz);
+                addWorldMesh(roadSlab);
+            });
+
+            const routeCenterPts = [
+                { x: 0, z: -175 },
+                { x: 0, z: 20 },
+                { x: 95, z: 20 },
+                { x: 95, z: 210 },
+                { x: -95, z: 210 },
+                { x: -95, z: 420 },
+                { x: 95, z: 420 },
+                { x: 95, z: 630 },
+                { x: 0, z: 630 },
+                { x: 0, z: 830 }
+            ];
+            for (let i = 0; i < routeCenterPts.length - 1; i++) {
+                const p1 = routeCenterPts[i];
+                const p2 = routeCenterPts[i + 1];
+                const len = Math.hypot(p2.x - p1.x, p2.z - p1.z);
+                const stripe = new THREE.Mesh(
+                    new THREE.BoxGeometry(Math.abs(p2.x - p1.x) > 1 ? len : 0.4, 0.18, Math.abs(p2.z - p1.z) > 1 ? len : 0.4),
+                    stripeMat
+                );
+                stripe.position.set((p1.x + p2.x) / 2, 0.05, (p1.z + p2.z) / 2);
+                addWorldMesh(stripe);
+            }
+
+            edgeSegments.forEach((es, idx) => {
+                const isX = Math.abs(es.x2 - es.x1) > 0.5;
+                const len = Math.hypot(es.x2 - es.x1, es.z2 - es.z1) + 0.4;
+                const bMesh = new THREE.Mesh(
+                    new THREE.BoxGeometry(isX ? len : 0.4, 0.45, isX ? 0.4 : len),
+                    idx % 2 === 0 ? barrierMat : whiteBarrierMat
+                );
+                bMesh.position.set((es.x1 + es.x2) / 2, 0.22, (es.z1 + es.z2) / 2);
+                addWorldMesh(bMesh);
+            });
+
+            bumperRaceWaypoints = [
+                { x: 0, z: -80 },
+                { x: 0, z: 20 },
+                { x: 95, z: 20 },
+                { x: 95, z: 115 },
+                { x: 95, z: 210 },
+                { x: 0, z: 210 },
+                { x: -95, z: 210 },
+                { x: -95, z: 315 },
+                { x: -95, z: 420 },
+                { x: 0, z: 420 },
+                { x: 95, z: 420 },
+                { x: 95, z: 525 },
+                { x: 95, z: 630 },
+                { x: 0, z: 630 },
+                { x: 0, z: 820 }
+            ];
+
+            const bColors = [0x1e293b, 0x334155, 0x0f172a, 0x312e81, 0x1e1b4b];
+            const wColors = [0xfef08a, 0x38bdf8, 0xfbbf24, 0xa5f3fc];
+            const isBoxOverlappingRoad = (bx, bz, bw, bd) => {
+                const pad = 6.0;
+                const minBx = bx - bw / 2 - pad;
+                const maxBx = bx + bw / 2 + pad;
+                const minBz = bz - bd / 2 - pad;
+                const maxBz = bz + bd / 2 + pad;
+                for (const seg of bumperCityRoadSegments) {
+                    if (maxBx > seg.minX && minBx < seg.maxX && maxBz > seg.minZ && minBz < seg.maxZ) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+            for (let bz = -165; bz <= 830; bz += 36) {
+                [
+                    [-32, bz],
+                    [32, bz],
+                    [-132, bz + 12],
+                    [132, bz + 12]
+                ].forEach(([bx, bzz], idx) => {
+                    const bw = 16 + ((idx + Math.abs(bz)) % 3) * 4;
+                    const bd = 16 + (idx % 2) * 4;
+                    if (isBoxOverlappingRoad(bx, bzz, bw, bd)) return;
+                    const bh = 28 + ((Math.abs(bz) + idx * 17) % 45);
+                    const bMat = new THREE.MeshStandardMaterial({ color: bColors[(idx + Math.abs(bz)) % bColors.length], roughness: 0.65 });
+                    const bMesh = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), bMat);
+                    bMesh.position.set(bx, bh / 2, bzz);
+                    addWorldMesh(bMesh);
+
+                    // Gökdelenlerin 4 cephesine ışıklı cam pencereler ekle
+                    const winMat = new THREE.MeshBasicMaterial({ color: wColors[(idx + Math.abs(bz)) % wColors.length] });
+                    const darkWinMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+                    for (let wy = 6; wy < bh - 4; wy += 5.5) {
+                        for (let wxOff = -bw * 0.32; wxOff <= bw * 0.32 + 0.1; wxOff += bw * 0.32) {
+                            const isLit = ((Math.floor(wy) + Math.round(wxOff) + idx) % 3) !== 0;
+                            const mUse = isLit ? winMat : darkWinMat;
+                            const frontWin = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 3.0), mUse);
+                            frontWin.position.set(bx + wxOff, wy, bzz + bd / 2 + 0.06);
+                            addWorldMesh(frontWin);
+
+                            const backWin = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 3.0), mUse);
+                            backWin.rotation.y = Math.PI;
+                            backWin.position.set(bx + wxOff, wy, bzz - bd / 2 - 0.06);
+                            addWorldMesh(backWin);
+                        }
+                        for (let wzOff = -bd * 0.32; wzOff <= bd * 0.32 + 0.1; wzOff += bd * 0.32) {
+                            const isLitSide = ((Math.floor(wy) + Math.round(wzOff) + idx + 1) % 3) !== 0;
+                            const mUseSide = isLitSide ? winMat : darkWinMat;
+                            const leftWin = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 3.0), mUseSide);
+                            leftWin.rotation.y = -Math.PI / 2;
+                            leftWin.position.set(bx - bw / 2 - 0.06, wy, bzz + wzOff);
+                            addWorldMesh(leftWin);
+
+                            const rightWin = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 3.0), mUseSide);
+                            rightWin.rotation.y = Math.PI / 2;
+                            rightWin.position.set(bx + bw / 2 + 0.06, wy, bzz + wzOff);
+                            addWorldMesh(rightWin);
+                        }
+                    }
+                });
+            }
+
+            // Tüm düz ve yatay yol kenarlarına kesintisiz sokak lambaları, ağaçlar ve çalılar yerleştir
+            const isPointNearRoad = (px, pz, pad = 1.6) => {
+                for (const seg of bumperCityRoadSegments) {
+                    if (px > seg.minX - pad && px < seg.maxX + pad && pz > seg.minZ - pad && pz < seg.maxZ + pad) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+
+            edgeSegments.forEach((es, segIdx) => {
+                const dx = es.x2 - es.x1;
+                const dz = es.z2 - es.z1;
+                const segLen = Math.hypot(dx, dz);
+                if (segLen < 8) return;
+
+                const dirX = dx / segLen;
+                const dirZ = dz / segLen;
+                const leftNormX = -dirZ;
+                const leftNormZ = dirX;
+                const testX = (es.x1 + es.x2) / 2 + leftNormX * 3.0;
+                const testZ = (es.z1 + es.z2) / 2 + leftNormZ * 3.0;
+                const outSign = isPointNearRoad(testX, testZ, 0.2) ? -1 : 1;
+                const outX = leftNormX * outSign;
+                const outZ = leftNormZ * outSign;
+                const lampYaw = Math.atan2(outZ, -outX);
+
+                for (let d = 10; d <= segLen - 10; d += 22) {
+                    const bx = es.x1 + dirX * d;
+                    const bz = es.z1 + dirZ * d;
+
+                    const lampX = bx + outX * 2.1;
+                    const lampZ = bz + outZ * 2.1;
+                    if (!isPointNearRoad(lampX, lampZ, 1.2)) {
+                        createCityStreetLamp(lampX, lampZ, lampYaw, 0xfef08a);
+                    }
+
+                    const bushX = bx + dirX * 7.0 + outX * 2.2;
+                    const bushZ = bz + dirZ * 7.0 + outZ * 2.2;
+                    if (!isPointNearRoad(bushX, bushZ, 1.3)) {
+                        createCityDecorBush(bushX, bushZ, 0.95 + ((segIdx + Math.floor(d)) % 2) * 0.2);
+                    }
+
+                    const treeX = bx + dirX * 14.0 + outX * 4.2;
+                    const treeZ = bz + dirZ * 14.0 + outZ * 4.2;
+                    if (!isPointNearRoad(treeX, treeZ, 2.2)) {
+                        createCityDecorTree(treeX, treeZ, 0.95 + ((segIdx + Math.floor(d)) % 3) * 0.15);
+                    }
+                }
+            });
+
+            const startLine = new THREE.Mesh(
+                new THREE.PlaneGeometry(rw, 2.4),
+                new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+            );
+            startLine.rotation.x = -Math.PI / 2;
+            startLine.position.set(0, 0.14, -162);
+            addWorldMesh(startLine);
+
+            bumperFinishZ = 820;
+            const finishChecker = new THREE.Mesh(
+                new THREE.PlaneGeometry(rw, 4.2),
+                new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide })
+            );
+            finishChecker.rotation.x = -Math.PI / 2;
+            finishChecker.position.set(0, 0.14, bumperFinishZ);
+            addWorldMesh(finishChecker);
+
+            const finishBanner = new THREE.Mesh(
+                new THREE.BoxGeometry(rw + 2.4, 1.3, 0.8),
+                new THREE.MeshBasicMaterial({ color: 0x10b981 })
+            );
+            finishBanner.position.set(0, 6.2, bumperFinishZ);
+            addWorldMesh(finishBanner);
+
+            const sideBySideLanes = [-7.6, -3.8, 0, 3.8, 7.6];
+            const baseBotSpd = stCfg.botSpeed || 16.5;
+            [0, 1, 3, 4].forEach((laneIdx, bIdx) => {
+                const spd = baseBotSpd + (bIdx % 2 === 0 ? 0.5 : -0.4);
+                bumperCars.push(spawnDesertBotVehicle(bIdx, { x: sideBySideLanes[laneIdx], z: -162 }, 0, spd));
+            });
+
+            if (playerMesh) scene.remove(playerMesh);
+            playerMesh = createRealisticCarMesh(myCar, true);
+            scene.add(playerMesh);
+
+            player.x = sideBySideLanes[2];
+            player.z = -162;
+            player.yaw = 0;
+            player.pitch = 0.08;
+            player.radius = 1.55;
+            player.inSafeZone = false;
+            playerMesh.position.set(player.x, 0.12, player.z);
+            playerMesh.rotation.y = player.yaw;
+
+            stamina = 100;
+            invisibilityTimer = 0;
+            freezeMonstersTimer = 0;
+            tempDomeTimer = 0;
+            speedAuraTimer = 0;
+            attachWeaponToPlayer(null);
+            updatePlayerHpUI();
+            renderSkillBubbles();
+            renderCityMiniMap();
+
+            const cdTitle = document.getElementById('bumper-countdown-title');
+            const cdOverlay = document.getElementById('bumper-countdown-overlay');
+            const cdNum = document.getElementById('bumper-countdown-number');
+            if (cdTitle) cdTitle.textContent = '🏙️ ŞEHİR YARIŞI — ARABALAR YAN YANA HAZIR!';
+            if (cdOverlay) cdOverlay.classList.remove('hidden');
+            if (cdNum) cdNum.textContent = '5';
+            playTone(520, 0.18, 'sine', 0.22);
+            setBanner(`🏙️ ${stCfg.name}: Arabalar yan yana hazır! 5 sn sonra yarış başlıyor! (+10🪙)`, 'bg-cyan-400');
+            return;
+        }
+
         worldHalfSize = 140;
         scene.background = new THREE.Color(0xd99b52);
         scene.fog = new THREE.FogExp2(0xd99b52, 0.0034);
@@ -4531,7 +5633,7 @@
         playerHP = myCar.maxHp;
         playerMaxHP = myCar.maxHp;
 
-        document.getElementById('hud-mode-label').textContent = 'Mod';
+        document.getElementById('hud-mode-label').textContent = 'Bölüm 1';
         document.getElementById('hud-level').textContent = 'ÇÖL ARABA PİSTİ';
         document.getElementById('hud-theme').textContent = 'Büyük Piramitli Sahra Çölü';
         document.getElementById('hud-obj-label').textContent = 'Yıkılan Araç';
@@ -4621,13 +5723,12 @@
             addWorldMesh(m);
         });
 
-        // 5 Ayrı Başlangıç Köşesi (1 Oyuncu + 4 Bot Araba)
         const startCorners = [
-            { x: 0, z: 68 },     // Güney Köşesi (Oyuncu)
-            { x: -64, z: -48 },  // Kuzeybatı Köşesi (Bot 1)
-            { x: 64, z: -48 },   // Kuzeydoğu Köşesi (Bot 2)
-            { x: -64, z: 48 },   // Güneybatı Köşesi (Bot 3)
-            { x: 64, z: 48 }     // Güneydoğu Köşesi (Bot 4)
+            { x: 0, z: 68 },
+            { x: -64, z: -48 },
+            { x: 64, z: -48 },
+            { x: -64, z: 48 },
+            { x: 64, z: 48 }
         ];
 
         const cactusMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.8 });
@@ -4694,8 +5795,10 @@
         updatePlayerHpUI();
         renderSkillBubbles();
 
+        const cdTitle = document.getElementById('bumper-countdown-title');
         const cdOverlay = document.getElementById('bumper-countdown-overlay');
         const cdNum = document.getElementById('bumper-countdown-number');
+        if (cdTitle) cdTitle.textContent = '🏎️ YARIŞ BAŞLIYOR — KÖŞELERDE HAZIRLAN!';
         if (cdOverlay) cdOverlay.classList.remove('hidden');
         if (cdNum) cdNum.textContent = '5';
         playTone(520, 0.18, 'sine', 0.22);
@@ -5075,11 +6178,11 @@
         } else if (roll < 0.68) {
             zType = {
                 type: 'zombie',
-                name: 'Konili Zombi',
-                variant: 'cone',
+                name: 'Gece Avcısı Zombi',
+                variant: 'hunter',
                 maxHp: 120 + zombieStage * 18,
                 damage: 16,
-                speed: 0.82,
+                speed: 0.85,
                 bodyColor: 0x6b8e63,
                 coatColor: 0x3f2e21,
                 tieColor: 0xd97706,
@@ -5090,11 +6193,11 @@
         } else {
             zType = {
                 type: 'zombie',
-                name: 'Kovalı Zırhlı Zombi',
-                variant: 'bucket',
+                name: 'Ağır Zırhlı Zombi',
+                variant: 'heavy',
                 maxHp: 165 + zombieStage * 22,
                 damage: 18,
-                speed: 0.74,
+                speed: 0.76,
                 bodyColor: 0x5d7a58,
                 coatColor: 0x1e293b,
                 tieColor: 0x7c3aed,
@@ -5134,7 +6237,6 @@
         const roomMidZ = (roomMinZ + roomMaxZ) / 2;
         const roomCenterX = mainWallX - roomWidth / 2;
 
-        // Yan oda zemini, tavan kirişi ve tam kapalı çatısı
         const sideFloor = new THREE.Mesh(
             new THREE.PlaneGeometry(roomWidth + 1.1, roomMaxZ - roomMinZ + 1.1),
             new THREE.MeshStandardMaterial({ color: isMansion ? 0x292524 : 0x452715, roughness: 0.74 })
@@ -5162,7 +6264,6 @@
         sideRoofPitch.position.set(roomCenterX, wallH + 1.65, roomMidZ);
         addWorldMesh(sideRoofPitch);
 
-        // Sol duvarda kapı geçiş açıklığı (z = -2.2 ile z = 2.2 arası açık kapı) ve yan duvarların tam kapanması
         const doorHalfW = 2.1;
         const segLen = (worldHalfSize - doorHalfW);
         const northSegZ = -worldHalfSize + segLen / 2;
@@ -5179,7 +6280,6 @@
         doorHeader.position.set(mainWallX, wallH - 1.1, roomMidZ);
         addWorldMesh(doorHeader);
 
-        // Yan odanın Kuzey (z = -6) ve Güney (z = +6) duvarları
         [roomMinZ, roomMaxZ].forEach((rz) => {
             const endWall = new THREE.Mesh(new THREE.BoxGeometry(roomWidth + 1.1, wallH, 1.1), wallMat);
             endWall.position.set(roomCenterX, wallH / 2, rz);
@@ -5187,16 +6287,14 @@
             walls.push({ minX: roomOuterX - 0.55, maxX: mainWallX + 0.55, minZ: rz - 0.55, maxZ: rz + 0.55 });
         });
 
-        // Yan odanın dış batı duvarında tahta barikatlı pencere
         buildZombieHouseWallWithWindow(roomOuterX, roomMidZ, false, wallMat, true, winCounterStart);
 
-        // Yan odanın kuzey duvarına asılı 60 Altınlık Dürbünsüz Av Tüfeği
+        // Yan odanın kuzey duvarına asılı 60 Altınlık Dürbünsüz Av Tüfeği ve güney duvarına asılı Tabanca
         createWallMountedWeapon('carbine', roomCenterX, roomMinZ + 0.65, 0, 1.75);
+        createWallMountedWeapon('pistol', roomCenterX, roomMaxZ - 0.65, Math.PI, 1.75);
 
-        // Yan oda içine küçük ahşap masa
-        createHouseFurniture('table', roomCenterX - 0.5, roomMaxZ - 1.8, 0);
+        createHouseFurniture('table', roomCenterX - 1.2, roomMaxZ - 2.2, 0);
 
-        // Oyuncunun ve zombilerin yan odaya geçebilmesi için sınır kaydı
         zombieSideRoomBounds.push({
             minX: roomOuterX + 0.35,
             maxX: mainWallX + 1.2,
@@ -5213,6 +6311,7 @@
         const berryBushMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.85 });
 
         function addYardTree(tx, tz, scale = 1.0) {
+            if (tx > -worldHalfSize - 11.5 && tx < worldHalfSize + 3.0 && Math.abs(tz) < worldHalfSize + 3.0) return;
             const g = new THREE.Group();
             const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.44, 2.5, 8), trunkMat);
             trunk.position.y = 1.25;
@@ -5232,6 +6331,7 @@
         }
 
         function addYardBush(bx, bz, scale = 1.0) {
+            if (bx > -worldHalfSize - 10.5 && bx < worldHalfSize + 2.0 && Math.abs(bz) < worldHalfSize + 2.0) return;
             const g = new THREE.Group();
             const lobes = [
                 [0, 0.45, 0, 0.65],
@@ -5269,11 +6369,11 @@
             }
         });
 
-        const innerClear = isMansion ? 23.5 : 17.5;
+        const innerClear = isMansion ? 28.0 : 23.0;
         for (let a = 0; a < 28; a++) {
             const angle = (a / 28) * Math.PI * 2;
             const dist = innerClear + (a % 3) * 3.4;
-            const tx = Math.cos(angle) * dist - 3.0;
+            const tx = Math.cos(angle) * dist - 4.0;
             const tz = Math.sin(angle) * dist;
             addYardTree(tx, tz, 0.95 + (a % 3) * 0.25);
             if (a % 2 === 0) {
@@ -5346,7 +6446,6 @@
             addWorldMesh(beam);
         }
 
-        // Evin tam tavanı ve kiremitli çatısı (içeriden bakınca gökyüzü gözükmez)
         const wallH = 6.4;
         const mainCeiling = new THREE.Mesh(
             new THREE.BoxGeometry(houseFloorSize + 1.6, 0.38, houseFloorSize + 1.6),
@@ -5373,7 +6472,6 @@
                 buildZombieHouseWallWithWindow(worldHalfSize, pos, false, wallMat, false, winCounter++);
             });
 
-            // Hemen yanına kapılı, pencereli ve 60 altınlık dürbünsüz tüfekli yeni yan oda (sol duvarı tamamen kapatır)
             createAdjacentSideRoom(false, wallMat, winCounter++);
 
             [
@@ -5394,7 +6492,6 @@
             createHouseFurniture('table', 2.8, -8.5, Math.PI / 2);
             createHouseFurniture('sofa', -3.2, 5.2, 0);
 
-            createWallMountedWeapon('pistol', 6, worldHalfSize - 0.65, Math.PI);
             createWallMountedWeapon('shotgun', -6, -worldHalfSize + 0.65, 0);
             createWallMountedWeapon('rifle', worldHalfSize - 0.65, -7, -Math.PI / 2);
             createWallMountedWeapon('sniper', -worldHalfSize + 0.65, -9, Math.PI / 2);
@@ -5405,7 +6502,6 @@
                 buildZombieHouseWallWithWindow(worldHalfSize, pos, false, wallMat, false, winCounter++);
             });
 
-            // 2. Bölüm geniş malikanenin de yanında kapılı, pencereli ve 60 altınlık dürbünsüz tüfekli yan oda (sol duvarı tamamen kapatır)
             createAdjacentSideRoom(true, wallMat, winCounter++);
 
             [
@@ -5429,7 +6525,6 @@
             createHouseFurniture('table', -11.5, 11.5, Math.PI / 2);
             createHouseFurniture('sofa', -3.5, 8.5, 0);
 
-            createWallMountedWeapon('pistol', 0, worldHalfSize - 0.65, Math.PI);
             createWallMountedWeapon('shotgun', 0, -worldHalfSize + 0.65, 0);
             createWallMountedWeapon('rifle', worldHalfSize - 0.65, -13.5, -Math.PI / 2);
             createWallMountedWeapon('sniper', -worldHalfSize + 0.65, 12, Math.PI / 2);
@@ -5441,6 +6536,7 @@
         if (playerMesh) scene.remove(playerMesh);
         playerMesh = createAnimeCharacterMesh(selectedChar, selectedGender);
         scene.add(playerMesh);
+        initWeaponAimSight();
 
         player.x = -1.5;
         player.z = 0;
@@ -5468,6 +6564,131 @@
         updatePlayerHpUI();
         renderSkillBubbles();
         startZombieWave(1);
+    }
+
+    function initWeaponAimSight() {
+        if (!scene) return;
+        if (aimTargetRing) scene.remove(aimTargetRing);
+
+        const ringGroup = new THREE.Group();
+        const outerRing = new THREE.Mesh(
+            new THREE.RingGeometry(0.32, 0.44, 24),
+            new THREE.MeshBasicMaterial({ color: 0x22d3ee, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+        );
+        const innerDot = new THREE.Mesh(
+            new THREE.CircleGeometry(0.11, 16),
+            new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide })
+        );
+        innerDot.position.z = 0.01;
+        ringGroup.add(outerRing);
+        ringGroup.add(innerDot);
+        ringGroup.visible = false;
+        ringGroup.userData = { outerRing };
+        aimTargetRing = ringGroup;
+        addWorldMesh(aimTargetRing);
+    }
+
+    function updateWeaponAimSight(py, sinY, cosY, nowSec) {
+        const chEl = document.getElementById('weapon-crosshair');
+        const chSvg = document.getElementById('weapon-crosshair-svg');
+        const showSight = gameActive && gameMode === 'zombie';
+
+        if (!showSight) {
+            if (chEl) chEl.classList.add('hidden');
+            if (aimTargetRing) aimTargetRing.visible = false;
+            return;
+        }
+
+        const w = equippedWeapon ? WEAPON_TYPES[equippedWeapon] : { range: 22 };
+        const maxDist = Math.min(28, w.range || 22);
+        const pitchSlope = -Math.tan(player.pitch * 1.45);
+        const startY = py + 1.18;
+
+        let hitDist = maxDist;
+        let lockedOnEnemy = false;
+
+        // Duvar veya engellere kadar mesafeyi hesapla
+        for (let d = 1.0; d <= maxDist; d += 0.45) {
+            const tx = player.x + sinY * d;
+            const tz = player.z + cosY * d;
+            if (!canMoveTo(tx, tz, 0.18)) {
+                hitDist = d;
+                break;
+            }
+            const rayY = startY + pitchSlope * d;
+            const floorY = getTerrainHeightAt(tx, tz);
+            if (rayY <= floorY + 0.08) {
+                hitDist = d;
+                break;
+            }
+        }
+
+        // Zombi, yaratık veya dev boss nişan hattında mı kontrol et
+        for (const m of battleMonsters) {
+            const dx = m.x - player.x;
+            const dz = m.z - player.z;
+            const proj = dx * sinY + dz * cosY;
+            if (proj > 0.6 && proj < hitDist) {
+                const perp = Math.abs(dx * cosY - dz * sinY);
+                const rayY = startY + pitchSlope * proj;
+                const mBaseY = getTerrainHeightAt(m.x, m.z);
+                if (perp < 0.85 && rayY >= mBaseY - 0.15 && rayY <= mBaseY + 2.25) {
+                    hitDist = proj;
+                    lockedOnEnemy = true;
+                }
+            }
+        }
+
+        if (arenaBoss) {
+            const bdx = arenaBoss.x - player.x;
+            const bdz = arenaBoss.z - player.z;
+            const bProj = bdx * sinY + bdz * cosY;
+            if (bProj > 0.8 && bProj < hitDist) {
+                const bPerp = Math.abs(bdx * cosY - bdz * sinY);
+                const rayY = startY + pitchSlope * bProj;
+                const bBaseY = getTerrainHeightAt(arenaBoss.x, arenaBoss.z);
+                if (bPerp < 1.55 && rayY >= bBaseY - 0.2 && rayY <= bBaseY + 4.8) {
+                    hitDist = bProj;
+                    lockedOnEnemy = true;
+                }
+            }
+        }
+
+        const endX = player.x + sinY * hitDist;
+        const endZ = player.z + cosY * hitDist;
+        const endY = Math.max(getTerrainHeightAt(endX, endZ) + 0.08, startY + pitchSlope * hitDist);
+        const sightColor = lockedOnEnemy ? 0xef4444 : 0x22d3ee;
+
+        if (aimTargetRing) {
+            aimTargetRing.visible = true;
+            aimTargetRing.position.set(endX, endY, endZ);
+            aimTargetRing.rotation.y = player.yaw;
+            aimTargetRing.rotation.z = nowSec * (lockedOnEnemy ? 4.5 : 1.5);
+            const pulse = lockedOnEnemy ? (1.15 + Math.sin(nowSec * 14) * 0.15) : 1.0;
+            aimTargetRing.scale.setScalar(pulse);
+            if (aimTargetRing.userData.outerRing) {
+                aimTargetRing.userData.outerRing.material.color.setHex(sightColor);
+            }
+        }
+
+        // Ekran üzerindeki 2D nişangâhı 3D hedef noktasına hizala
+        if (chEl && camera) {
+            const aimVec = new THREE.Vector3(endX, endY, endZ);
+            aimVec.project(camera);
+            if (aimVec.z < 1) {
+                const sx = (aimVec.x * 0.5 + 0.5) * window.innerWidth;
+                const sy = (-aimVec.y * 0.5 + 0.5) * window.innerHeight;
+                chEl.style.left = `${sx}px`;
+                chEl.style.top = `${sy}px`;
+                chEl.classList.remove('hidden');
+                if (chSvg) {
+                    chSvg.style.color = lockedOnEnemy ? '#ef4444' : '#22d3ee';
+                    chSvg.style.transform = lockedOnEnemy ? 'scale(1.18)' : 'scale(1.0)';
+                }
+            } else {
+                chEl.classList.add('hidden');
+            }
+        }
     }
 
     function damageArenaBoss(dmg) {
@@ -5676,10 +6897,15 @@
         const w = equippedWeapon ? WEAPON_TYPES[equippedWeapon] : { name: 'Yumruk', damage: 18, range: 2.5, cooldown: 0.38, projectile: false, color: 0xf8fafc };
         attackCooldown = w.cooldown;
 
+        const isFirearm = w.projectile && w.visualStyle !== 'staff';
+        const baseAimPitch = isFirearm ? (player.pitch * 1.35) : 0;
+
         if (playerMesh && playerMesh.userData.rightArm) {
-            playerMesh.userData.rightArm.rotation.x = w.projectile ? -1.45 : -1.35;
+            playerMesh.userData.rightArm.rotation.x = isFirearm ? (baseAimPitch - 0.18) : -1.35;
             setTimeout(() => {
-                if (playerMesh && playerMesh.userData.rightArm) playerMesh.userData.rightArm.rotation.x = 0;
+                if (playerMesh && playerMesh.userData.rightArm) {
+                    playerMesh.userData.rightArm.rotation.x = isFirearm ? baseAimPitch : 0;
+                }
             }, 140);
         }
 
@@ -5690,14 +6916,17 @@
             const pellets = w.pellets || 1;
             const spread = w.spread || 0;
             const bSpeed = w.bulletSpeed || 36;
-            const py = getTerrainHeightAt(player.x, player.z) + 1.15;
+            const pitchAngle = -player.pitch * 1.45;
+            const horizFactor = Math.cos(pitchAngle);
+            const vy = Math.sin(pitchAngle) * bSpeed;
+            const py = getTerrainHeightAt(player.x, player.z) + 1.18 + Math.sin(pitchAngle) * 0.65;
             const shotDmg = gameMode === 'zombie' ? getZombieWeaponDamage(w.id) : w.damage;
 
             const flashMesh = new THREE.Mesh(
                 new THREE.SphereGeometry(0.28, 8, 8),
                 new THREE.MeshBasicMaterial({ color: 0xfef08a })
             );
-            flashMesh.position.set(player.x + sinY * 1.1, py, player.z + cosY * 1.1);
+            flashMesh.position.set(player.x + sinY * 1.1 * horizFactor, py, player.z + cosY * 1.1 * horizFactor);
             addWorldMesh(flashMesh);
             setTimeout(() => {
                 if (scene && flashMesh) scene.remove(flashMesh);
@@ -5705,6 +6934,7 @@
 
             for (let p = 0; p < pellets; p++) {
                 const angleOffset = (Math.random() - 0.5) * spread;
+                const vPitchOffset = (Math.random() - 0.5) * spread;
                 const shotYaw = player.yaw + angleOffset;
                 const sX = Math.sin(shotYaw);
                 const sZ = Math.cos(shotYaw);
@@ -5717,14 +6947,16 @@
                 core.rotation.x = Math.PI / 2;
                 bulletGroup.add(core);
                 bulletGroup.rotation.y = shotYaw;
-                bulletGroup.position.set(player.x + sX * 1.05, py, player.z + sZ * 1.05);
+                bulletGroup.rotation.x = -pitchAngle;
+                bulletGroup.position.set(player.x + sX * 1.05 * horizFactor, py, player.z + sZ * 1.05 * horizFactor);
                 addWorldMesh(bulletGroup);
                 projectiles.push({
                     x: bulletGroup.position.x,
                     z: bulletGroup.position.z,
                     y: py,
-                    vx: sX * bSpeed,
-                    vz: sZ * bSpeed,
+                    vx: sX * bSpeed * horizFactor,
+                    vy: vy + vPitchOffset * bSpeed,
+                    vz: sZ * bSpeed * horizFactor,
                     damage: shotDmg,
                     life: w.range / bSpeed,
                     mesh: bulletGroup
@@ -6259,8 +7491,12 @@
         document.getElementById('mobile-controls').classList.add('hidden');
         const cdOverlay = document.getElementById('bumper-countdown-overlay');
         if (cdOverlay) cdOverlay.classList.add('hidden');
+        const miniMapBox = document.getElementById('city-minimap-box');
+        if (miniMapBox) miniMapBox.classList.add('hidden');
         const invDrawer = document.getElementById('inventory-drawer');
         if (invDrawer) invDrawer.classList.add('hidden');
+        const chEl = document.getElementById('weapon-crosshair');
+        if (chEl) chEl.classList.add('hidden');
         const promptEl = document.getElementById('zombie-interact-prompt');
         if (promptEl) promptEl.classList.add('hidden');
         updateSavedLabels();
@@ -6276,6 +7512,14 @@
 
     window.closePrivacyModal = function () {
         document.getElementById('privacy-modal').classList.add('hidden');
+    };
+
+    window.openCopyrightModal = function () {
+        document.getElementById('copyright-modal').classList.remove('hidden');
+    };
+
+    window.closeCopyrightModal = function () {
+        document.getElementById('copyright-modal').classList.add('hidden');
     };
 
     // --- MARKET İŞLEVLERİ ---
@@ -6497,7 +7741,7 @@
 
                 let btnHtml = '';
                 if (isEquipped) {
-                    btnHtml = `<button type="button" disabled class="w-full py-1.5 rounded-lg bg-emerald-600/35 border border-emerald-400/60 text-emerald-200 font-extrabold text-[11px] cursor-default">✓ SEÇİLİ ARAÇ (ÇÖL PİSTİ)</button>`;
+                    btnHtml = `<button type="button" disabled class="w-full py-1.5 rounded-lg bg-emerald-600/35 border border-emerald-400/60 text-emerald-200 font-extrabold text-[11px] cursor-default">✓ SEÇİLİ ARAÇ (ÇÖL & ŞEHİR PİSTİ)</button>`;
                 } else if (isOwned) {
                     btnHtml = `<button type="button" onclick="equipCar('${car.id}')" class="w-full py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-extrabold text-[11px] shadow transition active:scale-95">ARACI SEÇ</button>`;
                 } else {
@@ -6762,7 +8006,7 @@
         const fb = document.getElementById('market-feedback');
         if (fb) {
             fb.className = 'text-[10px] sm:text-[11px] font-bold text-emerald-300';
-            fb.textContent = `${getActiveCar().name} seçildi! (Sadece Çöl Araba Pistinde kullanılır)`;
+            fb.textContent = `${getActiveCar().name} seçildi! (Sadece Çöl & Şehir Pistinde kullanılır)`;
         }
         playTone(620, 0.2, 'triangle', 0.2, 920);
     };
@@ -7179,8 +8423,12 @@
         stBar.style.width = `${staminaPct}%`;
         stBar.className = `h-full transition-all duration-75 ${stamina < 25 ? 'bg-rose-500' : 'bg-emerald-400'}`;
 
-        // --- ÇÖL ARABA PİSTİ FİZİĞİ (5 SANİYE BAŞLANGIÇ SÜRESİ + AYRI KÖŞELER + TOZ & TEKERLEK İZİ) ---
+        // --- ÇÖL ARABA PİSTİ & ŞEHİR YARIŞI FİZİĞİ ---
         if (gameMode === 'bumper') {
+            const isCityMode = bumperCityRoadSegments.length > 0;
+            if (isCityMode) renderCityMiniMap();
+            if (bumperRaceFinished) return;
+
             const sinY = Math.sin(player.yaw);
             const cosY = Math.cos(player.yaw);
             const curPy = getTerrainHeightAt(player.x, player.z);
@@ -7201,7 +8449,7 @@
                 } else {
                     if (cdOverlay) cdOverlay.classList.add('hidden');
                     playTone(880, 0.35, 'triangle', 0.28, 1180);
-                    setBanner('🚦 BAŞLA! Bot arabalara 4 kez vur patlat!', 'bg-emerald-400');
+                    setBanner(isCityMode ? '🚦 YARIŞ BAŞLADI! Uzun şehir yolundan bitişe koş (+10🪙)!' : '🚦 BAŞLA! Bot arabalara 4 kez vur patlat!', 'bg-emerald-400');
                 }
 
                 updateCarEngineSound(true, 0.15, false, false);
@@ -7235,7 +8483,7 @@
 
             const moveSinY = Math.sin(player.yaw);
             const moveCosY = Math.cos(player.yaw);
-            const maxCarSpeed = (speedAuraTimer > 0 ? 25 : (isSprinting ? 21.5 : 14.5)) * (myCar.speedMult || 1.0);
+            const maxCarSpeed = (speedAuraTimer > 0 ? 25 : (isSprinting ? (isCityMode ? 24.0 : 21.5) : (isCityMode ? 17.5 : 14.5))) * (myCar.speedMult || 1.0);
             const targetSpeed = forwardInput * maxCarSpeed;
             playerCarSpeed += (targetSpeed - playerCarSpeed) * Math.min(1, dt * 4.5);
 
@@ -7335,40 +8583,84 @@
                 }
 
                 bot.aiTimer -= dt;
-                if (bot.aiTimer <= 0) {
-                    bot.aiTimer = 1.1 + Math.random() * 1.4;
-                    bot.targetMode = Math.random() < 0.65 ? 'chase' : 'roam';
-                    if (bot.targetMode === 'roam') {
-                        bot.roamTarget = findOpenSpot(10, 8, []);
+                if (isCityMode && bumperRaceWaypoints.length > 0) {
+                    if (bot.finished) {
+                        bot.mesh.position.set(bot.x, 0.12, bot.z);
+                        continue;
                     }
-                }
+                    const wp = bumperRaceWaypoints[Math.min(bumperRaceWaypoints.length - 1, bot.waypointIdx || 0)];
+                    const dWp = Math.hypot(wp.x - bot.x, wp.z - bot.z);
+                    if (dWp < 12 && bot.waypointIdx < bumperRaceWaypoints.length - 1) {
+                        bot.waypointIdx += 1;
+                    }
+                    const nextWp = bumperRaceWaypoints[Math.min(bumperRaceWaypoints.length - 1, bot.waypointIdx || 0)];
+                    const dx = nextWp.x - bot.x;
+                    const dz = nextWp.z - bot.z;
+                    const desiredYaw = Math.atan2(dx, dz);
+                    let diff = desiredYaw - bot.yaw;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    bot.yaw += Math.max(-3.0 * dt, Math.min(3.0 * dt, diff));
 
-                const tx = bot.targetMode === 'chase' ? player.x : bot.roamTarget.x;
-                const tz = bot.targetMode === 'chase' ? player.z : bot.roamTarget.z;
-                const dx = tx - bot.x;
-                const dz = tz - bot.z;
-                const desiredYaw = Math.atan2(dx, dz);
-                let diff = desiredYaw - bot.yaw;
-                while (diff > Math.PI) diff -= Math.PI * 2;
-                while (diff < -Math.PI) diff += Math.PI * 2;
-                bot.yaw += Math.max(-2.3 * dt, Math.min(2.3 * dt, diff));
+                    bot.vx *= Math.pow(0.08, dt);
+                    bot.vz *= Math.pow(0.08, dt);
+                    const bStepX = (Math.sin(bot.yaw) * bot.speed + bot.vx) * dt;
+                    const bStepZ = (Math.cos(bot.yaw) * bot.speed + bot.vz) * dt;
 
-                bot.vx *= Math.pow(0.08, dt);
-                bot.vz *= Math.pow(0.08, dt);
-                const bStepX = (Math.sin(bot.yaw) * bot.speed + bot.vx) * dt;
-                const bStepZ = (Math.cos(bot.yaw) * bot.speed + bot.vz) * dt;
+                    if (canMoveTo(bot.x + bStepX, bot.z, bot.radius)) bot.x += bStepX;
+                    if (canMoveTo(bot.x, bot.z + bStepZ, bot.radius)) bot.z += bStepZ;
 
-                if (canMoveTo(bot.x + bStepX, bot.z, bot.radius)) bot.x += bStepX;
-                else bot.yaw += Math.PI * 0.65;
-                if (canMoveTo(bot.x, bot.z + bStepZ, bot.radius)) bot.z += bStepZ;
-                else bot.yaw += Math.PI * 0.65;
+                    if (bot.z >= bumperFinishZ - 2.0 && Math.abs(bot.x) <= 13) {
+                        bot.finished = true;
+                        bot.z = bumperFinishZ;
+                        if (!bumperRaceFinishOrder.includes(bot.id)) {
+                            bumperRaceFinishOrder.push(bot.id);
+                        }
+                    }
 
-                bot.mesh.position.set(bot.x, getTerrainHeightAt(bot.x, bot.z), bot.z);
-                bot.mesh.rotation.y = bot.yaw;
-                if (bot.mesh.userData.wheels) {
-                    bot.mesh.userData.wheels.forEach((w) => {
-                        w.rotation.x += bot.speed * dt * 1.3;
-                    });
+                    bot.mesh.position.set(bot.x, 0.12, bot.z);
+                    bot.mesh.rotation.y = bot.yaw;
+                    if (bot.mesh.userData.wheels) {
+                        bot.mesh.userData.wheels.forEach((w) => {
+                            w.rotation.x += bot.speed * dt * 1.3;
+                        });
+                    }
+                } else {
+                    if (bot.aiTimer <= 0) {
+                        bot.aiTimer = 1.1 + Math.random() * 1.4;
+                        bot.targetMode = Math.random() < 0.65 ? 'chase' : 'roam';
+                        if (bot.targetMode === 'roam') {
+                            bot.roamTarget = findOpenSpot(10, 8, []);
+                        }
+                    }
+
+                    const tx = bot.targetMode === 'chase' ? player.x : bot.roamTarget.x;
+                    const tz = bot.targetMode === 'chase' ? player.z : bot.roamTarget.z;
+                    const dx = tx - bot.x;
+                    const dz = tz - bot.z;
+                    const desiredYaw = Math.atan2(dx, dz);
+                    let diff = desiredYaw - bot.yaw;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    bot.yaw += Math.max(-2.3 * dt, Math.min(2.3 * dt, diff));
+
+                    bot.vx *= Math.pow(0.08, dt);
+                    bot.vz *= Math.pow(0.08, dt);
+                    const bStepX = (Math.sin(bot.yaw) * bot.speed + bot.vx) * dt;
+                    const bStepZ = (Math.cos(bot.yaw) * bot.speed + bot.vz) * dt;
+
+                    if (canMoveTo(bot.x + bStepX, bot.z, bot.radius)) bot.x += bStepX;
+                    else bot.yaw += Math.PI * 0.65;
+                    if (canMoveTo(bot.x, bot.z + bStepZ, bot.radius)) bot.z += bStepZ;
+                    else bot.yaw += Math.PI * 0.65;
+
+                    bot.mesh.position.set(bot.x, getTerrainHeightAt(bot.x, bot.z), bot.z);
+                    bot.mesh.rotation.y = bot.yaw;
+                    if (bot.mesh.userData.wheels) {
+                        bot.mesh.userData.wheels.forEach((w) => {
+                            w.rotation.x += bot.speed * dt * 1.3;
+                        });
+                    }
                 }
 
                 bot.dustTimer = (bot.dustTimer || 0) - dt;
@@ -7411,7 +8703,7 @@
                         const playerRamming = playerFacingBot && Math.abs(playerCarSpeed) > 4.5;
                         const botRamming = botFacingPlayer && (!playerRamming || Math.abs(playerCarSpeed) < bot.speed * 0.95);
 
-                        if (playerRamming) {
+                        if (!isCityMode && playerRamming) {
                             bot.hitsTaken += 1;
                             bot.hp = Math.max(0, 100 - bot.hitsTaken * 25);
                             const ratio = bot.hp / bot.maxHp;
@@ -7446,11 +8738,51 @@
                             }
                         }
 
-                        if (botRamming && !player.inSafeZone && bumperHitCooldown <= 0) {
+                        if (!isCityMode && botRamming && !player.inSafeZone && bumperHitCooldown <= 0) {
                             bumperHitCooldown = 0.75;
                             applyDamageToPlayer(25, `💥 ${bot.name} aracına çarptı!`);
                         }
                     }
+                }
+            }
+
+            if (isCityMode) {
+                const distToFinish = Math.max(0, Math.round(bumperFinishZ - player.z));
+                const progressPct = Math.min(100, Math.max(0, Math.round(((player.z + 162) / (bumperFinishZ + 162)) * 100)));
+                document.getElementById('hud-cores').textContent = `%${progressPct}`;
+                document.getElementById('exit-compass').textContent = `🏁 BİTİŞ: ${distToFinish}m (+10🪙)`;
+
+                if (player.z >= bumperFinishZ - 2.0 && Math.abs(player.x) <= 13) {
+                    bumperRaceFinished = true;
+                    playerCarSpeed = 0;
+                    playerCarVelX = 0;
+                    playerCarVelZ = 0;
+                    player.z = bumperFinishZ;
+                    playerMesh.position.set(player.x, py, player.z);
+                    bumperRaceFinishOrder.push('player');
+                    const myRank = bumperRaceFinishOrder.indexOf('player') + 1;
+                    updateCarEngineSound(false, 0, false, false);
+
+                    if (myRank === 1) {
+                        awardUniversalGold(10);
+                        saveEconomyState();
+                        playTone(760, 0.55, 'triangle', 0.3, 1320);
+                        triggerGameOver(
+                            '🏆 TEBRİKLER! YARIŞI 1. BİTİRDİN!',
+                            'Harika sürüş! Tüm oyun bölgelerinde geçerli +10🪙 ödül hesabına eklendi!'
+                        );
+                    } else {
+                        playTone(540, 0.4, 'triangle', 0.25, 880);
+                        triggerGameOver(
+                            `🏁 TEBRİKLER! YARIŞI ${myRank}. BİTİRDİN!`,
+                            `Bitiş çizgisine ${myRank}. sırada ulaştın! 1. olup +10🪙 kazanmak için tekrar yarışabilirsin!`
+                        );
+                    }
+                    const retryBtn = document.getElementById('btn-retry-level');
+                    if (retryBtn) {
+                        retryBtn.textContent = `🔄 TEKRAR YARIŞ (BÖLÜM ${bumperStage})`;
+                    }
+                    return;
                 }
             }
 
@@ -7516,12 +8848,20 @@
             playerMesh.userData.leftLeg.rotation.x = swing;
             playerMesh.userData.rightLeg.rotation.x = -swing;
             playerMesh.userData.leftArm.rotation.x = -swing * 0.8;
-            if (attackCooldown <= 0) playerMesh.userData.rightArm.rotation.x = swing * 0.8;
+            if (attackCooldown <= 0) {
+                const wObj = equippedWeapon ? WEAPON_TYPES[equippedWeapon] : null;
+                const isFirearm = wObj && wObj.projectile && wObj.visualStyle !== 'staff';
+                playerMesh.userData.rightArm.rotation.x = isFirearm ? (player.pitch * 1.35) : (swing * 0.8);
+            }
         } else {
             playerMesh.userData.leftLeg.rotation.x = 0;
             playerMesh.userData.rightLeg.rotation.x = 0;
             playerMesh.userData.leftArm.rotation.x = 0;
-            if (attackCooldown <= 0) playerMesh.userData.rightArm.rotation.x = 0;
+            if (attackCooldown <= 0) {
+                const wObj = equippedWeapon ? WEAPON_TYPES[equippedWeapon] : null;
+                const isFirearm = wObj && wObj.projectile && wObj.visualStyle !== 'staff';
+                playerMesh.userData.rightArm.rotation.x = isFirearm ? (player.pitch * 1.35) : 0;
+            }
         }
 
         flashLight.position.set(player.x, py + 1.85, player.z);
@@ -7543,6 +8883,7 @@
         camera.lookAt(player.x + sinY * 6.5 + cosY * 0.25, py + 1.35 - player.pitch * 2.0, player.z + cosY * 6.5 - sinY * 0.25);
 
         const nowSec = performance.now() * 0.001;
+        updateWeaponAimSight(py, sinY, cosY, nowSec);
 
         if (tempDomeTimer > 0) {
             tempDomeTimer = Math.max(0, tempDomeTimer - dt);
@@ -7871,18 +9212,21 @@
                 const pr = projectiles[p];
                 pr.life -= dt;
                 pr.x += pr.vx * dt;
+                pr.y = (pr.y !== undefined ? pr.y : 1.15) + (pr.vy || 0) * dt;
                 pr.z += pr.vz * dt;
-                pr.mesh.position.set(pr.x, pr.y || 1.15, pr.z);
+                pr.mesh.position.set(pr.x, pr.y, pr.z);
 
                 let hit = false;
                 for (let m = battleMonsters.length - 1; m >= 0; m--) {
-                    if (Math.hypot(battleMonsters[m].x - pr.x, battleMonsters[m].z - pr.z) < 1.15) {
+                    const mBaseY = getTerrainHeightAt(battleMonsters[m].x, battleMonsters[m].z);
+                    if (Math.hypot(battleMonsters[m].x - pr.x, battleMonsters[m].z - pr.z) < 1.15 && pr.y >= mBaseY - 0.15 && pr.y <= mBaseY + 2.25) {
                         damageArenaMonster(m, pr.damage);
                         hit = true;
                         break;
                     }
                 }
-                if (hit || pr.life <= 0) {
+                const groundHit = pr.y <= getTerrainHeightAt(pr.x, pr.z) + 0.05;
+                if (hit || groundHit || pr.life <= 0) {
                     scene.remove(pr.mesh);
                     projectiles.splice(p, 1);
                 }
@@ -7912,7 +9256,6 @@
                     m.mesh.userData.hpFill.lookAt(camera.position);
                 }
 
-                // Zombi yürüme ve pençe sallama animasyonu
                 if (m.mesh.userData.leftLeg && m.mesh.userData.rightLeg) {
                     const phase = nowSec * 4.5 + (m.mesh.userData.animSeed || 0);
                     const legSwing = Math.sin(phase) * 0.42;
@@ -8103,6 +9446,15 @@
                     arenaBoss.mesh.userData.hpBg.lookAt(camera.position);
                     arenaBoss.mesh.userData.hpFill.lookAt(camera.position);
                 }
+                if (arenaBoss.mesh.userData.leftLeg && arenaBoss.mesh.userData.rightLeg) {
+                    const bStride = Math.sin(nowSec * 4.2) * 0.42;
+                    arenaBoss.mesh.userData.leftLeg.rotation.x = bStride;
+                    arenaBoss.mesh.userData.rightLeg.rotation.x = -bStride;
+                    if (arenaBoss.mesh.userData.leftArm && arenaBoss.mesh.userData.rightArm) {
+                        arenaBoss.mesh.userData.leftArm.rotation.x = -bStride * 0.6;
+                        arenaBoss.mesh.userData.rightArm.rotation.x = bStride * 0.6;
+                    }
+                }
                 const distToBoss = Math.hypot(player.x - arenaBoss.x, player.z - arenaBoss.z);
                 nearestMonsterDist = Math.min(nearestMonsterDist, distToBoss);
 
@@ -8186,6 +9538,29 @@
                 if (m.mesh.userData.hpBg) {
                     m.mesh.userData.hpBg.lookAt(camera.position);
                     m.mesh.userData.hpFill.lookAt(camera.position);
+                }
+                const mPhase = nowSec * 5.2 + (m.mesh.userData.animSeed || 0);
+                if (m.mesh.userData.leftLeg && m.mesh.userData.rightLeg) {
+                    const mStride = Math.sin(mPhase) * 0.45;
+                    m.mesh.userData.leftLeg.rotation.x = mStride;
+                    m.mesh.userData.rightLeg.rotation.x = -mStride;
+                    if (m.mesh.userData.leftArm && m.mesh.userData.rightArm) {
+                        m.mesh.userData.leftArm.rotation.x = -mStride * 0.65;
+                        m.mesh.userData.rightArm.rotation.x = mStride * 0.65;
+                    }
+                } else if (m.mesh.userData.wolfLegs && m.mesh.userData.wolfLegs.length === 4) {
+                    const wStride = Math.sin(mPhase * 1.4) * 0.52;
+                    m.mesh.userData.wolfLegs[0].rotation.x = wStride;
+                    m.mesh.userData.wolfLegs[1].rotation.x = -wStride;
+                    m.mesh.userData.wolfLegs[2].rotation.x = -wStride;
+                    m.mesh.userData.wolfLegs[3].rotation.x = wStride;
+                    if (m.mesh.userData.tail) m.mesh.userData.tail.rotation.y = Math.sin(mPhase * 1.6) * 0.35;
+                } else if (m.mesh.userData.outerBlob) {
+                    m.mesh.userData.outerBlob.scale.set(
+                        1.1 + Math.sin(mPhase) * 0.08,
+                        0.75 - Math.sin(mPhase) * 0.08,
+                        1.1 + Math.sin(mPhase) * 0.08
+                    );
                 }
 
                 const distToPlayer = Math.hypot(player.x - m.x, player.z - m.z);
@@ -8298,7 +9673,18 @@
             let nearestHunterDist = 999;
             hunters.forEach((h, idx) => {
                 if (freezeMonstersTimer > 0) return;
-                h.mesh.position.y = Math.sin(nowSec * 3.5 + idx) * 0.14;
+                if (h.mesh.userData && h.mesh.userData.leftLeg && h.mesh.userData.rightLeg) {
+                    const stride = Math.sin(nowSec * 7.5 + idx) * 0.55;
+                    h.mesh.userData.leftLeg.rotation.x = stride;
+                    h.mesh.userData.rightLeg.rotation.x = -stride;
+                    if (h.mesh.userData.leftArm && h.mesh.userData.rightArm) {
+                        h.mesh.userData.leftArm.rotation.x = -stride * 0.65;
+                        h.mesh.userData.rightArm.rotation.x = stride * 0.65;
+                    }
+                    if (h.mesh.userData.cape) {
+                        h.mesh.userData.cape.rotation.x = 0.22 + Math.sin(nowSec * 6 + idx) * 0.08;
+                    }
+                }
                 if (h.alertTimer > 0) h.alertTimer -= dt;
 
                 const distToPlayer = Math.hypot(player.x - h.x, player.z - h.z);
