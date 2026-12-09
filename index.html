@@ -392,9 +392,9 @@
                     <div class="mb-2">
                         <div class="flex items-center justify-between">
                             <span class="text-[11px] font-extrabold text-amber-300 uppercase tracking-wider">⚔️ Altın Savaş Mapı</span>
-                            <span class="px-1.5 py-0.5 rounded bg-rose-600/40 text-[9px] font-black text-rose-200">2 BÖLÜM</span>
+                            <span class="px-1.5 py-0.5 rounded bg-rose-600/40 text-[9px] font-black text-rose-200">4 BÖLÜM</span>
                         </div>
-                        <p class="text-[10px] text-slate-300">Boss ölünce 1 dk geçit kapısından 2. Bölüme (1500 HP Boss) geç!</p>
+                        <p class="text-[10px] text-slate-300">Boss ölünce geçit kapısından 2., 3. (Firavun 3000 HP) ve 4. Bölüme (5000 HP) geç!</p>
                     </div>
                     <button type="button" onclick="startBattleMap()" class="w-full py-2 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-white font-extrabold text-xs shadow-lg shadow-amber-500/25 transition active:scale-95">
                         ⚔️ SAVAŞ MAPINA GİR
@@ -480,7 +480,9 @@
             </div>
 
             <div class="mt-2.5 pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
-                <span>© 2026 Gölge Macerası — Tüm Hakları Saklıdır</span>
+                <button type="button" onclick="openCopyrightModal()" class="text-left hover:text-amber-300 underline decoration-dotted underline-offset-2 font-semibold transition cursor-pointer">
+                    © 2026 Gölge Macerası — Tüm Hakları Saklıdır (Okumak için tıkla)
+                </button>
                 <button type="button" onclick="openPrivacyModal()" class="px-2.5 py-1 rounded-lg border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 font-bold transition">
                     📜 Gizlilik Sözleşmesi
                 </button>
@@ -499,11 +501,34 @@
                 <button type="button" onclick="closePrivacyModal()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shrink-0 transition">✕ Kapat</button>
             </div>
             <div class="modal-scroll overflow-y-auto pr-1 space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
-                <p><strong class="text-white">Gölge Macerası</strong> olarak oyuncu gizliliğine önem veriyoruz. Hesap yuvalarınız, her haritaya özel altın bakiyeniz, açtığınız karakterler, arabalar, silahlar ve kıyafet ilerlemeniz yalnızca cihazınızın yerel hafızasında saklanır.</p>
-                <p>Çok oyunculu oturumlarda oda kodu ve takma adınız yalnızca oyun içi eşleşme için geçici olarak kullanılır.</p>
+                <p><strong class="text-cyan-300">1. Veri Saklama ve Yerel Hafıza:</strong> <strong class="text-white">Gölge Macerası</strong> olarak oyuncu gizliliğine tam saygı duyuyoruz. Oluşturduğunuz 6 kayıt yuvası, oyuncu adınız, PIN şifreniz, her haritaya özel altın bakiyeniz, açtığınız karakterler, arabalar, silahlar, yetenekler ve bölüm ilerlemeniz yalnızca kendi cihazınızın tarayıcı hafızasında (<em>LocalStorage</em>) saklanır; hiçbir harici sunucuya gönderilmez.</p>
+                <p><strong class="text-cyan-300">2. Çok Oyunculu (Online Oda) Eşleşmesi:</strong> Arkadaşlarınızla oda kodu üzerinden oynarken seçtiğiniz karakter, araç, konum ve savaş verileri yalnızca o anki oturumdaki oyuncular arasında anlık olarak paylaşılır; oyun bittiğinde hiçbir kayıt tutulmaz.</p>
+                <p><strong class="text-cyan-300">3. Çerezler ve Üçüncü Taraf Reklamlar:</strong> Oyun içinde kişisel verilerinizi izleyen reklam takip çerezleri veya üçüncü taraf veri toplayıcılar bulunmamaktadır.</p>
+                <p><strong class="text-cyan-300">4. Oyuncu Kontrolü:</strong> Dilediğiniz zaman tarayıcı verilerinizi temizleyerek veya kayıt yuvalarını sıfırlayarak tüm oyun verilerinizi kalıcı olarak silebilirsiniz.</p>
             </div>
             <div class="pt-3 mt-3 border-t border-slate-800 flex justify-end">
                 <button type="button" onclick="closePrivacyModal()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold text-xs shadow">Okudum, Anladım</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TÜM HAKLARI SAKLIDIR / TELİF HAKKI MODALI -->
+    <div id="copyright-modal" class="hidden absolute inset-0 z-40 flex items-center justify-center bg-slate-950/92 backdrop-blur-md p-3">
+        <div class="glass-panel max-w-2xl w-full rounded-2xl p-4 sm:p-6 border-amber-400/40 shadow-2xl flex flex-col max-h-[85vh]">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+                    <h2 class="text-sm sm:text-lg font-extrabold text-amber-300 truncate">© 2026 Gölge Macerası — Tüm Hakları Saklıdır</h2>
+                </div>
+                <button type="button" onclick="closeCopyrightModal()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shrink-0 transition">✕ Kapat</button>
+            </div>
+            <div class="modal-scroll overflow-y-auto pr-1 space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <p><strong class="text-amber-300">Telif Hakkı Bildirimi:</strong> <strong class="text-white">Gölge Macerası - Kaçış &amp; Savaş Arenası</strong> oyununun kaynak kodları, 3D sahne tasarımları, karakter modelleri, oyun mekanikleri, ses efektleri ve arayüz düzeni <strong class="text-white">2026</strong> yılı itibarıyla koruma altındadır ve <strong class="text-amber-200">Tüm Hakları Saklıdır</strong>.</p>
+                <p><strong class="text-amber-300">Kullanım Koşulları:</strong> Bu oyun bireysel eğlence ve arkadaşlarla çevrimiçi oyun deneyimi için sunulmuştur. İzinsiz ticari dağıtımı, kaynak kodlarının kopyalanarak farklı isimle satılması veya değiştirilerek ticari amaçla yayınlanması yasaktır.</p>
+                <p><strong class="text-amber-300">Adil Oyun Kuralı:</strong> Çok oyunculu odalarda diğer oyuncuların deneyimini bozacak müdahalelerde bulunulmaması esastır. İyi eğlenceler dileriz!</p>
+            </div>
+            <div class="pt-3 mt-3 border-t border-slate-800 flex justify-end">
+                <button type="button" onclick="closeCopyrightModal()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-bold text-xs shadow">Okudum, Kapat</button>
             </div>
         </div>
     </div>
@@ -540,13 +565,13 @@
                         ♂ Erkek Kıyafetleri
                     </button>
                     <button id="mkt-tab-cars" type="button" onclick="switchMarketTab('cars')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-800/70 text-amber-300 transition">
-                        🏎️ Arabalar (6)
+                        🏎️ Arabalar (8)
                     </button>
                     <button id="mkt-tab-guns" type="button" onclick="switchMarketTab('guns')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-800/70 text-lime-300 transition">
                         🔫 Zombi Silahları (10)
                     </button>
                     <button id="mkt-tab-arena" type="button" onclick="switchMarketTab('arena')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-800/70 text-orange-300 transition">
-                        ⚔️ Arena Silahları (8)
+                        ⚔️ Arena Silahları (12)
                     </button>
                     <button id="mkt-tab-parkour" type="button" onclick="switchMarketTab('parkour')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-800/70 text-emerald-300 transition">
                         🎒 Dağ Parkuru Eşyası
@@ -613,50 +638,60 @@
     const OUTFITS = {
         female: [
             { id: 'f_starter', name: 'Gölge Başlangıç', desc: 'Klasik Akademi Üniforması', price: 0, shieldCharges: 0, defenseRate: 0, timedShieldSec: 0, mainColor: '#17171c', trimColor: '#f59e0b', glowColor: '#fde047', styleType: 'imperial', crown: false, ribbon: '#dc2626', cape: false },
-            { id: 'f_alice', name: 'Gökyüzü Elbisesi', desc: '🛡️ %10 Savunma + 1x Kalkan', price: 300, shieldCharges: 1, defenseRate: 0.1, timedShieldSec: 0, mainColor: '#7dd3fc', trimColor: '#ffffff', glowColor: '#e0f2fe', styleType: 'frill', crown: false, ribbon: '#38bdf8', cape: false },
-            { id: 'f_sailor', name: 'Denizci Kostümü', desc: '🛡️ %10 Savunma + 1x Kalkan', price: 350, shieldCharges: 1, defenseRate: 0.1, timedShieldSec: 0, mainColor: '#f8fafc', trimColor: '#3b82f6', glowColor: '#93c5fd', styleType: 'sailor', crown: false, ribbon: '#2563eb', cape: false },
-            { id: 'f_pinkball', name: 'Pembe Prenses Tacı', desc: '🛡️ %15 Savunma + 2x Kalkan', price: 420, shieldCharges: 2, defenseRate: 0.15, timedShieldSec: 0, mainColor: '#f472b6', trimColor: '#be185d', glowColor: '#fbcfe8', styleType: 'frill', crown: true, ribbon: '#db2777', cape: false },
-            { id: 'f_gothic', name: 'Kızıl Gotik Elbise', desc: '🛡️ %15 Savunma + 2x Kalkan', price: 500, shieldCharges: 2, defenseRate: 0.15, timedShieldSec: 0, mainColor: '#1f1216', trimColor: '#dc2626', glowColor: '#fca5a5', styleType: 'gothic', crown: true, ribbon: '#ef4444', cape: true },
-            { id: 'f_royal_crown', name: 'Altın İmparatoriçe', desc: '🛡️ %20 Savunma + 3x Kalkan', price: 620, shieldCharges: 3, defenseRate: 0.2, timedShieldSec: 0, mainColor: '#0f172a', trimColor: '#fbbf24', glowColor: '#fef08a', styleType: 'imperial', crown: true, ribbon: '#f59e0b', cape: true },
-            { id: 'f_def_1', name: 'Gümüş Valkyrie Zırhı', desc: '🛡️ %25 Savunma + 2x Kalkan', price: 1000, shieldCharges: 2, defenseRate: 0.25, timedShieldSec: 0, mainColor: '#334155', trimColor: '#e2e8f0', glowColor: '#38bdf8', styleType: 'gothic', crown: true, ribbon: '#0284c7', cape: true },
-            { id: 'f_def_2', name: 'Yakut Ejderha Kraliçesi', desc: '🛡️ %40 Savunma + 3x Kalkan', price: 1450, shieldCharges: 3, defenseRate: 0.40, timedShieldSec: 0, mainColor: '#450a0a', trimColor: '#f43f5e', glowColor: '#fda4af', styleType: 'imperial', crown: true, ribbon: '#e11d48', cape: true },
-            { id: 'f_def_3', name: 'Efsanevi Elmas Tanrıça', desc: '🛡️ %55 Savunma + 4x Kalkan', price: 1900, shieldCharges: 4, defenseRate: 0.55, timedShieldSec: 0, mainColor: '#1e1b4b', trimColor: '#22d3ee', glowColor: '#a5f3fc', styleType: 'imperial', crown: true, ribbon: '#06b6d4', cape: true },
-            { id: 'f_shield_5s', name: 'Safir Kalkan Elbisesi (5 Sn)', desc: '🔵 5 Sn Koruma Kalkanı (Tuş: C)', price: 1000, shieldCharges: 2, defenseRate: 0.20, timedShieldSec: 5, mainColor: '#0c4a6e', trimColor: '#38bdf8', glowColor: '#bae6fd', styleType: 'frill', crown: true, ribbon: '#0ea5e9', cape: true },
-            { id: 'f_shield_10s', name: 'İlahi Aegis Elbisesi (10 Sn)', desc: '💠 10 Sn Koruma Kalkanı (Tuş: C)', price: 2000, shieldCharges: 4, defenseRate: 0.35, timedShieldSec: 10, mainColor: '#311042', trimColor: '#f59e0b', glowColor: '#fef08a', styleType: 'imperial', crown: true, ribbon: '#eab308', cape: true }
+            { id: 'f_alice', name: 'Gökyüzü Elbisesi', desc: '🛡️ %10 Savunma [3 Gün]', price: 300, durationDays: 3, shieldCharges: 1, defenseRate: 0.1, timedShieldSec: 0, mainColor: '#7dd3fc', trimColor: '#ffffff', glowColor: '#e0f2fe', styleType: 'frill', crown: false, ribbon: '#38bdf8', cape: false },
+            { id: 'f_sailor', name: 'Denizci Kostümü', desc: '🛡️ %10 Savunma [3 Gün]', price: 350, durationDays: 3, shieldCharges: 1, defenseRate: 0.1, timedShieldSec: 0, mainColor: '#f8fafc', trimColor: '#3b82f6', glowColor: '#93c5fd', styleType: 'sailor', crown: false, ribbon: '#2563eb', cape: false },
+            { id: 'f_pinkball', name: 'Pembe Prenses Tacı', desc: '🛡️ %15 Savunma [3 Gün]', price: 420, durationDays: 3, shieldCharges: 2, defenseRate: 0.15, timedShieldSec: 0, mainColor: '#f472b6', trimColor: '#be185d', glowColor: '#fbcfe8', styleType: 'frill', crown: true, ribbon: '#db2777', cape: false },
+            { id: 'f_gothic', name: 'Kızıl Gotik Elbise', desc: '🛡️ %15 Savunma [3 Gün]', price: 500, durationDays: 3, shieldCharges: 2, defenseRate: 0.15, timedShieldSec: 0, mainColor: '#1f1216', trimColor: '#dc2626', glowColor: '#fca5a5', styleType: 'gothic', crown: true, ribbon: '#ef4444', cape: true },
+            { id: 'f_royal_crown', name: 'Altın İmparatoriçe', desc: '🛡️ %20 Savunma [3 Gün]', price: 620, durationDays: 3, shieldCharges: 3, defenseRate: 0.2, timedShieldSec: 0, mainColor: '#0f172a', trimColor: '#fbbf24', glowColor: '#fef08a', styleType: 'imperial', crown: true, ribbon: '#f59e0b', cape: true },
+            { id: 'f_def_1', name: 'Gümüş Valkyrie Zırhı', desc: '🛡️ %25 Savunma [3 Gün]', price: 1000, durationDays: 3, shieldCharges: 2, defenseRate: 0.25, timedShieldSec: 0, mainColor: '#334155', trimColor: '#e2e8f0', glowColor: '#38bdf8', styleType: 'gothic', crown: true, ribbon: '#0284c7', cape: true },
+            { id: 'f_def_2', name: 'Yakut Ejderha Kraliçesi', desc: '🛡️ %40 Savunma [3 Gün]', price: 1450, durationDays: 3, shieldCharges: 3, defenseRate: 0.40, timedShieldSec: 0, mainColor: '#450a0a', trimColor: '#f43f5e', glowColor: '#fda4af', styleType: 'imperial', crown: true, ribbon: '#e11d48', cape: true },
+            { id: 'f_def_3', name: 'Efsanevi Elmas Tanrıça', desc: '🛡️ %55 Savunma [3 Gün]', price: 1900, durationDays: 3, shieldCharges: 4, defenseRate: 0.55, timedShieldSec: 0, mainColor: '#1e1b4b', trimColor: '#22d3ee', glowColor: '#a5f3fc', styleType: 'imperial', crown: true, ribbon: '#06b6d4', cape: true },
+            { id: 'f_shield_5s', name: 'Safir Kalkan Elbisesi (5 Sn)', desc: '🔵 5 Sn Koruma Kalkanı (Tuş: C) [3 Gün]', price: 1000, durationDays: 3, shieldCharges: 2, defenseRate: 0.20, timedShieldSec: 5, mainColor: '#0c4a6e', trimColor: '#38bdf8', glowColor: '#bae6fd', styleType: 'frill', crown: true, ribbon: '#0ea5e9', cape: true },
+            { id: 'f_shield_10s', name: 'İlahi Aegis Elbisesi (10 Sn)', desc: '💠 10 Sn Koruma Kalkanı (Tuş: C) [3 Gün]', price: 2000, durationDays: 3, shieldCharges: 4, defenseRate: 0.35, timedShieldSec: 10, mainColor: '#311042', trimColor: '#f59e0b', glowColor: '#fef08a', styleType: 'imperial', crown: true, ribbon: '#eab308', cape: true },
+            { id: 'f_3d_seraph', name: '⏳ Göksel Seraph Zırhı (3 Gün)', desc: '🛡️ %65 Savunma + 8sn Koruma Kalkanı [3 Gün]', price: 2500, durationDays: 3, shieldCharges: 5, defenseRate: 0.65, timedShieldSec: 8, mainColor: '#1e1b4b', trimColor: '#38bdf8', glowColor: '#e0f2fe', styleType: 'imperial', crown: true, ribbon: '#0284c7', cape: true },
+            { id: 'f_3d_phoenix', name: '⏳ Anka Alev Zırhı (3 Gün)', desc: '🛡️ %70 Savunma + 10sn Koruma Kalkanı [3 Gün]', price: 2800, durationDays: 3, shieldCharges: 6, defenseRate: 0.70, timedShieldSec: 10, mainColor: '#450a0a', trimColor: '#f97316', glowColor: '#fed7aa', styleType: 'gothic', crown: true, ribbon: '#ea580c', cape: true },
+            { id: 'f_3d_chronos', name: '⏳ Zaman Kraliçesi Zırhı (3 Gün)', desc: '🛡️ %75 Savunma + 12sn Koruma Kalkanı [3 Gün]', price: 3150, durationDays: 3, shieldCharges: 7, defenseRate: 0.75, timedShieldSec: 12, mainColor: '#2e1065', trimColor: '#a855f7', glowColor: '#f3e8ff', styleType: 'imperial', crown: true, ribbon: '#9333ea', cape: true },
+            { id: 'f_3d_celestial', name: '⏳ İlahi Güneş Tanrıçası (3 Gün)', desc: '🛡️ %80 Savunma + 15sn Koruma Kalkanı [3 Gün]', price: 3500, durationDays: 3, shieldCharges: 8, defenseRate: 0.80, timedShieldSec: 15, mainColor: '#422006', trimColor: '#fbbf24', glowColor: '#fef9c3', styleType: 'imperial', crown: true, ribbon: '#f59e0b', cape: true }
         ],
         male: [
             { id: 'm_starter', name: 'Gölge Başlangıç', desc: 'Klasik Akademi Üniforması', price: 0, shieldCharges: 0, defenseRate: 0, timedShieldSec: 0, mainColor: '#17171c', trimColor: '#f59e0b', glowColor: '#fde047', styleType: 'imperial', crown: false, ribbon: '#dc2626', cape: false },
-            { id: 'm_sailor', name: 'Mavi Denizci Seti', desc: '🛡️ %10 Savunma + 1x Kalkan', price: 300, shieldCharges: 1, defenseRate: 0.1, timedShieldSec: 0, mainColor: '#f8fafc', trimColor: '#2563eb', glowColor: '#93c5fd', styleType: 'sailor', crown: false, ribbon: '#38bdf8', cape: false },
-            { id: 'm_sky', name: 'Gök Pelerinli Prens', desc: '🛡️ %10 Savunma + 1x Kalkan', price: 360, shieldCharges: 1, defenseRate: 0.1, timedShieldSec: 0, mainColor: '#0284c7', trimColor: '#e0f2fe', glowColor: '#bae6fd', styleType: 'frill', crown: false, ribbon: '#38bdf8', cape: true },
-            { id: 'm_gothic', name: 'Kızıl Gotik Lord', desc: '🛡️ %15 Savunma + 2x Kalkan', price: 450, shieldCharges: 2, defenseRate: 0.15, timedShieldSec: 0, mainColor: '#181014', trimColor: '#dc2626', glowColor: '#fca5a5', styleType: 'gothic', crown: true, ribbon: '#ef4444', cape: true },
-            { id: 'm_rose', name: 'Yakut Şövalye Pelerini', desc: '🛡️ %15 Savunma + 2x Kalkan', price: 540, shieldCharges: 2, defenseRate: 0.15, timedShieldSec: 0, mainColor: '#450a0a', trimColor: '#fbbf24', glowColor: '#fde68a', styleType: 'imperial', crown: true, ribbon: '#f59e0b', cape: true },
-            { id: 'm_emperor', name: 'Altın İmparator Zırhı', desc: '🛡️ %20 Savunma + 3x Kalkan', price: 650, shieldCharges: 3, defenseRate: 0.2, timedShieldSec: 0, mainColor: '#090d16', trimColor: '#f59e0b', glowColor: '#fef08a', styleType: 'imperial', crown: true, ribbon: '#dc2626', cape: true },
-            { id: 'm_def_1', name: 'Çelik Muhafız Zırhı', desc: '🛡️ %25 Savunma + 2x Kalkan', price: 1000, shieldCharges: 2, defenseRate: 0.25, timedShieldSec: 0, mainColor: '#1e293b', trimColor: '#94a3b8', glowColor: '#38bdf8', styleType: 'gothic', crown: true, ribbon: '#0284c7', cape: true },
-            { id: 'm_def_2', name: 'Kızıl Savaş Lordu Seti', desc: '🛡️ %40 Savunma + 3x Kalkan', price: 1450, shieldCharges: 3, defenseRate: 0.40, timedShieldSec: 0, mainColor: '#450a0a', trimColor: '#ef4444', glowColor: '#fca5a5', styleType: 'imperial', crown: true, ribbon: '#dc2626', cape: true },
-            { id: 'm_def_3', name: 'Titan İmparator Zırhı', desc: '🛡️ %55 Savunma + 4x Kalkan', price: 1900, shieldCharges: 4, defenseRate: 0.55, timedShieldSec: 0, mainColor: '#0f172a', trimColor: '#22d3ee', glowColor: '#a5f3fc', styleType: 'imperial', crown: true, ribbon: '#06b6d4', cape: true },
-            { id: 'm_shield_5s', name: 'Mavi Kalkan Cübbesi (5 Sn)', desc: '🔵 5 Sn Koruma Kalkanı (Tuş: C)', price: 1000, shieldCharges: 2, defenseRate: 0.20, timedShieldSec: 5, mainColor: '#0c4a6e', trimColor: '#38bdf8', glowColor: '#bae6fd', styleType: 'sailor', crown: true, ribbon: '#0ea5e9', cape: true },
-            { id: 'm_shield_10s', name: 'Kutsal Kalkan Zırhı (10 Sn)', desc: '💠 10 Sn Koruma Kalkanı (Tuş: C)', price: 2000, shieldCharges: 4, defenseRate: 0.35, timedShieldSec: 10, mainColor: '#2e1065', trimColor: '#fbbf24', glowColor: '#fef08a', styleType: 'imperial', crown: true, ribbon: '#f59e0b', cape: true }
+            { id: 'm_sailor', name: 'Mavi Denizci Seti', desc: '🛡️ %10 Savunma [3 Gün]', price: 300, durationDays: 3, shieldCharges: 1, defenseRate: 0.1, timedShieldSec: 0, mainColor: '#f8fafc', trimColor: '#2563eb', glowColor: '#93c5fd', styleType: 'sailor', crown: false, ribbon: '#38bdf8', cape: false },
+            { id: 'm_sky', name: 'Gök Pelerinli Prens', desc: '🛡️ %10 Savunma [3 Gün]', price: 360, durationDays: 3, shieldCharges: 1, defenseRate: 0.1, timedShieldSec: 0, mainColor: '#0284c7', trimColor: '#e0f2fe', glowColor: '#bae6fd', styleType: 'frill', crown: false, ribbon: '#38bdf8', cape: true },
+            { id: 'm_gothic', name: 'Kızıl Gotik Lord', desc: '🛡️ %15 Savunma [3 Gün]', price: 450, durationDays: 3, shieldCharges: 2, defenseRate: 0.15, timedShieldSec: 0, mainColor: '#181014', trimColor: '#dc2626', glowColor: '#fca5a5', styleType: 'gothic', crown: true, ribbon: '#ef4444', cape: true },
+            { id: 'm_rose', name: 'Yakut Şövalye Pelerini', desc: '🛡️ %15 Savunma [3 Gün]', price: 540, durationDays: 3, shieldCharges: 2, defenseRate: 0.15, timedShieldSec: 0, mainColor: '#450a0a', trimColor: '#fbbf24', glowColor: '#fde68a', styleType: 'imperial', crown: true, ribbon: '#f59e0b', cape: true },
+            { id: 'm_emperor', name: 'Altın İmparator Zırhı', desc: '🛡️ %20 Savunma [3 Gün]', price: 650, durationDays: 3, shieldCharges: 3, defenseRate: 0.2, timedShieldSec: 0, mainColor: '#090d16', trimColor: '#f59e0b', glowColor: '#fef08a', styleType: 'imperial', crown: true, ribbon: '#dc2626', cape: true },
+            { id: 'm_def_1', name: 'Çelik Muhafız Zırhı', desc: '🛡️ %25 Savunma [3 Gün]', price: 1000, durationDays: 3, shieldCharges: 2, defenseRate: 0.25, timedShieldSec: 0, mainColor: '#1e293b', trimColor: '#94a3b8', glowColor: '#38bdf8', styleType: 'gothic', crown: true, ribbon: '#0284c7', cape: true },
+            { id: 'm_def_2', name: 'Kızıl Savaş Lordu Seti', desc: '🛡️ %40 Savunma [3 Gün]', price: 1450, durationDays: 3, shieldCharges: 3, defenseRate: 0.40, timedShieldSec: 0, mainColor: '#450a0a', trimColor: '#ef4444', glowColor: '#fca5a5', styleType: 'imperial', crown: true, ribbon: '#dc2626', cape: true },
+            { id: 'm_def_3', name: 'Titan İmparator Zırhı', desc: '🛡️ %55 Savunma [3 Gün]', price: 1900, durationDays: 3, shieldCharges: 4, defenseRate: 0.55, timedShieldSec: 0, mainColor: '#0f172a', trimColor: '#22d3ee', glowColor: '#a5f3fc', styleType: 'imperial', crown: true, ribbon: '#06b6d4', cape: true },
+            { id: 'm_shield_5s', name: 'Mavi Kalkan Cübbesi (5 Sn)', desc: '🔵 5 Sn Koruma Kalkanı (Tuş: C) [3 Gün]', price: 1000, durationDays: 3, shieldCharges: 2, defenseRate: 0.20, timedShieldSec: 5, mainColor: '#0c4a6e', trimColor: '#38bdf8', glowColor: '#bae6fd', styleType: 'sailor', crown: true, ribbon: '#0ea5e9', cape: true },
+            { id: 'm_shield_10s', name: 'Kutsal Kalkan Zırhı (10 Sn)', desc: '💠 10 Sn Koruma Kalkanı (Tuş: C) [3 Gün]', price: 2000, durationDays: 3, shieldCharges: 4, defenseRate: 0.35, timedShieldSec: 10, mainColor: '#2e1065', trimColor: '#fbbf24', glowColor: '#fef08a', styleType: 'imperial', crown: true, ribbon: '#f59e0b', cape: true },
+            { id: 'm_3d_seraph', name: '⏳ Göksel Şövalye Zırhı (3 Gün)', desc: '🛡️ %65 Savunma + 8sn Koruma Kalkanı [3 Gün]', price: 2500, durationDays: 3, shieldCharges: 5, defenseRate: 0.65, timedShieldSec: 8, mainColor: '#0f172a', trimColor: '#38bdf8', glowColor: '#e0f2fe', styleType: 'imperial', crown: true, ribbon: '#0284c7', cape: true },
+            { id: 'm_3d_dragon', name: '⏳ Ejderha Hükümdarı Zırhı (3 Gün)', desc: '🛡️ %70 Savunma + 10sn Koruma Kalkanı [3 Gün]', price: 2800, durationDays: 3, shieldCharges: 6, defenseRate: 0.70, timedShieldSec: 10, mainColor: '#450a0a', trimColor: '#f97316', glowColor: '#fed7aa', styleType: 'gothic', crown: true, ribbon: '#ea580c', cape: true },
+            { id: 'm_3d_chronos', name: '⏳ Zaman Lordu İmparatoru (3 Gün)', desc: '🛡️ %75 Savunma + 12sn Koruma Kalkanı [3 Gün]', price: 3150, durationDays: 3, shieldCharges: 7, defenseRate: 0.75, timedShieldSec: 12, mainColor: '#2e1065', trimColor: '#a855f7', glowColor: '#f3e8ff', styleType: 'imperial', crown: true, ribbon: '#9333ea', cape: true },
+            { id: 'm_3d_olympus', name: '⏳ Olimpos Tanrı Zırhı (3 Gün)', desc: '🛡️ %80 Savunma + 15sn Koruma Kalkanı [3 Gün]', price: 3500, durationDays: 3, shieldCharges: 8, defenseRate: 0.80, timedShieldSec: 15, mainColor: '#422006', trimColor: '#fbbf24', glowColor: '#fef9c3', styleType: 'imperial', crown: true, ribbon: '#f59e0b', cape: true }
         ]
     };
 
     const SKILLS = [
-        { id: 'invisibility', name: 'Görünmezlik', desc: '5 sn iblislere görünmez ol (Tuş: 1)', icon: '👻', price: 1000, cooldown: 14, keyLabel: '1' },
-        { id: 'blink', name: 'Uzağa Sıçrama', desc: 'Baktığın yöne hızla ışınlan (Tuş: 2)', icon: '⚡', price: 1000, cooldown: 9, keyLabel: '2' },
-        { id: 'freeze', name: '5 Sn Dondurma', desc: 'Yaratıkları 5 sn dondur (Tuş: 3)', icon: '❄️', price: 1000, cooldown: 16, keyLabel: '3' },
-        { id: 'shield_dome', name: 'Geçici Kalkan', desc: 'Bulunduğun yere 6 sn mavi kubbe kur (Tuş: 4)', icon: '🛡️', price: 1200, cooldown: 20, keyLabel: '4' },
-        { id: 'magnet', name: 'Altın & Kristal Çekimi', desc: 'Yakındaki altın ve kristalleri kendine çek (Tuş: 5)', icon: '🧲', price: 1200, cooldown: 15, keyLabel: '5' },
-        { id: 'heal_burst', name: 'Can & Enerji Yenileme', desc: '+45 HP ve %100 Enerji yenile (Tuş: 6)', icon: '💖', price: 1200, cooldown: 18, keyLabel: '6' },
-        { id: 'meteor_nova', name: 'Ateş Patlaması (Savaş)', desc: 'Çevrendeki tüm yaratıklara 65 alan hasarı vur (Tuş: 7)', icon: '🔥', price: 1350, cooldown: 14, keyLabel: '7' },
-        { id: 'speed_aura', name: 'Rüzgar Kanatları', desc: '6 sn boyunca süper hız ve sınırsız enerji kazan (Tuş: 8)', icon: '🪽', price: 1400, cooldown: 16, keyLabel: '8' }
+        { id: 'invisibility', name: 'Görünmezlik', desc: '5 sn iblislere görünmez ol (Tuş: 1) [3 Gün]', icon: '👻', price: 1000, durationDays: 3, cooldown: 14, keyLabel: '1' },
+        { id: 'blink', name: 'Uzağa Sıçrama', desc: 'Baktığın yöne hızla ışınlan (Tuş: 2) [3 Gün]', icon: '⚡', price: 1000, durationDays: 3, cooldown: 9, keyLabel: '2' },
+        { id: 'freeze', name: '5 Sn Dondurma', desc: 'Yaratıkları 5 sn dondur (Tuş: 3) [3 Gün]', icon: '❄️', price: 1000, durationDays: 3, cooldown: 16, keyLabel: '3' },
+        { id: 'shield_dome', name: 'Geçici Kalkan', desc: 'Bulunduğun yere 6 sn mavi kubbe kur (Tuş: 4) [3 Gün]', icon: '🛡️', price: 1200, durationDays: 3, cooldown: 20, keyLabel: '4' },
+        { id: 'magnet', name: 'Altın & Kristal Çekimi', desc: 'Yakındaki altın ve kristalleri çek (Tuş: 5) [3 Gün]', icon: '🧲', price: 1200, durationDays: 3, cooldown: 15, keyLabel: '5' },
+        { id: 'heal_burst', name: 'Can & Enerji Yenileme', desc: '+45 HP ve %100 Enerji yenile (Tuş: 6) [3 Gün]', icon: '💖', price: 1200, durationDays: 3, cooldown: 18, keyLabel: '6' },
+        { id: 'meteor_nova', name: 'Ateş Patlaması (Savaş)', desc: 'Çevrendeki yaratıklara 65 alan hasarı vur (Tuş: 7) [3 Gün]', icon: '🔥', price: 1350, durationDays: 3, cooldown: 14, keyLabel: '7' },
+        { id: 'speed_aura', name: 'Rüzgar Kanatları', desc: '6 sn süper hız ve sınırsız enerji kazan (Tuş: 8) [3 Gün]', icon: '🪽', price: 1400, durationDays: 3, cooldown: 16, keyLabel: '8' }
     ];
 
     const CARS = [
         { id: 'car_buggy', name: 'Kızıl-Mor Lowrider Sedan', desc: 'Modifiyeli Altın Jant & Spoiler | 100 HP', price: 0, maxHp: 100, speedMult: 1.0, ramBonus: 1.0, bodyColor: 0xe11d48, midColor: 0x7c3aed, skirtColor: 0x18181b, accentColor: 0xfbbf24, hexColor: '#e11d48', midHex: '#7c3aed', style: 'lowrider', scale: 1.04 },
-        { id: 'car_jeep', name: 'Alev-Safir Sokak Sedani', desc: 'Çift Renk Boya & Krom Jant | 120 HP', price: 600, maxHp: 120, speedMult: 1.05, ramBonus: 1.12, bodyColor: 0xf97316, midColor: 0x2563eb, skirtColor: 0x111827, accentColor: 0xfde047, hexColor: '#f97316', midHex: '#2563eb', style: 'lowrider', scale: 1.06 },
-        { id: 'car_pickup', name: 'Zümrüt-Altın Modifiye', desc: 'Güçlü Gövde & Geniş Tampon | 135 HP', price: 750, maxHp: 135, speedMult: 1.08, ramBonus: 1.22, bodyColor: 0x10b981, midColor: 0x065f46, skirtColor: 0x090d16, accentColor: 0xf59e0b, hexColor: '#10b981', midHex: '#065f46', style: 'lowrider', scale: 1.08 },
-        { id: 'car_mirage', name: 'Neon Pembe-Mor Coupe', desc: 'Yüksek Ralli Hızı & Telli Jant | 125 HP', price: 900, maxHp: 125, speedMult: 1.16, ramBonus: 1.16, bodyColor: 0xec4899, midColor: 0x6d28d9, skirtColor: 0x18181b, accentColor: 0x38bdf8, hexColor: '#ec4899', midHex: '#6d28d9', style: 'lowrider', scale: 1.06 },
-        { id: 'car_suv', name: 'Gece Polisi Interceptor', desc: 'Siyah-Beyaz Özel Devriye | 150 HP', price: 1100, maxHp: 150, speedMult: 1.12, ramBonus: 1.28, bodyColor: 0xf8fafc, midColor: 0x1e293b, skirtColor: 0x090d16, accentColor: 0xef4444, hexColor: '#f8fafc', midHex: '#1e293b', style: 'police', scale: 1.1 },
-        { id: 'car_pharaoh', name: 'Firavun Altın Lowrider', desc: 'Efsanevi Çöl Kralı & Altın Jant | 175 HP', price: 1350, maxHp: 175, speedMult: 1.2, ramBonus: 1.38, bodyColor: 0xf59e0b, midColor: 0x991b1b, skirtColor: 0x090d16, accentColor: 0xfef08a, hexColor: '#f59e0b', midHex: '#991b1b', style: 'lowrider', scale: 1.14 }
+        { id: 'car_jeep', name: 'Alev-Safir Sokak Sedani', desc: 'Çift Renk Boya & Krom Jant | 120 HP [3 Gün]', price: 600, durationDays: 3, maxHp: 120, speedMult: 1.05, ramBonus: 1.12, bodyColor: 0xf97316, midColor: 0x2563eb, skirtColor: 0x111827, accentColor: 0xfde047, hexColor: '#f97316', midHex: '#2563eb', style: 'lowrider', scale: 1.06 },
+        { id: 'car_pickup', name: 'Zümrüt-Altın Modifiye', desc: 'Güçlü Gövde & Geniş Tampon | 135 HP [3 Gün]', price: 750, durationDays: 3, maxHp: 135, speedMult: 1.08, ramBonus: 1.22, bodyColor: 0x10b981, midColor: 0x065f46, skirtColor: 0x090d16, accentColor: 0xf59e0b, hexColor: '#10b981', midHex: '#065f46', style: 'lowrider', scale: 1.08 },
+        { id: 'car_mirage', name: 'Neon Pembe-Mor Coupe', desc: 'Yüksek Ralli Hızı & Telli Jant | 125 HP [3 Gün]', price: 900, durationDays: 3, maxHp: 125, speedMult: 1.16, ramBonus: 1.16, bodyColor: 0xec4899, midColor: 0x6d28d9, skirtColor: 0x18181b, accentColor: 0x38bdf8, hexColor: '#ec4899', midHex: '#6d28d9', style: 'lowrider', scale: 1.06 },
+        { id: 'car_suv', name: 'Gece Polisi Interceptor', desc: 'Siyah-Beyaz Özel Devriye | 150 HP [3 Gün]', price: 1100, durationDays: 3, maxHp: 150, speedMult: 1.12, ramBonus: 1.28, bodyColor: 0xf8fafc, midColor: 0x1e293b, skirtColor: 0x090d16, accentColor: 0xef4444, hexColor: '#f8fafc', midHex: '#1e293b', style: 'police', scale: 1.1 },
+        { id: 'car_pharaoh', name: 'Firavun Altın Lowrider', desc: 'Efsanevi Çöl Kralı & Altın Jant | 175 HP [3 Gün]', price: 1350, durationDays: 3, maxHp: 175, speedMult: 1.2, ramBonus: 1.38, bodyColor: 0xf59e0b, midColor: 0x991b1b, skirtColor: 0x090d16, accentColor: 0xfef08a, hexColor: '#f59e0b', midHex: '#991b1b', style: 'lowrider', scale: 1.14 },
+        { id: 'car_3d_hyper', name: '⏳ Hiper Siber Canavar (3 Gün)', desc: 'Ultra Hız & Çarpışma Gücü | 220 HP [3 Gün]', price: 2500, durationDays: 3, maxHp: 220, speedMult: 1.32, ramBonus: 1.55, bodyColor: 0x06b6d4, midColor: 0x1e1b4b, skirtColor: 0x090d16, accentColor: 0x38bdf8, hexColor: '#06b6d4', midHex: '#1e1b4b', style: 'lowrider', scale: 1.16 },
+        { id: 'car_3d_dragon', name: '⏳ Altın Ejderha Zırhlısı (3 Gün)', desc: 'Efsanevi Maksimum Hız & Zırh | 260 HP [3 Gün]', price: 2950, durationDays: 3, maxHp: 260, speedMult: 1.4, ramBonus: 1.75, bodyColor: 0xfbbf24, midColor: 0xdc2626, skirtColor: 0x090d16, accentColor: 0xfef08a, hexColor: '#fbbf24', midHex: '#dc2626', style: 'lowrider', scale: 1.18 }
     ];
 
     const WEAPON_TYPES = {
@@ -670,25 +705,29 @@
         rifle: { id: 'rifle', name: 'AK-47 Taarruz Tüfeği', icon: '🪖', damage: 34, range: 28, cooldown: 0.16, color: 0xfacc15, projectile: true, bulletSpeed: 44, pellets: 1, spread: 0.03, gunSound: 'rifle', basePrice: 110, magSize: 30, reserveMax: 150, reloadTime: 1.35, visualStyle: 'rifle' },
         sniper: { id: 'sniper', name: 'Keskin Nişancı Tüfeği', icon: '🎯', damage: 115, range: 40, cooldown: 0.88, color: 0xef4444, projectile: true, bulletSpeed: 54, pellets: 1, spread: 0.004, gunSound: 'sniper', basePrice: 150, magSize: 6, reserveMax: 36, reloadTime: 1.6, visualStyle: 'sniper' },
 
-        z_deagle: { id: 'z_deagle', name: 'Altın Desert Eagle', desc: 'Yüksek kalibre altın tabanca (15/75 Mermi)', marketOnly: true, marketPrice: 300, damage: 48, range: 26, cooldown: 0.32, color: 0xfbbf24, projectile: true, bulletSpeed: 42, pellets: 1, spread: 0.01, gunSound: 'pistol', magSize: 15, reserveMax: 75, reloadTime: 1.15, visualStyle: 'pistol', bodyHex: '#f59e0b', trimHex: '#18181b' },
-        z_uzi: { id: 'z_uzi', name: 'Mikro Uzi SMG', desc: 'Çok seri tam otomatik hafif makineli (40/160)', marketOnly: true, marketPrice: 420, damage: 26, range: 22, cooldown: 0.10, color: 0x38bdf8, projectile: true, bulletSpeed: 42, pellets: 1, spread: 0.05, gunSound: 'rifle', magSize: 40, reserveMax: 160, reloadTime: 1.2, visualStyle: 'smg', bodyHex: '#334155', trimHex: '#38bdf8' },
-        z_mp5: { id: 'z_mp5', name: 'Susturuculu MP5', desc: 'Dengeli ve isabetli taktik SMG (32/160)', marketOnly: true, marketPrice: 550, damage: 32, range: 25, cooldown: 0.13, color: 0x22d3ee, projectile: true, bulletSpeed: 44, pellets: 1, spread: 0.025, gunSound: 'pistol', magSize: 32, reserveMax: 160, reloadTime: 1.25, visualStyle: 'smg', bodyHex: '#1e293b', trimHex: '#22d3ee' },
-        z_spas: { id: 'z_spas', name: 'SPAS-12 Savaş Pompalısı', desc: '6 saçmalı ağır yakın mesafe avcısı (10/50)', marketOnly: true, marketPrice: 700, damage: 32, range: 18, cooldown: 0.62, color: 0xf97316, projectile: true, bulletSpeed: 36, pellets: 6, spread: 0.15, gunSound: 'shotgun', magSize: 10, reserveMax: 50, reloadTime: 1.45, visualStyle: 'shotgun', bodyHex: '#475569', trimHex: '#f97316' },
-        z_m4a1: { id: 'z_m4a1', name: 'M4A1 Karabin Tüfek', desc: 'Askeri sınıf hızlı karabin tüfek (35/175)', marketOnly: true, marketPrice: 880, damage: 40, range: 30, cooldown: 0.14, color: 0x10b981, projectile: true, bulletSpeed: 48, pellets: 1, spread: 0.02, gunSound: 'rifle', magSize: 35, reserveMax: 175, reloadTime: 1.3, visualStyle: 'rifle', bodyHex: '#1f2937', trimHex: '#10b981' },
-        z_scar: { id: 'z_scar', name: 'SCAR-H Ağır Tüfek', desc: 'Zırh delen yüksek hasarlı çöl tüfeği (25/125)', marketOnly: true, marketPrice: 1080, damage: 52, range: 32, cooldown: 0.18, color: 0xd97706, projectile: true, bulletSpeed: 50, pellets: 1, spread: 0.015, gunSound: 'rifle', magSize: 25, reserveMax: 125, reloadTime: 1.35, visualStyle: 'rifle', bodyHex: '#b45309', trimHex: '#fde047' },
-        z_thompson: { id: 'z_thompson', name: 'Tamburlu Thompson', desc: '50 mermilik dev tambur şarjörlü klasik (50/200)', marketOnly: true, marketPrice: 1300, damage: 38, range: 26, cooldown: 0.12, color: 0xeab308, projectile: true, bulletSpeed: 45, pellets: 1, spread: 0.035, gunSound: 'rifle', magSize: 50, reserveMax: 200, reloadTime: 1.5, visualStyle: 'drum', bodyHex: '#78350f', trimHex: '#f59e0b' },
-        z_barrett: { id: 'z_barrett', name: 'Barrett .50 Kalibre', desc: 'Tek atışta zombi indiren dev dürbünlü (8/40)', marketOnly: true, marketPrice: 1550, damage: 185, range: 45, cooldown: 0.85, color: 0xef4444, projectile: true, bulletSpeed: 60, pellets: 1, spread: 0.002, gunSound: 'sniper', magSize: 8, reserveMax: 40, reloadTime: 1.65, visualStyle: 'sniper', bodyHex: '#0f172a', trimHex: '#ef4444' },
-        z_minigun: { id: 'z_minigun', name: 'Gölge Minigun', desc: '100 mermi kapasiteli çok namlulu canavar (100/300)', marketOnly: true, marketPrice: 1850, damage: 35, range: 28, cooldown: 0.07, color: 0xa855f7, projectile: true, bulletSpeed: 46, pellets: 1, spread: 0.06, gunSound: 'rifle', magSize: 100, reserveMax: 300, reloadTime: 1.9, visualStyle: 'minigun', bodyHex: '#312e81', trimHex: '#a855f7' },
-        z_plasma: { id: 'z_plasma', name: 'Plazma Lazer Tüfeği', desc: 'Çift plazma ışını atan gelecek teknolojisi (45/180)', marketOnly: true, marketPrice: 2200, damage: 95, range: 38, cooldown: 0.22, color: 0x06b6d4, projectile: true, bulletSpeed: 56, pellets: 2, spread: 0.025, gunSound: 'sniper', magSize: 45, reserveMax: 180, reloadTime: 1.4, visualStyle: 'plasma', bodyHex: '#083344', trimHex: '#22d3ee' },
+        z_deagle: { id: 'z_deagle', name: 'Altın Desert Eagle', desc: 'Yüksek kalibre altın tabanca (15/75 Mermi) [3 Gün]', marketOnly: true, durationDays: 3, marketPrice: 300, damage: 48, range: 26, cooldown: 0.32, color: 0xfbbf24, projectile: true, bulletSpeed: 42, pellets: 1, spread: 0.01, gunSound: 'pistol', magSize: 15, reserveMax: 75, reloadTime: 1.15, visualStyle: 'pistol', bodyHex: '#f59e0b', trimHex: '#18181b' },
+        z_uzi: { id: 'z_uzi', name: 'Mikro Uzi SMG', desc: 'Çok seri tam otomatik hafif makineli (40/160) [3 Gün]', marketOnly: true, durationDays: 3, marketPrice: 420, damage: 26, range: 22, cooldown: 0.10, color: 0x38bdf8, projectile: true, bulletSpeed: 42, pellets: 1, spread: 0.05, gunSound: 'rifle', magSize: 40, reserveMax: 160, reloadTime: 1.2, visualStyle: 'smg', bodyHex: '#334155', trimHex: '#38bdf8' },
+        z_mp5: { id: 'z_mp5', name: 'Susturuculu MP5', desc: 'Dengeli ve isabetli taktik SMG (32/160) [3 Gün]', marketOnly: true, durationDays: 3, marketPrice: 550, damage: 32, range: 25, cooldown: 0.13, color: 0x22d3ee, projectile: true, bulletSpeed: 44, pellets: 1, spread: 0.025, gunSound: 'pistol', magSize: 32, reserveMax: 160, reloadTime: 1.25, visualStyle: 'smg', bodyHex: '#1e293b', trimHex: '#22d3ee' },
+        z_spas: { id: 'z_spas', name: 'SPAS-12 Savaş Pompalısı', desc: '6 saçmalı ağır yakın mesafe avcısı (10/50) [3 Gün]', marketOnly: true, durationDays: 3, marketPrice: 700, damage: 32, range: 18, cooldown: 0.62, color: 0xf97316, projectile: true, bulletSpeed: 36, pellets: 6, spread: 0.15, gunSound: 'shotgun', magSize: 10, reserveMax: 50, reloadTime: 1.45, visualStyle: 'shotgun', bodyHex: '#475569', trimHex: '#f97316' },
+        z_m4a1: { id: 'z_m4a1', name: 'M4A1 Karabin Tüfek', desc: 'Askeri sınıf hızlı karabin tüfek (35/175) [3 Gün]', marketOnly: true, durationDays: 3, marketPrice: 880, damage: 40, range: 30, cooldown: 0.14, color: 0x10b981, projectile: true, bulletSpeed: 48, pellets: 1, spread: 0.02, gunSound: 'rifle', magSize: 35, reserveMax: 175, reloadTime: 1.3, visualStyle: 'rifle', bodyHex: '#1f2937', trimHex: '#10b981' },
+        z_scar: { id: 'z_scar', name: 'SCAR-H Ağır Tüfek', desc: 'Zırh delen yüksek hasarlı çöl tüfeği (25/125) [3 Gün]', marketOnly: true, durationDays: 3, marketPrice: 1080, damage: 52, range: 32, cooldown: 0.18, color: 0xd97706, projectile: true, bulletSpeed: 50, pellets: 1, spread: 0.015, gunSound: 'rifle', magSize: 25, reserveMax: 125, reloadTime: 1.35, visualStyle: 'rifle', bodyHex: '#b45309', trimHex: '#fde047' },
+        z_thompson: { id: 'z_thompson', name: 'Tamburlu Thompson', desc: '50 mermilik dev tambur şarjörlü klasik (50/200) [3 Gün]', marketOnly: true, durationDays: 3, marketPrice: 1300, damage: 38, range: 26, cooldown: 0.12, color: 0xeab308, projectile: true, bulletSpeed: 45, pellets: 1, spread: 0.035, gunSound: 'rifle', magSize: 50, reserveMax: 200, reloadTime: 1.5, visualStyle: 'drum', bodyHex: '#78350f', trimHex: '#f59e0b' },
+        z_barrett: { id: 'z_barrett', name: 'Barrett .50 Kalibre', desc: 'Tek atışta zombi indiren dev dürbünlü (8/40) [3 Gün]', marketOnly: true, durationDays: 3, marketPrice: 1550, damage: 185, range: 45, cooldown: 0.85, color: 0xef4444, projectile: true, bulletSpeed: 60, pellets: 1, spread: 0.002, gunSound: 'sniper', magSize: 8, reserveMax: 40, reloadTime: 1.65, visualStyle: 'sniper', bodyHex: '#0f172a', trimHex: '#ef4444' },
+        z_minigun: { id: 'z_minigun', name: 'Gölge Minigun', desc: '100 mermi kapasiteli çok namlulu canavar (100/300) [3 Gün]', marketOnly: true, durationDays: 3, marketPrice: 1850, damage: 35, range: 28, cooldown: 0.07, color: 0xa855f7, projectile: true, bulletSpeed: 46, pellets: 1, spread: 0.06, gunSound: 'rifle', magSize: 100, reserveMax: 300, reloadTime: 1.9, visualStyle: 'minigun', bodyHex: '#312e81', trimHex: '#a855f7' },
+        z_plasma: { id: 'z_plasma', name: 'Plazma Lazer Tüfeği', desc: 'Çift plazma ışını atan gelecek teknolojisi (45/180) [3 Gün]', marketOnly: true, durationDays: 3, marketPrice: 2200, damage: 95, range: 38, cooldown: 0.22, color: 0x06b6d4, projectile: true, bulletSpeed: 56, pellets: 2, spread: 0.025, gunSound: 'sniper', magSize: 45, reserveMax: 180, reloadTime: 1.4, visualStyle: 'plasma', bodyHex: '#083344', trimHex: '#22d3ee' },
 
-        a_flameblade: { id: 'a_flameblade', name: 'Alevli Ejderha Kılıcı', desc: 'Boss ve kurtlara yüksek yakın hasar (68 Hasar)', arenaOnly: true, marketPrice: 500, damage: 68, range: 3.9, cooldown: 0.42, color: 0xf97316, projectile: false, visualStyle: 'sword', bodyHex: '#ea580c', trimHex: '#fde047' },
-        a_icewand: { id: 'a_icewand', name: 'Buz Fırtınası Asası', desc: 'Uzak mesafe buz küresi fırlatır (62 Hasar)', arenaOnly: true, marketPrice: 680, damage: 62, range: 17.5, cooldown: 0.46, color: 0x38bdf8, projectile: true, visualStyle: 'staff', bodyHex: '#0284c7', trimHex: '#bae6fd' },
-        a_warhammer: { id: 'a_warhammer', name: 'Titan Savaş Çekici', desc: 'Ağır zırh kıran yıkıcı darbe (86 Hasar)', arenaOnly: true, marketPrice: 880, damage: 86, range: 3.7, cooldown: 0.54, color: 0xeab308, projectile: false, visualStyle: 'club', bodyHex: '#ca8a04', trimHex: '#fef08a' },
-        a_shadowdaggers: { id: 'a_shadowdaggers', name: 'Zehirli Gölge Hançeri', desc: 'Çok hızlı seri suikast vuruşu (54 Hasar)', arenaOnly: true, marketPrice: 1100, damage: 54, range: 3.1, cooldown: 0.20, color: 0x10b981, projectile: false, visualStyle: 'dagger', bodyHex: '#059669', trimHex: '#6ee7b7' },
-        a_phoenixstaff: { id: 'a_phoenixstaff', name: 'Anka Ateş Asası', desc: 'Alev topu yağdıran efsanevi asa (84 Hasar)', arenaOnly: true, marketPrice: 1350, damage: 84, range: 19.0, cooldown: 0.40, color: 0xef4444, projectile: true, visualStyle: 'staff', bodyHex: '#dc2626', trimHex: '#fca5a5' },
-        a_excalibur: { id: 'a_excalibur', name: 'Kutsal Excalibur Kılıcı', desc: 'Dev Boss avcısı kutsal kılıç (112 Hasar)', arenaOnly: true, marketPrice: 1650, damage: 112, range: 4.3, cooldown: 0.38, color: 0xfbbf24, projectile: false, visualStyle: 'sword', bodyHex: '#f59e0b', trimHex: '#ffffff' },
-        a_voidstaff: { id: 'a_voidstaff', name: 'Karanlık Boşluk Asası', desc: 'Yüksek enerjili mor plazma küresi (125 Hasar)', arenaOnly: true, marketPrice: 1950, damage: 125, range: 21.0, cooldown: 0.36, color: 0xa855f7, projectile: true, visualStyle: 'staff', bodyHex: '#7e22ce', trimHex: '#e9d5ff' },
-        a_godslayer: { id: 'a_godslayer', name: 'Kıyamet Lordu Kılıcı', desc: 'Arenanın en güçlü efsanevi kılıcı (155 Hasar)', arenaOnly: true, marketPrice: 2300, damage: 155, range: 4.6, cooldown: 0.34, color: 0xf43f5e, projectile: false, visualStyle: 'sword', bodyHex: '#be123c', trimHex: '#fde047' }
+        a_flameblade: { id: 'a_flameblade', name: 'Alevli Ejderha Kılıcı', desc: 'Boss ve kurtlara yüksek yakın hasar (68 Hasar) [3 Gün]', arenaOnly: true, durationDays: 3, marketPrice: 500, damage: 68, range: 3.9, cooldown: 0.42, color: 0xf97316, projectile: false, visualStyle: 'sword', bodyHex: '#ea580c', trimHex: '#fde047' },
+        a_icewand: { id: 'a_icewand', name: 'Buz Fırtınası Asası', desc: 'Uzak mesafe buz küresi fırlatır (62 Hasar) [3 Gün]', arenaOnly: true, durationDays: 3, marketPrice: 680, damage: 62, range: 17.5, cooldown: 0.46, color: 0x38bdf8, projectile: true, visualStyle: 'staff', bodyHex: '#0284c7', trimHex: '#bae6fd' },
+        a_warhammer: { id: 'a_warhammer', name: 'Titan Savaş Çekici', desc: 'Ağır zırh kıran yıkıcı darbe (86 Hasar) [3 Gün]', arenaOnly: true, durationDays: 3, marketPrice: 880, damage: 86, range: 3.7, cooldown: 0.54, color: 0xeab308, projectile: false, visualStyle: 'club', bodyHex: '#ca8a04', trimHex: '#fef08a' },
+        a_shadowdaggers: { id: 'a_shadowdaggers', name: 'Zehirli Gölge Hançeri', desc: 'Çok hızlı seri suikast vuruşu (54 Hasar) [3 Gün]', arenaOnly: true, durationDays: 3, marketPrice: 1100, damage: 54, range: 3.1, cooldown: 0.20, color: 0x10b981, projectile: false, visualStyle: 'dagger', bodyHex: '#059669', trimHex: '#6ee7b7' },
+        a_phoenixstaff: { id: 'a_phoenixstaff', name: 'Anka Ateş Asası', desc: 'Alev topu yağdıran efsanevi asa (84 Hasar) [3 Gün]', arenaOnly: true, durationDays: 3, marketPrice: 1350, damage: 84, range: 19.0, cooldown: 0.40, color: 0xef4444, projectile: true, visualStyle: 'staff', bodyHex: '#dc2626', trimHex: '#fca5a5' },
+        a_excalibur: { id: 'a_excalibur', name: 'Kutsal Excalibur Kılıcı', desc: 'Dev Boss avcısı kutsal kılıç (112 Hasar) [3 Gün]', arenaOnly: true, durationDays: 3, marketPrice: 1650, damage: 112, range: 4.3, cooldown: 0.38, color: 0xfbbf24, projectile: false, visualStyle: 'sword', bodyHex: '#f59e0b', trimHex: '#ffffff' },
+        a_voidstaff: { id: 'a_voidstaff', name: 'Karanlık Boşluk Asası', desc: 'Yüksek enerjili mor plazma küresi (125 Hasar) [3 Gün]', arenaOnly: true, durationDays: 3, marketPrice: 1950, damage: 125, range: 21.0, cooldown: 0.36, color: 0xa855f7, projectile: true, visualStyle: 'staff', bodyHex: '#7e22ce', trimHex: '#e9d5ff' },
+        a_godslayer: { id: 'a_godslayer', name: 'Kıyamet Lordu Kılıcı', desc: 'Arenanın en güçlü efsanevi kılıcı (155 Hasar) [3 Gün]', arenaOnly: true, durationDays: 3, marketPrice: 2300, damage: 155, range: 4.6, cooldown: 0.34, color: 0xf43f5e, projectile: false, visualStyle: 'sword', bodyHex: '#be123c', trimHex: '#fde047' },
+        a_3d_sunblade: { id: 'a_3d_sunblade', name: '⏳ Güneş Kıyameti Kılıcı (3 Gün)', desc: '3 Günlük Ultra Yakın Saldırı Kılıcı (220 Hasar)', arenaOnly: true, durationDays: 3, marketPrice: 2500, damage: 220, range: 5.0, cooldown: 0.30, color: 0xfbbf24, projectile: false, visualStyle: 'sword', bodyHex: '#f59e0b', trimHex: '#fef08a' },
+        a_3d_starstaff: { id: 'a_3d_starstaff', name: '⏳ Süpernova Yıldız Asası (3 Gün)', desc: '3 Günlük Üçlü Kozmik Küre Yaylımı (195 Hasar)', arenaOnly: true, durationDays: 3, marketPrice: 2800, damage: 195, range: 24.0, cooldown: 0.34, color: 0x38bdf8, projectile: true, pellets: 3, spread: 0.16, bulletSpeed: 30, visualStyle: 'staff', bodyHex: '#0284c7', trimHex: '#bae6fd' },
+        a_3d_chaoshammer: { id: 'a_3d_chaoshammer', name: '⏳ Kaos Titan Çekici (3 Gün)', desc: '3 Günlük Yıkıcı Darbe Çekici (260 Hasar)', arenaOnly: true, durationDays: 3, marketPrice: 3150, damage: 260, range: 4.8, cooldown: 0.38, color: 0xf97316, projectile: false, visualStyle: 'club', bodyHex: '#ea580c', trimHex: '#fde047' },
+        a_3d_dragonstaff: { id: 'a_3d_dragonstaff', name: '⏳ Sonsuzluk Ejder Asası (3 Gün)', desc: '3 Günlük Dev Plazma Küresi (290 Hasar)', arenaOnly: true, durationDays: 3, marketPrice: 3500, damage: 290, range: 26.0, cooldown: 0.28, color: 0xf43f5e, projectile: true, bulletSpeed: 34, visualStyle: 'staff', bodyHex: '#be123c', trimHex: '#fecdd3' }
     };
 
     const ZOMBIE_MARKET_GUNS = Object.values(WEAPON_TYPES).filter((w) => w.marketOnly);
@@ -699,6 +738,20 @@
         { type: 'zombie', name: 'Lanetli Zombi', maxHp: 110, damage: 15, speed: 1.35, bodyColor: 0x15803d, eyeColor: 0xfacc15, scale: 1.08 },
         { type: 'imp', name: 'Küçük İblis', maxHp: 75, damage: 14, speed: 2.1, bodyColor: 0x991b1b, eyeColor: 0xfef08a, scale: 0.85 },
         { type: 'slime', name: 'Zehirli Balçık', maxHp: 95, damage: 11, speed: 1.45, bodyColor: 0x10b981, eyeColor: 0xffffff, scale: 1.15 }
+    ];
+
+    const STAGE3_EGYPT_MONSTER_TYPES = [
+        { type: 'mummy_cat', name: 'Mumya Kedi (Bastet)', maxHp: 255, damage: 24, speed: 2.25, bodyColor: 0xd6c7a9, eyeColor: 0x10b981, scale: 0.98, goldReward: 6 },
+        { type: 'mummy_dog', name: 'Köpek Mumyası (Anubis)', maxHp: 315, damage: 28, speed: 2.15, bodyColor: 0xbfa982, eyeColor: 0xf59e0b, scale: 1.12, goldReward: 7 },
+        { type: 'mummy_priest', name: 'Mumya İnsan Rahip', maxHp: 345, damage: 30, speed: 1.65, bodyColor: 0xe5d7bd, eyeColor: 0x38bdf8, scale: 1.1, goldReward: 8 },
+        { type: 'mummy_guard', name: 'Lanetli Tapınak Mumyası', maxHp: 330, damage: 27, speed: 1.75, bodyColor: 0xcbb894, eyeColor: 0xef4444, scale: 1.08, goldReward: 7 }
+    ];
+
+    const STAGE4_CELESTIAL_MONSTER_TYPES = [
+        { type: 'celestial_knight', name: 'Yıldız Şövalyesi', maxHp: 380, damage: 34, speed: 1.95, bodyColor: 0x38bdf8, eyeColor: 0xfef08a, scale: 1.14, goldReward: 9 },
+        { type: 'void_hound', name: 'Kozmik Gölge Kurdu', maxHp: 340, damage: 32, speed: 2.35, bodyColor: 0x6366f1, eyeColor: 0x22d3ee, scale: 1.18, goldReward: 8 },
+        { type: 'astral_mage', name: 'Göksel Büyücü', maxHp: 360, damage: 36, speed: 1.85, bodyColor: 0xa855f7, eyeColor: 0xf43f5e, scale: 1.12, goldReward: 9 },
+        { type: 'star_golem', name: 'Kristal Yıldız Muhafızı', maxHp: 420, damage: 38, speed: 1.6, bodyColor: 0x0ea5e9, eyeColor: 0xffffff, scale: 1.22, goldReward: 10 }
     ];
 
     const WOLF_PACK_TYPES = {
@@ -754,7 +807,98 @@
     let parkourResumeBags = 0;
     let parkourLastCheckpoint = { x: 0, z: 0, level: 1 };
     let ownedSkills = [];
+    let timedItemExpiries = {};
     let marketTab = 'female';
+
+    function formatRemainingDuration(expiryTs) {
+        const diff = Math.max(0, expiryTs - Date.now());
+        if (diff <= 0) return 'Süresi Doldu';
+        const totalMins = Math.ceil(diff / 60000);
+        const days = Math.floor(totalMins / (60 * 24));
+        const hours = Math.floor((totalMins % (60 * 24)) / 60);
+        const mins = totalMins % 60;
+        if (days > 0) return `${days}g ${hours}s`;
+        if (hours > 0) return `${hours}s ${mins}dk`;
+        return `${mins}dk`;
+    }
+
+    function cleanupExpiredTimedItems(notifyUser = true) {
+        const now = Date.now();
+        let changed = false;
+        const expiredNames = [];
+
+        Object.keys(timedItemExpiries).forEach((itemId) => {
+            if (timedItemExpiries[itemId] && timedItemExpiries[itemId] <= now) {
+                delete timedItemExpiries[itemId];
+                changed = true;
+
+                const wIdx = ownedArenaWeapons.indexOf(itemId);
+                if (wIdx !== -1) {
+                    ownedArenaWeapons.splice(wIdx, 1);
+                    if (WEAPON_TYPES[itemId]) expiredNames.push(WEAPON_TYPES[itemId].name);
+                }
+                if (equippedArenaWeapon === itemId) equippedArenaWeapon = null;
+                if (gameMode === 'battle' && equippedWeapon === itemId) {
+                    attachWeaponToPlayer(null);
+                }
+
+                const zIdx = ownedZombieGuns.indexOf(itemId);
+                if (zIdx !== -1) {
+                    ownedZombieGuns.splice(zIdx, 1);
+                    if (WEAPON_TYPES[itemId]) expiredNames.push(WEAPON_TYPES[itemId].name);
+                }
+                if (equippedZombieGun === itemId) equippedZombieGun = null;
+                if (gameMode === 'zombie' && equippedWeapon === itemId) {
+                    attachWeaponToPlayer('pistol');
+                }
+
+                const skIdx = ownedSkills.indexOf(itemId);
+                if (skIdx !== -1) {
+                    ownedSkills.splice(skIdx, 1);
+                    const skObj = SKILLS.find((s) => s.id === itemId);
+                    if (skObj) expiredNames.push(skObj.name);
+                }
+
+                const oIdx = ownedOutfits.indexOf(itemId);
+                if (oIdx !== -1) {
+                    ownedOutfits.splice(oIdx, 1);
+                    const fObj = OUTFITS.female.find((o) => o.id === itemId);
+                    const mObj = OUTFITS.male.find((o) => o.id === itemId);
+                    if (fObj) expiredNames.push(fObj.name);
+                    if (mObj) expiredNames.push(mObj.name);
+                }
+                if (equippedOutfit.female === itemId) equippedOutfit.female = 'f_starter';
+                if (equippedOutfit.male === itemId) equippedOutfit.male = 'm_starter';
+
+                const cIdx = ownedCars.indexOf(itemId);
+                if (cIdx !== -1) {
+                    ownedCars.splice(cIdx, 1);
+                    const cObj = CARS.find((c) => c.id === itemId);
+                    if (cObj) expiredNames.push(cObj.name);
+                }
+                if (equippedCar === itemId) {
+                    equippedCar = 'car_buggy';
+                    if (gameMode === 'bumper') {
+                        const defCar = getActiveCar();
+                        playerMaxHP = defCar.maxHp;
+                        playerHP = Math.min(playerHP, defCar.maxHp);
+                    }
+                }
+            }
+        });
+
+        if (changed) {
+            const active = getActiveOutfit(selectedGender);
+            shieldCharges = active ? (active.shieldCharges || 0) : 0;
+            updateShieldUI();
+            refreshPlayerOutfitMesh();
+            saveEconomyState();
+            if (notifyUser && expiredNames.length > 0 && gameActive) {
+                setBanner(`⏳ 3 günlük süresi dolan eşya kayboldu: ${expiredNames.join(', ')}`, 'bg-rose-500');
+            }
+        }
+        return changed;
+    }
 
     let shieldCharges = 0;
     let outfitDefenseRate = 0;
@@ -918,6 +1062,7 @@
             equippedArenaWeapon,
             parkourResumeBags,
             ownedSkills: [...ownedSkills],
+            timedItemExpiries: { ...timedItemExpiries },
             selectedGender,
             selectedCharId: selectedChar.id,
             updatedAt: new Date().toLocaleDateString('tr-TR')
@@ -956,6 +1101,8 @@
         equippedArenaWeapon = acc.equippedArenaWeapon || null;
         parkourResumeBags = Math.min(10, Math.max(0, acc.parkourResumeBags || 0));
         ownedSkills = (acc.ownedSkills || []).filter((id) => SKILLS.some((s) => s.id === id));
+        timedItemExpiries = (acc.timedItemExpiries && typeof acc.timedItemExpiries === 'object') ? { ...acc.timedItemExpiries } : {};
+        cleanupExpiredTimedItems(false);
         selectedGender = acc.selectedGender || 'female';
         const list = CHARACTERS[selectedGender] || CHARACTERS.female;
         selectedChar = list.find((c) => c.id === acc.selectedCharId) || list[0];
@@ -1069,6 +1216,7 @@
         equippedArenaWeapon = null;
         parkourResumeBags = 0;
         ownedSkills = [];
+        timedItemExpiries = {};
         const snap = buildAccountSnapshot(uname, pwd);
         saveSlots[emptyIdx] = snap;
         persistSlots();
@@ -3128,6 +3276,115 @@
                 crest.position.set(0, 1.02, 0.48);
                 group.add(crest);
             }
+        } else if (mType.type === 'mummy_cat' || mType.type === 'mummy_dog' || mType.type === 'void_hound') {
+            const isCat = mType.type === 'mummy_cat';
+            const isVoid = mType.type === 'void_hound';
+            const wrapMat = new THREE.MeshStandardMaterial({ color: mType.bodyColor, roughness: 0.85 });
+            const bandMat = new THREE.MeshStandardMaterial({ color: isVoid ? 0x312e81 : 0x8c734b, roughness: 0.9 });
+            const goldOrnMat = new THREE.MeshStandardMaterial({ color: isVoid ? 0x22d3ee : 0xfbbf24, emissive: isVoid ? 0x0284c7 : 0xd97706, emissiveIntensity: 0.6 });
+
+            const body = new THREE.Mesh(new THREE.BoxGeometry(isCat ? 0.38 : 0.48, isCat ? 0.42 : 0.5, isCat ? 0.92 : 1.05), wrapMat);
+            body.position.set(0, 0.48, 0);
+            group.add(body);
+
+            [-0.25, 0, 0.25].forEach((bz) => {
+                const band = new THREE.Mesh(new THREE.BoxGeometry(isCat ? 0.41 : 0.51, isCat ? 0.45 : 0.53, 0.1), bandMat);
+                band.position.set(0, 0.48, bz);
+                group.add(band);
+            });
+
+            const collar = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.045, 8, 16), goldOrnMat);
+            collar.position.set(0, 0.62, 0.44);
+            group.add(collar);
+
+            const head = new THREE.Mesh(new THREE.BoxGeometry(isCat ? 0.34 : 0.38, isCat ? 0.32 : 0.36, isCat ? 0.34 : 0.42), wrapMat);
+            head.position.set(0, 0.72, 0.54);
+            group.add(head);
+
+            if (!isCat) {
+                const longSnout = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.28), bandMat);
+                longSnout.position.set(0, 0.66, 0.82);
+                group.add(longSnout);
+            }
+
+            [-0.12, 0.12].forEach((ex) => {
+                const ear = new THREE.Mesh(new THREE.ConeGeometry(0.075, isCat ? 0.24 : 0.32, 4), goldOrnMat);
+                ear.position.set(ex, isCat ? 0.96 : 1.02, 0.5);
+                group.add(ear);
+
+                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), eyeMat);
+                eye.position.set(ex, 0.75, 0.72);
+                group.add(eye);
+            });
+
+            const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.62, 6), wrapMat);
+            tail.position.set(0, 0.64, -0.62);
+            tail.rotation.x = isCat ? -0.45 : -0.85;
+            group.add(tail);
+
+            [[-0.14, 0.32], [0.14, 0.32], [-0.14, -0.32], [0.14, -0.32]].forEach(([lx, lz]) => {
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.38, 6), bandMat);
+                leg.position.set(lx, 0.19, lz);
+                group.add(leg);
+            });
+        } else if (mType.type === 'mummy_priest' || mType.type === 'mummy_guard' || mType.type === 'celestial_knight' || mType.type === 'astral_mage' || mType.type === 'star_golem') {
+            const isPriest = mType.type === 'mummy_priest' || mType.type === 'astral_mage';
+            const isCosmic = mType.type === 'celestial_knight' || mType.type === 'astral_mage' || mType.type === 'star_golem';
+            const wrapMat = new THREE.MeshStandardMaterial({ color: mType.bodyColor, roughness: isCosmic ? 0.3 : 0.88, metalness: isCosmic ? 0.6 : 0.05 });
+            const bandMat = new THREE.MeshStandardMaterial({ color: isCosmic ? 0x1e1b4b : 0x8c734b, roughness: 0.85 });
+            const goldOrnMat = new THREE.MeshStandardMaterial({ color: isCosmic ? 0x22d3ee : 0xfbbf24, emissive: isCosmic ? 0x0284c7 : 0xd97706, emissiveIntensity: 0.65 });
+
+            [-0.14, 0.14].forEach((lx) => {
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.56, 8), bandMat);
+                leg.position.set(lx, 0.28, 0);
+                group.add(leg);
+            });
+
+            const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.85, 12), wrapMat);
+            torso.position.y = 0.96;
+            group.add(torso);
+
+            for (let b = 0; b < 3; b++) {
+                const strip = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.03, 6, 14), bandMat);
+                strip.rotation.x = Math.PI / 2 + (b % 2 === 0 ? 0.15 : -0.15);
+                strip.position.y = 0.72 + b * 0.22;
+                group.add(strip);
+            }
+
+            const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.14, 12), goldOrnMat);
+            collar.position.y = 1.36;
+            group.add(collar);
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 14), wrapMat);
+            head.position.y = 1.65;
+            group.add(head);
+
+            const headdress = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.58, 0.34), goldOrnMat);
+            headdress.position.set(0, 1.62, -0.06);
+            group.add(headdress);
+
+            [-0.1, 0.1].forEach((ex) => {
+                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), eyeMat);
+                eye.position.set(ex, 1.66, 0.24);
+                group.add(eye);
+            });
+
+            [-0.36, 0.36].forEach((ax) => {
+                const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.62, 8), wrapMat);
+                arm.position.set(ax, 1.04, 0.16);
+                arm.rotation.x = 0.75;
+                group.add(arm);
+            });
+
+            if (isPriest) {
+                const staffPole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 1.65, 8), goldOrnMat);
+                staffPole.position.set(0.42, 1.05, 0.38);
+                group.add(staffPole);
+
+                const staffOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), eyeMat);
+                staffOrb.position.set(0.42, 1.92, 0.38);
+                group.add(staffOrb);
+            }
         } else if (mType.type === 'skeleton') {
             const steelMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.3 });
             const goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.45 });
@@ -3193,47 +3450,197 @@
         } else if (mType.type === 'zombie') {
             const zSkinMat = new THREE.MeshStandardMaterial({ color: mType.bodyColor || 0x7c9473, roughness: 0.65 });
             const coatMat = new THREE.MeshStandardMaterial({ color: mType.coatColor || 0x5c3a21, roughness: 0.8 });
+            const lapelMat = new THREE.MeshStandardMaterial({ color: 0x3b2313, roughness: 0.85 });
             const shirtMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 });
             const tieMat = new THREE.MeshStandardMaterial({ color: mType.tieColor || 0xb91c1c, roughness: 0.5 });
             const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
+            const shoeMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.9 });
 
-            [-0.13, 0.13].forEach((lx) => {
-                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.065, 0.52, 8), pantsMat);
-                leg.position.set(lx, 0.28, 0);
-                group.add(leg);
+            const leftLegGroup = new THREE.Group();
+            leftLegGroup.position.set(-0.13, 0.52, 0);
+            const leftUpperLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.078, 0.34, 8), pantsMat);
+            leftUpperLeg.position.y = -0.15;
+            leftLegGroup.add(leftUpperLeg);
+            const leftLowerLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.062, 0.22, 8), pantsMat);
+            leftLowerLeg.position.y = -0.38;
+            leftLegGroup.add(leftLowerLeg);
+            const leftShoe = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.13, 0.3), shoeMat);
+            leftShoe.position.set(0, -0.46, 0.05);
+            leftLegGroup.add(leftShoe);
+            group.add(leftLegGroup);
+
+            const rightLegGroup = new THREE.Group();
+            rightLegGroup.position.set(0.13, 0.52, 0);
+            const rightUpperLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.072, 0.26, 8), pantsMat);
+            rightUpperLeg.position.y = -0.11;
+            rightLegGroup.add(rightUpperLeg);
+            const rightExposedBone = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.24, 8), zSkinMat);
+            rightExposedBone.position.y = -0.34;
+            rightLegGroup.add(rightExposedBone);
+            const rightSock = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.082, 0.08, 8), pantsMat);
+            rightSock.position.y = -0.4;
+            rightLegGroup.add(rightSock);
+            const rightShoe = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.13, 0.3), shoeMat);
+            rightShoe.position.set(0, -0.46, 0.05);
+            rightLegGroup.add(rightShoe);
+            group.add(rightLegGroup);
+
+            const torsoGroup = new THREE.Group();
+            torsoGroup.position.set(0, 0.92, 0.05);
+            torsoGroup.rotation.x = 0.24;
+
+            const coat = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.8, 0.37), coatMat);
+            torsoGroup.add(coat);
+
+            [-0.14, 0.14].forEach((lx) => {
+                const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.48, 0.4), lapelMat);
+                lapel.position.set(lx, 0.12, 0.01);
+                lapel.rotation.z = lx < 0 ? -0.18 : 0.18;
+                torsoGroup.add(lapel);
             });
 
-            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.78, 0.36), coatMat);
-            torso.position.set(0, 0.92, 0.04);
-            torso.rotation.x = 0.2;
-            group.add(torso);
+            const shirt = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.56, 0.39), shirtMat);
+            shirt.position.set(0, 0.06, 0.01);
+            torsoGroup.add(shirt);
 
-            const shirt = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.54, 0.38), shirtMat);
-            shirt.position.set(0, 0.96, 0.05);
-            shirt.rotation.x = 0.2;
-            group.add(shirt);
+            const tie = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.44, 0.41), tieMat);
+            tie.position.set(0, 0.02, 0.02);
+            torsoGroup.add(tie);
+            group.add(torsoGroup);
 
-            const tie = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.42, 0.4), tieMat);
-            tie.position.set(0, 0.92, 0.06);
-            tie.rotation.x = 0.2;
-            group.add(tie);
-
-            const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 14), zSkinMat);
-            head.position.set(0, 1.54, 0.18);
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), zSkinMat);
+            head.scale.set(0.92, 1.08, 0.96);
+            head.position.set(0, 1.54, 0.19);
             group.add(head);
 
-            [-0.11, 0.11].forEach((ex) => {
-                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), eyeMat);
-                eye.position.set(ex, 1.58, 0.42);
-                group.add(eye);
+            // Belirgin çökük elmacık kemikleri, burun, çene ve alın kırışıklıkları
+            const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.3), zSkinMat);
+            jaw.position.set(0, 1.38, 0.23);
+            group.add(jaw);
+
+            const nose = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.14, 6), zSkinMat);
+            nose.rotation.x = Math.PI / 2 - 0.22;
+            nose.position.set(0, 1.54, 0.48);
+            group.add(nose);
+
+            [-0.14, 0.14].forEach((cx) => {
+                const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), zSkinMat);
+                cheek.position.set(cx, 1.49, 0.38);
+                group.add(cheek);
+
+                const scar = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.02, 0.08, 0.03),
+                    new THREE.MeshBasicMaterial({ color: 0x7f1d1d })
+                );
+                scar.position.set(cx * 1.15, 1.51, 0.43);
+                scar.rotation.z = cx < 0 ? 0.25 : -0.25;
+                group.add(scar);
             });
 
-            [-0.35, 0.35].forEach((ax) => {
-                const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.06, 0.62, 8), coatMat);
-                arm.rotation.x = Math.PI / 2 - 0.15;
-                arm.position.set(ax, 1.18, 0.34);
-                group.add(arm);
+            const brow = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.055, 0.09), darkMat);
+            brow.position.set(0, 1.67, 0.42);
+            brow.rotation.z = 0.06;
+            group.add(brow);
+
+            [-0.16, -0.07, 0.02, 0.1, 0.17].forEach((hx, idx) => {
+                const hair = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.02, 0.17 + (idx % 2) * 0.05, 5), darkMat);
+                hair.position.set(hx, 1.82, 0.16 + (idx % 2) * 0.04);
+                hair.rotation.z = hx * 1.4;
+                hair.rotation.x = 0.15;
+                group.add(hair);
             });
+
+            // Belirgin göz çukurları, göz akı ve kanlı zombi göz bebekleri
+            const socketMat = new THREE.MeshStandardMaterial({ color: 0x1c0f12, roughness: 0.9 });
+            const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            const irisMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+
+            [-0.11, 0.11].forEach((ex, eIdx) => {
+                const socket = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), socketMat);
+                socket.position.set(ex, 1.58, 0.4);
+                group.add(socket);
+
+                const eyeBall = new THREE.Mesh(new THREE.SphereGeometry(0.064, 12, 12), eyeWhiteMat);
+                eyeBall.position.set(ex, 1.58, 0.435);
+                group.add(eyeBall);
+
+                const iris = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 10), irisMat);
+                iris.position.set(ex + (eIdx === 0 ? 0.012 : -0.012), 1.58, 0.485);
+                group.add(iris);
+            });
+
+            const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.09), new THREE.MeshBasicMaterial({ color: 0x450a0a }));
+            mouth.position.set(0, 1.36, 0.38);
+            group.add(mouth);
+
+            [-0.07, -0.023, 0.023, 0.07].forEach((tx) => {
+                const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.045, 0.09), boneMat);
+                tooth.position.set(tx, 1.4, 0.39);
+                group.add(tooth);
+            });
+
+            function buildZombieArmAndHand(sideSign) {
+                const pivot = new THREE.Group();
+                pivot.position.set(sideSign * 0.35, 1.24, 0.08);
+
+                const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), coatMat);
+                pivot.add(shoulder);
+
+                const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.34, 10), coatMat);
+                upperArm.rotation.x = Math.PI / 2 - 0.18;
+                upperArm.position.set(0, -0.03, 0.16);
+                pivot.add(upperArm);
+
+                const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), coatMat);
+                elbow.position.set(0, -0.06, 0.33);
+                pivot.add(elbow);
+
+                const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.058, 0.32, 10), coatMat);
+                forearm.rotation.x = Math.PI / 2 - 0.06;
+                forearm.position.set(-sideSign * 0.02, -0.07, 0.49);
+                pivot.add(forearm);
+
+                const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.05, 10), shirtMat);
+                cuff.rotation.x = Math.PI / 2;
+                cuff.position.set(-sideSign * 0.03, -0.08, 0.65);
+                pivot.add(cuff);
+
+                const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.048, 0.08, 10), zSkinMat);
+                wrist.rotation.x = Math.PI / 2;
+                wrist.position.set(-sideSign * 0.03, -0.08, 0.7);
+                pivot.add(wrist);
+
+                // Belirgin el ayası, sırtı ve 5 parmak (4 parmak + başparmak)
+                const palm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.13, 0.13), zSkinMat);
+                palm.position.set(-sideSign * 0.03, -0.08, 0.78);
+                pivot.add(palm);
+
+                [-0.042, -0.014, 0.014, 0.042].forEach((fy, fIdx) => {
+                    const fingerLen = fIdx === 1 || fIdx === 2 ? 0.12 : 0.1;
+                    const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.013, fingerLen, 8), zSkinMat);
+                    finger.rotation.x = Math.PI / 2 + 0.24;
+                    finger.position.set(-sideSign * 0.03, -0.08 + fy, 0.88);
+                    pivot.add(finger);
+                });
+
+                const thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.014, 0.095, 8), zSkinMat);
+                thumb.rotation.x = Math.PI / 2 + 0.18;
+                thumb.rotation.z = sideSign * 0.5;
+                thumb.position.set(-sideSign * 0.075, -0.01, 0.8);
+                pivot.add(thumb);
+
+                return pivot;
+            }
+
+            const leftArmPivot = buildZombieArmAndHand(-1);
+            group.add(leftArmPivot);
+
+            const rightArmPivot = buildZombieArmAndHand(1);
+            group.add(rightArmPivot);
+
+            group.userData = { hpBg, hpFill, leftLeg: leftLegGroup, rightLeg: rightLegGroup, leftArm: leftArmPivot, rightArm: rightArmPivot, animSeed: Math.random() * 10 };
+            group.scale.setScalar(mType.scale);
+            return group;
         } else if (mType.type === 'imp') {
             const wingMat = new THREE.MeshStandardMaterial({ color: 0x450a0a, emissive: 0x7f1d1d, emissiveIntensity: 0.4, side: THREE.DoubleSide });
             const torso = new THREE.Mesh(new THREE.ConeGeometry(0.38, 1.15, 10), bodyMat);
@@ -3306,25 +3713,27 @@
     }
 
     function createGiantBossMesh(stageNum = 1) {
-        const isStage2 = stageNum >= 2;
+        const isStage2 = stageNum === 2;
+        const isStage3 = stageNum === 3;
+        const isStage4 = stageNum >= 4;
         const group = new THREE.Group();
         const armorMat = new THREE.MeshStandardMaterial({
-            color: isStage2 ? 0x26060b : 0x111827,
-            roughness: 0.28,
-            metalness: 0.72
+            color: isStage4 ? 0x0f172a : isStage3 ? 0xd6c7a9 : isStage2 ? 0x26060b : 0x111827,
+            roughness: isStage3 ? 0.65 : 0.28,
+            metalness: isStage3 ? 0.25 : 0.72
         });
         const trimMat = new THREE.MeshStandardMaterial({
-            color: isStage2 ? 0xf97316 : 0xfbbf24,
-            emissive: isStage2 ? 0xea580c : 0xd97706,
-            emissiveIntensity: 1.15
+            color: isStage4 ? 0x38bdf8 : isStage3 ? 0xfbbf24 : isStage2 ? 0xf97316 : 0xfbbf24,
+            emissive: isStage4 ? 0x0284c7 : isStage3 ? 0xd97706 : isStage2 ? 0xea580c : 0xd97706,
+            emissiveIntensity: 1.2
         });
         const coreMat = new THREE.MeshStandardMaterial({
-            color: isStage2 ? 0xef4444 : 0x38bdf8,
-            emissive: isStage2 ? 0xdc2626 : 0x0284c7,
-            emissiveIntensity: 1.4
+            color: isStage4 ? 0xa855f7 : isStage3 ? 0x10b981 : isStage2 ? 0xef4444 : 0x38bdf8,
+            emissive: isStage4 ? 0x7e22ce : isStage3 ? 0x059669 : isStage2 ? 0xdc2626 : 0x0284c7,
+            emissiveIntensity: 1.45
         });
         const capeMat = new THREE.MeshStandardMaterial({
-            color: isStage2 ? 0x450a0a : 0x7f1d1d,
+            color: isStage4 ? 0x1e1b4b : isStage3 ? 0x1d4ed8 : isStage2 ? 0x450a0a : 0x7f1d1d,
             roughness: 0.8,
             side: THREE.DoubleSide
         });
@@ -3357,22 +3766,22 @@
         belt.position.y = 1.48;
         group.add(belt);
 
-        // Pelerin ve Bölüm 2 için açılmış ejderha kanatları
+        // Pelerin ve Bölüm 2/4 kanatları
         const cape = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.8, 0.08), capeMat);
         cape.position.set(0, 2.1, -0.92);
         cape.rotation.x = 0.22;
         group.add(cape);
 
-        if (isStage2) {
+        if (isStage2 || isStage4) {
             [-1, 1].forEach((side) => {
-                const wing = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.65, 0.08), capeMat);
-                wing.position.set(side * 1.75, 3.1, -0.75);
+                const wing = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.75, 0.08), capeMat);
+                wing.position.set(side * 1.85, 3.15, -0.75);
                 wing.rotation.y = side * 0.45;
                 wing.rotation.z = side * 0.28;
                 group.add(wing);
 
-                const wingEdge = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.14, 0.12), trimMat);
-                wingEdge.position.set(side * 1.75, 3.92, -0.75);
+                const wingEdge = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.16, 0.12), trimMat);
+                wingEdge.position.set(side * 1.85, 3.98, -0.75);
                 wingEdge.rotation.y = side * 0.45;
                 wingEdge.rotation.z = side * 0.28;
                 group.add(wingEdge);
@@ -3396,10 +3805,35 @@
             group.add(arm);
         });
 
-        // Baş, kızıl/mavi gözler ve kraliyet tacı boynuzları
+        // Baş, gözler ve Firavun Nemes Başlığı / Kraliyet Tacı
         const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.76, 1), armorMat);
         head.position.y = 4.25;
         group.add(head);
+
+        if (isStage3) {
+            const pharaohNemes = new THREE.Mesh(new THREE.BoxGeometry(1.95, 1.65, 0.92), trimMat);
+            pharaohNemes.position.set(0, 4.15, -0.14);
+            group.add(pharaohNemes);
+
+            const nemesStripe = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.24, 0.96), capeMat);
+            nemesStripe.position.set(0, 4.45, -0.14);
+            group.add(nemesStripe);
+
+            const cobraCrest = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.85, 6), coreMat);
+            cobraCrest.position.set(0, 5.15, 0.58);
+            group.add(cobraCrest);
+        } else if (isStage4) {
+            const starHalo = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.08, 10, 28), trimMat);
+            starHalo.position.set(0, 4.45, -0.45);
+            group.add(starHalo);
+
+            for (let c = -1; c <= 1; c++) {
+                const spire = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.5, 6), trimMat);
+                spire.position.set(c * 0.48, 5.2, 0);
+                spire.rotation.z = -c * 0.25;
+                group.add(spire);
+            }
+        }
 
         [-0.26, 0.26].forEach((ex) => {
             const eye = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), coreMat);
@@ -3407,46 +3841,55 @@
             group.add(eye);
         });
 
-        [-0.62, 0.62].forEach((hx) => {
-            const horn = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.45, 8), trimMat);
-            horn.position.set(hx, 5.05, 0);
-            horn.rotation.z = hx < 0 ? 0.38 : -0.38;
-            group.add(horn);
-        });
+        if (!isStage3) {
+            [-0.62, 0.62].forEach((hx) => {
+                const horn = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.45, 8), trimMat);
+                horn.position.set(hx, 5.05, 0);
+                horn.rotation.z = hx < 0 ? 0.38 : -0.38;
+                group.add(horn);
+            });
+        }
 
-        // Sağ elde dev savaş baltası / lav kılıcı
-        const weaponHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.4, 8), armorMat);
-        weaponHandle.position.set(1.42, 2.1, 1.05);
+        // Sağ elde Firavun Asası / Göksel Mızrak / Savaş Baltası
+        const weaponHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.6, 8), isStage3 ? trimMat : armorMat);
+        weaponHandle.position.set(1.42, 2.2, 1.05);
         weaponHandle.rotation.x = 0.45;
         group.add(weaponHandle);
 
-        const axeBlade = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.15, 1.35), trimMat);
-        axeBlade.position.set(1.42, 3.25, 1.55);
-        axeBlade.rotation.x = 0.45;
-        group.add(axeBlade);
+        if (isStage3) {
+            const ankhRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.09, 8, 18), coreMat);
+            ankhRing.position.set(1.42, 3.65, 1.72);
+            ankhRing.rotation.x = 0.45;
+            group.add(ankhRing);
+        } else {
+            const axeBlade = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.25, 1.45), trimMat);
+            axeBlade.position.set(1.42, 3.25, 1.55);
+            axeBlade.rotation.x = 0.45;
+            group.add(axeBlade);
+        }
 
-        if (isStage2) {
-            const leftSword = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.6, 0.32), coreMat);
+        if (isStage2 || isStage4) {
+            const leftSword = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.8, 0.34), coreMat);
             leftSword.position.set(-1.42, 2.65, 1.25);
             leftSword.rotation.x = 0.65;
             group.add(leftSword);
         }
 
         const aoeRing = new THREE.Mesh(
-            new THREE.RingGeometry(0.5, 7.2, 32),
-            new THREE.MeshBasicMaterial({ color: isStage2 ? 0xef4444 : 0xf59e0b, transparent: true, opacity: 0.38, side: THREE.DoubleSide })
+            new THREE.RingGeometry(0.5, 7.5, 32),
+            new THREE.MeshBasicMaterial({ color: isStage4 ? 0x38bdf8 : isStage3 ? 0xfbbf24 : isStage2 ? 0xef4444 : 0xf59e0b, transparent: true, opacity: 0.38, side: THREE.DoubleSide })
         );
         aoeRing.rotation.x = -Math.PI / 2;
         aoeRing.position.y = 0.08;
         aoeRing.visible = false;
         group.add(aoeRing);
 
-        const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.28), new THREE.MeshBasicMaterial({ color: 0x090d16, side: THREE.DoubleSide }));
-        hpBg.position.set(0, 6.05, 0);
+        const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.28), new THREE.MeshBasicMaterial({ color: 0x090d16, side: THREE.DoubleSide }));
+        hpBg.position.set(0, 6.25, 0);
         group.add(hpBg);
 
-        const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(3.08, 0.2), new THREE.MeshBasicMaterial({ color: isStage2 ? 0xef4444 : 0xf59e0b, side: THREE.DoubleSide }));
-        hpFill.position.set(0, 6.05, 0.01);
+        const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(3.28, 0.2), new THREE.MeshBasicMaterial({ color: isStage4 ? 0x38bdf8 : isStage3 ? 0xfbbf24 : isStage2 ? 0xef4444 : 0xf59e0b, side: THREE.DoubleSide }));
+        hpFill.position.set(0, 6.25, 0.01);
         group.add(hpFill);
 
         group.userData = { hpBg, hpFill, aoeRing };
@@ -3576,11 +4019,12 @@
 
         curOutfits.forEach((o) => {
             const isEq = equippedOutfit[selectedGender] === o.id;
+            const timeBadge = o.durationDays && timedItemExpiries[o.id] ? `⏳ ${formatRemainingDuration(timedItemExpiries[o.id])}` : (isEq ? '✓ Giyili' : 'Zırh');
             slots.push({
                 kind: 'outfit',
                 id: o.id,
                 name: o.name,
-                sub: isEq ? '✓ Giyili' : 'Zırh',
+                sub: timeBadge,
                 active: isEq,
                 borderClass: isEq ? 'border-emerald-400 bg-emerald-500/15 shadow-md shadow-emerald-950/60' : 'border-slate-700/90 bg-slate-950/85 hover:border-cyan-400',
                 previewHtml: buildOutfitPreviewSVG(o, selectedGender)
@@ -3589,11 +4033,12 @@
 
         curArenaWeps.forEach((w) => {
             const isEq = equippedArenaWeapon === w.id || (gameMode === 'battle' && equippedWeapon === w.id);
+            const timeBadge = w.durationDays && timedItemExpiries[w.id] ? `⏳ ${formatRemainingDuration(timedItemExpiries[w.id])}` : (isEq ? '✓ Takılı' : `${w.damage} Hasar`);
             slots.push({
                 kind: 'arena',
                 id: w.id,
                 name: w.name,
-                sub: isEq ? '✓ Takılı' : `${w.damage} Hasar`,
+                sub: timeBadge,
                 active: isEq,
                 borderClass: isEq ? 'border-orange-400 bg-orange-500/15 shadow-md shadow-orange-950/60' : 'border-slate-700/90 bg-slate-950/85 hover:border-orange-400',
                 previewHtml: buildGunPreviewSVG(w)
@@ -3615,11 +4060,12 @@
 
         curCars.forEach((c) => {
             const isEq = equippedCar === c.id;
+            const timeBadge = c.durationDays && timedItemExpiries[c.id] ? `⏳ ${formatRemainingDuration(timedItemExpiries[c.id])}` : (isEq ? '✓ Seçili' : `${c.maxHp} HP`);
             slots.push({
                 kind: 'car',
                 id: c.id,
                 name: c.name,
-                sub: isEq ? '✓ Seçili' : `${c.maxHp} HP`,
+                sub: timeBadge,
                 active: isEq,
                 borderClass: isEq ? 'border-amber-400 bg-amber-500/15 shadow-md shadow-amber-950/60' : 'border-slate-700/90 bg-slate-950/85 hover:border-amber-400',
                 previewHtml: buildCarPreviewSVG(c)
@@ -3863,12 +4309,10 @@
             flatShading: true
         });
 
-        // Yuvarlak ama çatlamış ve parçalanmış kaya ana gövdesi
         const coreBoulder = new THREE.Mesh(new THREE.IcosahedronGeometry(radius * 0.88, 1), mainMat);
         coreBoulder.scale.set(1.06, 0.92, 1.02);
         rockGroup.add(coreBoulder);
 
-        // Koyu çatlak yarıkları (parçalanmış görünüm)
         const crack1 = new THREE.Mesh(new THREE.BoxGeometry(radius * 1.68, radius * 0.09, radius * 1.45), crackMat);
         crack1.rotation.set(0.32, 0.45, -0.25);
         rockGroup.add(crack1);
@@ -3877,7 +4321,6 @@
         crack2.rotation.set(-0.4, -0.3, 0.38);
         rockGroup.add(crack2);
 
-        // Ana kayadan ayrılmış yuvarlak kaya parçaları
         const chunks = [
             [radius * 0.44, radius * 0.24, radius * 0.34, 0.48],
             [-radius * 0.46, radius * 0.18, -radius * 0.3, 0.46],
@@ -4112,16 +4555,18 @@
         setBanner(`Bölüm ${lvl}: ${totalCores} kristali topla ve geçiş kapısını aç!`, 'bg-amber-400');
     }
 
-    // --- ALTIN SAVAŞ MAPI OLUŞTURUCU (BÖLÜM 1 & BÖLÜM 2) ---
+    // --- ALTIN SAVAŞ MAPI OLUŞTURUCU (BÖLÜM 1, 2, 3 FİRAVUN TAPINAĞI & 4 GÖKYÜZÜ KALESİ) ---
     function generateBattleArena(stageNum = 1, keepHp = false) {
         gameMode = 'battle';
         battleStage = stageNum;
         clearWorld();
 
-        const isStage2 = stageNum >= 2;
-        worldHalfSize = isStage2 ? 64 : 56;
-        scene.background = new THREE.Color(isStage2 ? 0x1a090d : 0x0b1220);
-        scene.fog = new THREE.FogExp2(isStage2 ? 0x1a090d : 0x0b1220, 0.013);
+        const isStage2 = stageNum === 2;
+        const isStage3 = stageNum === 3;
+        const isStage4 = stageNum >= 4;
+        worldHalfSize = isStage4 ? 72 : isStage3 ? 68 : isStage2 ? 64 : 56;
+        scene.background = new THREE.Color(isStage4 ? 0x070d24 : isStage3 ? 0x261708 : isStage2 ? 0x1a090d : 0x0b1220);
+        scene.fog = new THREE.FogExp2(isStage4 ? 0x070d24 : isStage3 ? 0x261708 : isStage2 ? 0x1a090d : 0x0b1220, 0.012);
 
         const activeOutfit = getActiveOutfit(selectedGender);
         shieldCharges = activeOutfit ? (activeOutfit.shieldCharges || 0) : 0;
@@ -4131,12 +4576,18 @@
         updateGoldUI();
 
         document.getElementById('hud-mode-label').textContent = 'Savaş';
-        document.getElementById('hud-level').textContent = isStage2 ? `SAVAŞ BÖLÜM ${stageNum}` : 'SAVAŞ BÖLÜM 1';
-        document.getElementById('hud-theme').textContent = isStage2 ? 'Kızıl Volkan & Obsidyen Vadisi' : 'Engebeli Altın Vadisi';
+        document.getElementById('hud-level').textContent = `SAVAŞ BÖLÜM ${stageNum}`;
+        document.getElementById('hud-theme').textContent = isStage4
+            ? 'Gökyüzü Yıldız Kalesi'
+            : isStage3
+                ? 'Antik Mısır Firavun Tapınağı'
+                : isStage2
+                    ? 'Kızıl Volkan & Obsidyen Vadisi'
+                    : 'Engebeli Altın Vadisi';
         document.getElementById('hud-obj-label').textContent = 'Düşmanlar';
         document.getElementById('hud-cores').textContent = '26 / 26';
-        document.getElementById('hud-enemy-label').textContent = isStage2 ? '1500 HP Boss' : '1000 HP Boss';
-        document.getElementById('hud-hunters').textContent = isStage2 ? '250 HP Sürü' : '4 Sürü + Boss';
+        document.getElementById('hud-enemy-label').textContent = isStage4 ? '12000 HP Boss' : isStage3 ? '7500 HP Firavun' : isStage2 ? '4000 HP Boss' : '2500 HP Boss';
+        document.getElementById('hud-hunters').textContent = isStage4 ? 'Göksel Ordu' : isStage3 ? 'Mumya Ordusu (3x HP)' : isStage2 ? '250 HP Sürü' : '4 Sürü + Boss';
         document.getElementById('exit-compass').classList.add('hidden');
         document.getElementById('mobile-attack-btn').classList.remove('hidden');
         document.getElementById('mobile-sprint-label').textContent = 'KOŞ';
@@ -4153,7 +4604,7 @@
                 x: hx,
                 z: hz,
                 radius: 6 + Math.random() * 6,
-                height: (isStage2 ? 1.1 : 0.7) + Math.random() * 1.6
+                height: (isStage4 ? 0.5 : isStage3 ? 0.8 : isStage2 ? 1.1 : 0.7) + Math.random() * 1.4
             });
         }
 
@@ -4165,7 +4616,11 @@
         }
         floorGeo.computeVertexNormals();
 
-        const floorMat = new THREE.MeshStandardMaterial({ color: isStage2 ? 0x2d1115 : 0x16241c, roughness: 0.88, flatShading: true });
+        const floorMat = new THREE.MeshStandardMaterial({
+            color: isStage4 ? 0x172554 : isStage3 ? 0x784b20 : isStage2 ? 0x2d1115 : 0x16241c,
+            roughness: 0.88,
+            flatShading: true
+        });
         const floorMesh = new THREE.Mesh(floorGeo, floorMat);
         addWorldMesh(floorMesh);
 
@@ -4177,9 +4632,52 @@
                 pool.position.set(lx, getTerrainHeightAt(lx, lz) + 0.08, lz);
                 addWorldMesh(pool);
             });
+        } else if (isStage3) {
+            const pyrMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.75, flatShading: true });
+            const goldCapMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.5 });
+            [[-46, -46, 11, 16], [46, -46, 11, 16], [-46, 46, 11, 16], [46, 46, 11, 16]].forEach(([px, pz, pr, ph]) => {
+                const pyr = new THREE.Mesh(new THREE.ConeGeometry(pr, ph, 4), pyrMat);
+                pyr.rotation.y = Math.PI / 4;
+                pyr.position.set(px, getTerrainHeightAt(px, pz) + ph * 0.45, pz);
+                addWorldMesh(pyr);
+                walls.push({ minX: px - pr * 0.6, maxX: px + pr * 0.6, minZ: pz - pr * 0.6, maxZ: pz + pr * 0.6 });
+            });
+            [[-18, -18], [18, -18], [-18, 18], [18, 18]].forEach(([ox, oz]) => {
+                const obelisk = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 1.1, 7.5, 4), pyrMat);
+                obelisk.position.set(ox, getTerrainHeightAt(ox, oz) + 3.75, oz);
+                addWorldMesh(obelisk);
+                const tip = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.6, 4), goldCapMat);
+                tip.position.set(ox, getTerrainHeightAt(ox, oz) + 8.3, oz);
+                addWorldMesh(tip);
+                walls.push({ minX: ox - 1.1, maxX: ox + 1.1, minZ: oz - 1.1, maxZ: oz + 1.1 });
+            });
+        } else if (isStage4) {
+            const marbleMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35, metalness: 0.4 });
+            const starCrystalMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.85 });
+            const starRing = new THREE.Mesh(
+                new THREE.RingGeometry(14, 15.2, 48),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+            );
+            starRing.rotation.x = -Math.PI / 2;
+            starRing.position.y = 0.08;
+            addWorldMesh(starRing);
+
+            [[-36, -36], [36, -36], [-36, 36], [36, 36], [0, -50], [0, 50]].forEach(([tx, tz]) => {
+                const ty = getTerrainHeightAt(tx, tz);
+                const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.8, 10, 8), marbleMat);
+                tower.position.set(tx, ty + 5, tz);
+                addWorldMesh(tower);
+                const gem = new THREE.Mesh(new THREE.OctahedronGeometry(1.3, 0), starCrystalMat);
+                gem.position.set(tx, ty + 11.4, tz);
+                addWorldMesh(gem);
+                walls.push({ minX: tx - 1.7, maxX: tx + 1.7, minZ: tz - 1.7, maxZ: tz + 1.7 });
+            });
         }
 
-        const wallMat = new THREE.MeshStandardMaterial({ color: isStage2 ? 0x451a1a : 0x334155, roughness: 0.75 });
+        const wallMat = new THREE.MeshStandardMaterial({
+            color: isStage4 ? 0x1e3a8a : isStage3 ? 0x92400e : isStage2 ? 0x451a1a : 0x334155,
+            roughness: 0.75
+        });
         const wallH = 4.2;
         [
             [0, -worldHalfSize, floorSize, 1.4],
@@ -4199,18 +4697,20 @@
             const rd = 1.6 + Math.random() * 1.8;
             const rock = createHexRockMesh(
                 Math.max(rw, rd) * 0.55,
-                isStage2 ? 0x572424 : 0x475569,
-                isStage2 ? 0x7f1d1d : 0x000000,
-                isStage2 ? 0.25 : 0
+                isStage4 ? 0x38bdf8 : isStage3 ? 0xb45309 : isStage2 ? 0x572424 : 0x475569,
+                isStage4 ? 0x0284c7 : isStage3 ? 0x78350f : isStage2 ? 0x7f1d1d : 0x000000,
+                isStage4 ? 0.35 : isStage3 ? 0.2 : isStage2 ? 0.25 : 0
             );
             rock.position.set(spot.x, rh * 0.45 + getTerrainHeightAt(spot.x, spot.z), spot.z);
             addWorldMesh(rock);
             walls.push({ minX: spot.x - rw / 2, maxX: spot.x + rw / 2, minZ: spot.z - rd / 2, maxZ: spot.z + rd / 2 });
         }
 
-        for (let t = 0; t < 16; t++) {
-            const spot = findOpenSpot(9, 5.5, []);
-            create3DTree(spot.x, spot.z, isStage2);
+        if (!isStage3 && !isStage4) {
+            for (let t = 0; t < 16; t++) {
+                const spot = findOpenSpot(9, 5.5, []);
+                create3DTree(spot.x, spot.z, isStage2);
+            }
         }
 
         const startDome = new THREE.Mesh(
@@ -4288,7 +4788,12 @@
         }
 
         for (let m = 0; m < 10; m++) {
-            const baseMType = ARENA_MONSTER_TYPES[m % ARENA_MONSTER_TYPES.length];
+            const stagePool = isStage4
+                ? STAGE4_CELESTIAL_MONSTER_TYPES
+                : isStage3
+                    ? STAGE3_EGYPT_MONSTER_TYPES
+                    : ARENA_MONSTER_TYPES;
+            const baseMType = stagePool[m % stagePool.length];
             const mType = isStage2 ? { ...baseMType, maxHp: 250, damage: baseMType.damage + 6 } : baseMType;
             const spot = findOpenSpot(11, 6, battleMonsters);
             const mMesh = createArenaMonsterMesh(mType);
@@ -4320,7 +4825,11 @@
         ];
         cornerCenters.forEach((cc, packIdx) => {
             packOffsets.forEach((off, memberIdx) => {
-                const baseWType = off.isAlpha ? WOLF_PACK_TYPES.alpha_wolf : WOLF_PACK_TYPES.wolf;
+                const baseWType = isStage4
+                    ? (off.isAlpha ? STAGE4_CELESTIAL_MONSTER_TYPES[0] : STAGE4_CELESTIAL_MONSTER_TYPES[1])
+                    : isStage3
+                        ? (off.isAlpha ? STAGE3_EGYPT_MONSTER_TYPES[2] : (memberIdx % 2 === 0 ? STAGE3_EGYPT_MONSTER_TYPES[0] : STAGE3_EGYPT_MONSTER_TYPES[1]))
+                        : (off.isAlpha ? WOLF_PACK_TYPES.alpha_wolf : WOLF_PACK_TYPES.wolf);
                 const wType = isStage2 ? { ...baseWType, maxHp: 250, damage: baseWType.damage + 6 } : baseWType;
                 const wx = cc.x + off.dx;
                 const wz = cc.z + off.dz;
@@ -4348,24 +4857,36 @@
             nextBossSpawn = Number(localStorage.getItem(BOSS_RESPAWN_STORAGE_KEY) || 0);
         } catch (e) {}
 
-        if (isStage2 || Date.now() >= nextBossSpawn) {
+        if (stageNum >= 2 || Date.now() >= nextBossSpawn) {
             const bossSpot = findOpenSpot(24, 8, battleMonsters);
             const bossMesh = createGiantBossMesh(stageNum);
-            if (isStage2) bossMesh.scale.setScalar(1.22);
+            if (isStage4) bossMesh.scale.setScalar(1.38);
+            else if (isStage3) bossMesh.scale.setScalar(1.3);
+            else if (isStage2) bossMesh.scale.setScalar(1.22);
             bossMesh.position.set(bossSpot.x, getTerrainHeightAt(bossSpot.x, bossSpot.z), bossSpot.z);
             addWorldMesh(bossMesh);
-            const bossHp = isStage2 ? 1500 : 1000;
+            const bossHp = isStage4 ? 12000 : isStage3 ? 7500 : isStage2 ? 4000 : 2500;
+            const bossTitle = isStage4
+                ? 'Göksel Yıldız İmparatoru'
+                : isStage3
+                    ? 'Ölümsüz Büyük Firavun'
+                    : isStage2
+                        ? 'Volkanik Kıyamet İmparatoru'
+                        : 'Altın Obsidyen Lordu';
             arenaBoss = {
-                name: isStage2 ? 'Volkanik Kıyamet İmparatoru' : 'Altın Obsidyen Lordu',
+                name: bossTitle,
                 hp: bossHp,
                 maxHp: bossHp,
-                speed: isStage2 ? 1.85 : 1.65,
+                regenRate: isStage4 ? 65 : isStage3 ? 48 : isStage2 ? 32 : 22,
+                speed: isStage4 ? 2.05 : isStage3 ? 1.95 : isStage2 ? 1.85 : 1.65,
                 x: bossSpot.x,
                 z: bossSpot.z,
                 provoked: false,
                 fireballCd: 2.5,
                 aoeCd: 6.0,
                 aoeChargeTimer: 0,
+                dashCd: 8.5,
+                summonCd: 14.0,
                 meleeCd: 0,
                 patrolTarget: findOpenSpot(18, 8, []),
                 mesh: bossMesh
@@ -4394,7 +4915,14 @@
         refreshPlayerOutfitMesh();
         updatePlayerHpUI();
         renderSkillBubbles();
-        setBanner(isStage2 ? '🌋 SAVAŞ BÖLÜM 2! Yeni 1500 HP Boss ve 250 HP yaratıklar sahada!' : (startArenaWep ? `⚔️ ALTIN SAVAŞ ARENASI! ${WEAPON_TYPES[startArenaWep].name} kuşanıldı!` : '⚔️ ALTIN SAVAŞ ARENASI! Silahları bul veya marketten al!'), isStage2 ? 'bg-orange-400' : 'bg-amber-400');
+        const stageIntro = isStage4
+            ? '🌌 SAVAŞ BÖLÜM 4 — GÖKYÜZÜ KALESİ! 12000 HP Göksel Yıldız İmparatoru sahada!'
+            : isStage3
+                ? '🏺 SAVAŞ BÖLÜM 3 — FİRAVUN TAPINAĞI! 7500 HP Büyük Firavun, Mumya Kediler, Köpek Mumyaları ve Rahipler sahada!'
+                : isStage2
+                    ? '🌋 SAVAŞ BÖLÜM 2! Yeni 4000 HP Boss ve 250 HP yaratıklar sahada!'
+                    : (startArenaWep ? `⚔️ ALTIN SAVAŞ ARENASI! ${WEAPON_TYPES[startArenaWep].name} kuşanıldı! (2500 HP Boss)` : '⚔️ ALTIN SAVAŞ ARENASI! Silahları bul veya marketten al! (2500 HP Boss)');
+        setBanner(stageIntro, isStage4 ? 'bg-cyan-400' : isStage3 ? 'bg-amber-300' : isStage2 ? 'bg-orange-400' : 'bg-amber-400');
     }
 
     // --- DAĞ ZİRVESİ PARKURU MAP OLUŞTURUCU ---
@@ -6456,66 +6984,81 @@
                 } catch (e) {}
             }
 
-            [[-1.8, 0], [0, 1.8], [1.8, 0]].forEach(([ox, oz]) => {
-                const gx = bx + ox;
-                const gz = bz + oz;
-                const bagMesh = createGoldBagMesh(gx, gz, getTerrainHeightAt(gx, gz));
-                bagMesh.scale.setScalar(1.35);
-                goldBags.push({ x: gx, z: gz, mesh: bagMesh, collected: false, reward: 80 });
-            });
-
-            const weaponDropRoll = Math.random() < 0.65;
-            const armorDropRoll = Math.random() < 0.65;
-            if (weaponDropRoll) {
-                const wx = bx - 2.4;
-                const wz = bz - 1.5;
-                const lootMesh = createBossLootChestMesh(wx, wz, getTerrainHeightAt(wx, wz), 0xf97316);
-                bossLootDrops.push({
-                    x: wx,
-                    z: wz,
-                    kind: 'weapon',
-                    itemId: 'a_flameblade',
-                    label: '⚔️ Alevli Ejderha Kılıcı (En Ucuz Arena Silahı)',
-                    mesh: lootMesh,
-                    collected: false
-                });
-            }
-            if (armorDropRoll) {
-                const ax = bx + 2.4;
-                const az = bz - 1.5;
+            // Tek adet Boss Ödül Sandığı: %85 altın (20/30/50), %5 orta fiyatlı kıyafet/zırh, %5 orta seviye silah, %5 başlangıç eşyası
+            const chestX = bx;
+            const chestZ = bz - 1.6;
+            const roll = Math.random();
+            let dropSpec;
+            if (roll < 0.34) {
+                dropSpec = { kind: 'gold', amount: 20, color: 0xfbbf24, label: '🪙 20 Altın Kesesi' };
+            } else if (roll < 0.66) {
+                dropSpec = { kind: 'gold', amount: 30, color: 0xfbbf24, label: '🪙 30 Altın Kesesi' };
+            } else if (roll < 0.85) {
+                dropSpec = { kind: 'gold', amount: 50, color: 0xf59e0b, label: '🪙 50 Altın Kesesi' };
+            } else if (roll < 0.90) {
+                // %5 oranla orta fiyatlı kıyafet / zırh (500 - 650 altın aralığı)
+                const midTierOutfits = selectedGender === 'female'
+                    ? [
+                        { id: 'f_gothic', label: '🛡️ Kızıl Gotik Elbise (%15 Zırh + 2x Kalkan)' },
+                        { id: 'f_royal_crown', label: '🛡️ Altın İmparatoriçe Zırhı (%20 Zırh + 3x Kalkan)' }
+                    ]
+                    : [
+                        { id: 'm_gothic', label: '🛡️ Kızıl Gotik Lord Zırhı (%15 Zırh + 2x Kalkan)' },
+                        { id: 'm_rose', label: '🛡️ Yakut Şövalye Pelerini (%15 Zırh + 2x Kalkan)' },
+                        { id: 'm_emperor', label: '🛡️ Altın İmparator Zırhı (%20 Zırh + 3x Kalkan)' }
+                    ];
+                const pickedMid = midTierOutfits[Math.floor(Math.random() * midTierOutfits.length)];
+                dropSpec = { kind: 'armor', itemId: pickedMid.id, color: 0xa855f7, label: pickedMid.label };
+            } else if (roll < 0.95) {
+                // %5 oranla orta seviye arena silahı (680 - 1100 altın aralığı; yüksek fiyatlı silahlar çıkmaz)
+                const midTierWeapons = [
+                    { id: 'a_icewand', label: '🪄 Buz Fırtınası Asası (62 Hasar)' },
+                    { id: 'a_warhammer', label: '🔨 Titan Savaş Çekici (86 Hasar)' },
+                    { id: 'a_shadowdaggers', label: '🗡️ Zehirli Gölge Hançeri (54 Hasar)' }
+                ];
+                const pickedWep = midTierWeapons[Math.floor(Math.random() * midTierWeapons.length)];
+                dropSpec = { kind: 'weapon', itemId: pickedWep.id, color: 0x22d3ee, label: pickedWep.label };
+            } else if (roll < 0.975) {
+                // %2.5 başlangıç seviyesi kıyafet
                 const cheapestArmorId = selectedGender === 'female' ? 'f_alice' : 'm_sailor';
                 const cheapestArmorName = selectedGender === 'female' ? 'Gökyüzü Elbisesi (%10 Zırh)' : 'Mavi Denizci Seti (%10 Zırh)';
-                const lootMesh = createBossLootChestMesh(ax, az, getTerrainHeightAt(ax, az), 0x38bdf8);
-                bossLootDrops.push({
-                    x: ax,
-                    z: az,
-                    kind: 'armor',
-                    itemId: cheapestArmorId,
-                    label: `🛡️ ${cheapestArmorName}`,
-                    mesh: lootMesh,
-                    collected: false
-                });
+                dropSpec = { kind: 'armor', itemId: cheapestArmorId, color: 0x38bdf8, label: `🛡️ ${cheapestArmorName}` };
+            } else {
+                // %2.5 en düşük seviye kılıç
+                dropSpec = { kind: 'weapon', itemId: 'a_flameblade', color: 0xf97316, label: '⚔️ Alevli Ejderha Kılıcı' };
             }
 
-            if (battleStage === 1) {
+            const singleChestMesh = createBossLootChestMesh(chestX, chestZ, getTerrainHeightAt(chestX, chestZ), dropSpec.color);
+            bossLootDrops.push({
+                x: chestX,
+                z: chestZ,
+                kind: dropSpec.kind,
+                amount: dropSpec.amount || 0,
+                itemId: dropSpec.itemId || null,
+                label: dropSpec.label,
+                mesh: singleChestMesh,
+                collected: false
+            });
+            if (battleStage < 4) {
+                const nextSt = battleStage + 1;
                 if (battleStagePortal && battleStagePortal.mesh) {
                     scene.remove(battleStagePortal.mesh);
                 }
                 const portalMesh = createPortalGateMesh(true);
                 portalMesh.scale.set(1.35, 1.35, 1.35);
-                portalMesh.userData.portalDisc.material.color.setHex(0x10b981);
-                portalMesh.userData.beam.material.color.setHex(0x34d399);
+                portalMesh.userData.portalDisc.material.color.setHex(nextSt === 3 ? 0xfbbf24 : nextSt === 4 ? 0x38bdf8 : 0x10b981);
+                portalMesh.userData.beam.material.color.setHex(nextSt === 3 ? 0xf59e0b : nextSt === 4 ? 0x0284c7 : 0x34d399);
                 portalMesh.userData.beam.material.opacity = 0.45;
                 portalMesh.position.set(bx, getTerrainHeightAt(bx, bz), bz);
                 addWorldMesh(portalMesh);
-                battleStagePortal = { x: bx, z: bz, timer: 60.0, mesh: portalMesh };
+                battleStagePortal = { x: bx, z: bz, timer: 60.0, nextStage: nextSt, mesh: portalMesh };
                 document.getElementById('exit-compass').classList.remove('hidden');
-                document.getElementById('exit-compass').textContent = '🚪 2. BÖLÜM GEÇİT KAPISI: 60 sn';
+                document.getElementById('exit-compass').textContent = `🚪 ${nextSt}. BÖLÜM GEÇİT KAPISI: 60 sn`;
                 playTone(760, 0.5, 'triangle', 0.28, 1240);
-                setBanner('🚪 DEV BOSS YENİLDİ! 2. Bölüm Geçit Kapısı açıldı! 1 dakika içinde kapıdan geç!', 'bg-emerald-400');
+                setBanner(`🚪 DEV BOSS YENİLDİ! ${nextSt}. Bölüm Geçit Kapısı açıldı! 1 dakika içinde kapıdan geç!`, 'bg-emerald-400');
             } else {
                 playTone(760, 0.5, 'triangle', 0.28, 1240);
-                setBanner('🏆 BÖLÜM 2 DEV BOSS YENİLDİ! Yere 3 adet 80 Altın kesesi düştü!', 'bg-amber-300');
+                setBanner('🏆 BÖLÜM 4 GÖKSEL İMPARATOR YENİLDİ! Tüm savaş bölümlerini tamamladın!', 'bg-amber-300');
             }
         }
     }
@@ -6582,9 +7125,14 @@
                 setBanner('🎉 TÜM YARATIKLAR YENİLDİ! Yeni dalga 5 saniye içinde geliyor...', 'bg-emerald-400');
                 setTimeout(() => {
                     if (gameActive && gameMode === 'battle') {
-                        const hpOverride = battleStage >= 2 ? 250 : null;
+                        const hpOverride = battleStage === 2 ? 250 : null;
+                        const wavePool = battleStage >= 4
+                            ? STAGE4_CELESTIAL_MONSTER_TYPES
+                            : battleStage === 3
+                                ? STAGE3_EGYPT_MONSTER_TYPES
+                                : ARENA_MONSTER_TYPES;
                         for (let k = 0; k < 10; k++) {
-                            const baseMType = ARENA_MONSTER_TYPES[k % ARENA_MONSTER_TYPES.length];
+                            const baseMType = wavePool[k % wavePool.length];
                             const mType = hpOverride ? { ...baseMType, maxHp: hpOverride, damage: baseMType.damage + 6 } : baseMType;
                             const spot = findOpenSpot(12, 6, battleMonsters);
                             const mMesh = createArenaMonsterMesh(mType);
@@ -7323,6 +7871,14 @@
         document.getElementById('privacy-modal').classList.add('hidden');
     };
 
+    window.openCopyrightModal = function () {
+        document.getElementById('copyright-modal').classList.remove('hidden');
+    };
+
+    window.closeCopyrightModal = function () {
+        document.getElementById('copyright-modal').classList.add('hidden');
+    };
+
     // --- MARKET İŞLEVLERİ ---
     function buildOutfitPreviewSVG(outfit, gender) {
         const isFemale = gender === 'female';
@@ -7413,20 +7969,22 @@
                 const canAfford = curG >= gun.marketPrice;
                 const ammoCost = 25;
                 const canAffordAmmo = curG >= ammoCost;
+                const isTimed = Boolean(gun.durationDays);
+                const remText = isTimed && isOwned && timedItemExpiries[gun.id] ? ` | ⏳ ${formatRemainingDuration(timedItemExpiries[gun.id])}` : (isTimed ? ' | ⏳ 3 Gün Süreli' : '');
 
                 let btnHtml = '';
                 if (isOwned) {
                     btnHtml = `
                     <div class="flex gap-1.5">
                         <button type="button" onclick="refillOrEquipZombieGun('${gun.id}')" class="flex-1 py-1.5 rounded-lg ${isEquipped ? 'bg-emerald-600/40 border border-emerald-400/70 text-emerald-200' : 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white'} font-extrabold text-[10px] transition active:scale-95">
-                            ${isEquipped ? '✓ KUŞANILDI' : 'KUŞAN'}
+                            ${isEquipped ? '✓ KUŞANILDI' : 'KUŞAN'}${isTimed && timedItemExpiries[gun.id] ? ` (${formatRemainingDuration(timedItemExpiries[gun.id])})` : ''}
                         </button>
                         <button type="button" onclick="buyZombieGunAmmo('${gun.id}')" class="px-2 py-1.5 rounded-lg ${canAffordAmmo ? 'bg-amber-600 hover:bg-amber-500 text-white' : 'bg-slate-800 text-slate-400'} font-extrabold text-[10px] transition active:scale-95">
                             +Mermi 25🪙
                         </button>
                     </div>`;
                 } else {
-                    btnHtml = `<button type="button" onclick="buyZombieMarketGun('${gun.id}')" class="w-full py-1.5 rounded-lg ${canAfford ? 'bg-gradient-to-r from-lime-500 to-emerald-600 hover:from-lime-400 hover:to-emerald-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'} font-extrabold text-[11px] shadow transition active:scale-95">🪙 ${gun.marketPrice} SATIN AL & KUŞAN</button>`;
+                    btnHtml = `<button type="button" onclick="buyZombieMarketGun('${gun.id}')" class="w-full py-1.5 rounded-lg ${canAfford ? 'bg-gradient-to-r from-lime-500 to-emerald-600 hover:from-lime-400 hover:to-emerald-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'} font-extrabold text-[11px] shadow transition active:scale-95">🪙 ${gun.marketPrice} 3 GÜNLÜK AL & KUŞAN</button>`;
                 }
 
                 const card = document.createElement('div');
@@ -7437,7 +7995,7 @@
                         <div class="min-w-0">
                             <div class="text-xs font-extrabold text-white truncate">${gun.name}</div>
                             <div class="text-[10px] text-lime-200 font-semibold leading-tight">${gun.desc}</div>
-                            <div class="mt-0.5 text-[10px] font-bold text-amber-300">Hasar: ${gun.damage} | 🪙 ${gun.marketPrice} (Sadece Zombi Mapı)</div>
+                            <div class="mt-0.5 text-[10px] font-bold text-amber-300">Hasar: ${gun.damage} | 🪙 ${gun.marketPrice}${remText}</div>
                         </div>
                     </div>
                     ${btnHtml}
@@ -7452,25 +8010,27 @@
                 const isOwned = ownedArenaWeapons.includes(wep.id);
                 const isEquipped = equippedArenaWeapon === wep.id || (gameMode === 'battle' && equippedWeapon === wep.id);
                 const canAfford = curG >= wep.marketPrice;
+                const isTimed = Boolean(wep.durationDays);
+                const remText = isTimed && isOwned && timedItemExpiries[wep.id] ? ` | ⏳ ${formatRemainingDuration(timedItemExpiries[wep.id])}` : (isTimed ? ' | ⏳ 3 Gün Süreli' : '');
 
                 let btnHtml = '';
                 if (isEquipped) {
-                    btnHtml = `<button type="button" disabled class="w-full py-1.5 rounded-lg bg-emerald-600/35 border border-emerald-400/60 text-emerald-200 font-extrabold text-[11px] cursor-default">✓ KUŞANILDI (SAVAŞ ARENASI)</button>`;
+                    btnHtml = `<button type="button" disabled class="w-full py-1.5 rounded-lg bg-emerald-600/35 border border-emerald-400/60 text-emerald-200 font-extrabold text-[11px] cursor-default">✓ KUŞANILDI${isTimed && timedItemExpiries[wep.id] ? ` (${formatRemainingDuration(timedItemExpiries[wep.id])})` : ' (SAVAŞ ARENASI)'}</button>`;
                 } else if (isOwned) {
-                    btnHtml = `<button type="button" onclick="equipArenaWeapon('${wep.id}')" class="w-full py-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-400 hover:to-amber-500 text-white font-extrabold text-[11px] shadow transition active:scale-95">SİLAHI KUŞAN</button>`;
+                    btnHtml = `<button type="button" onclick="equipArenaWeapon('${wep.id}')" class="w-full py-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-400 hover:to-amber-500 text-white font-extrabold text-[11px] shadow transition active:scale-95">SİLAHI KUŞAN${isTimed && timedItemExpiries[wep.id] ? ` (${formatRemainingDuration(timedItemExpiries[wep.id])})` : ''}</button>`;
                 } else {
-                    btnHtml = `<button type="button" onclick="buyArenaMarketWeapon('${wep.id}')" class="w-full py-1.5 rounded-lg ${canAfford ? 'bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'} font-extrabold text-[11px] shadow transition active:scale-95">🪙 ${wep.marketPrice} SATIN AL & KUŞAN</button>`;
+                    btnHtml = `<button type="button" onclick="buyArenaMarketWeapon('${wep.id}')" class="w-full py-1.5 rounded-lg ${canAfford ? 'bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'} font-extrabold text-[11px] shadow transition active:scale-95">🪙 ${wep.marketPrice} ${isTimed ? '3 GÜNLÜK AL & KUŞAN' : 'SATIN AL & KUŞAN'}</button>`;
                 }
 
                 const card = document.createElement('div');
-                card.className = `rounded-xl p-2.5 bg-slate-900/85 border ${isEquipped ? 'border-orange-400 shadow-lg shadow-orange-950/50' : 'border-slate-700/80'} flex flex-col justify-between gap-2`;
+                card.className = `rounded-xl p-2.5 bg-slate-900/85 border ${isEquipped ? 'border-orange-400 shadow-lg shadow-orange-950/50' : isTimed ? 'border-cyan-500/60' : 'border-slate-700/80'} flex flex-col justify-between gap-2`;
                 card.innerHTML = `
                     <div class="flex items-center gap-2.5">
                         <div class="w-12 h-12 rounded-xl overflow-hidden border border-slate-700 shrink-0">${buildGunPreviewSVG(wep)}</div>
                         <div class="min-w-0">
                             <div class="text-xs font-extrabold text-white truncate">${wep.name}</div>
                             <div class="text-[10px] text-orange-200 font-semibold leading-tight">${wep.desc}</div>
-                            <div class="mt-0.5 text-[10px] font-bold text-amber-300">Hasar: ${wep.damage} | 🪙 ${wep.marketPrice} (Sadece Savaş Mapı)</div>
+                            <div class="mt-0.5 text-[10px] font-bold text-amber-300">Hasar: ${wep.damage} | 🪙 ${wep.marketPrice}${remText}</div>
                         </div>
                     </div>
                     ${btnHtml}
@@ -7512,9 +8072,11 @@
             SKILLS.forEach((sk) => {
                 const isOwned = ownedSkills.includes(sk.id);
                 const canAfford = curG >= sk.price;
+                const isTimed = Boolean(sk.durationDays);
+                const remText = isTimed && isOwned && timedItemExpiries[sk.id] ? ` (${formatRemainingDuration(timedItemExpiries[sk.id])})` : '';
                 const btnHtml = isOwned
-                    ? `<button type="button" disabled class="w-full py-1.5 rounded-lg bg-emerald-600/35 border border-emerald-400/60 text-emerald-200 font-extrabold text-[11px] cursor-default">✓ YETENEK AÇILDI (YUVA ${sk.keyLabel})</button>`
-                    : `<button type="button" onclick="buySkill('${sk.id}')" class="w-full py-1.5 rounded-lg ${canAfford ? 'bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'} font-extrabold text-[11px] shadow transition active:scale-95">🪙 ${sk.price} YETENEĞİ AÇ</button>`;
+                    ? `<button type="button" disabled class="w-full py-1.5 rounded-lg bg-emerald-600/35 border border-emerald-400/60 text-emerald-200 font-extrabold text-[11px] cursor-default">✓ YETENEK AÇILDI (YUVA ${sk.keyLabel})${remText}</button>`
+                    : `<button type="button" onclick="buySkill('${sk.id}')" class="w-full py-1.5 rounded-lg ${canAfford ? 'bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'} font-extrabold text-[11px] shadow transition active:scale-95">🪙 ${sk.price} 3 GÜNLÜK YETENEK AÇ</button>`;
 
                 const card = document.createElement('div');
                 card.className = `rounded-xl p-2.5 bg-slate-900/85 border ${isOwned ? 'border-cyan-400 shadow-lg shadow-cyan-950/50' : 'border-slate-700/80'} flex flex-col justify-between gap-2`;
@@ -7524,7 +8086,7 @@
                         <div class="min-w-0">
                             <div class="text-xs font-extrabold text-white truncate">${sk.name}</div>
                             <div class="text-[10px] text-slate-300 leading-snug">${sk.desc}</div>
-                            <div class="mt-0.5 text-[10px] font-bold text-amber-300">🪙 ${sk.price} Altın</div>
+                            <div class="mt-0.5 text-[10px] font-bold text-amber-300">🪙 ${sk.price} Altın | ⏳ 3 Gün Süreli</div>
                         </div>
                     </div>
                     ${btnHtml}
@@ -7539,25 +8101,27 @@
                 const isOwned = car.price === 0 || ownedCars.includes(car.id);
                 const isEquipped = equippedCar === car.id;
                 const canAfford = curG >= car.price;
+                const isTimed = Boolean(car.durationDays);
+                const remText = isTimed && isOwned && timedItemExpiries[car.id] ? ` | ⏳ ${formatRemainingDuration(timedItemExpiries[car.id])}` : (isTimed ? ' | ⏳ 3 Gün Süreli' : '');
 
                 let btnHtml = '';
                 if (isEquipped) {
-                    btnHtml = `<button type="button" disabled class="w-full py-1.5 rounded-lg bg-emerald-600/35 border border-emerald-400/60 text-emerald-200 font-extrabold text-[11px] cursor-default">✓ SEÇİLİ ARAÇ (ÇÖL & ŞEHİR PİSTİ)</button>`;
+                    btnHtml = `<button type="button" disabled class="w-full py-1.5 rounded-lg bg-emerald-600/35 border border-emerald-400/60 text-emerald-200 font-extrabold text-[11px] cursor-default">✓ SEÇİLİ ARAÇ${isTimed && timedItemExpiries[car.id] ? ` (${formatRemainingDuration(timedItemExpiries[car.id])})` : ' (ÇÖL & ŞEHİR PİSTİ)'}</button>`;
                 } else if (isOwned) {
-                    btnHtml = `<button type="button" onclick="equipCar('${car.id}')" class="w-full py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-extrabold text-[11px] shadow transition active:scale-95">ARACI SEÇ</button>`;
+                    btnHtml = `<button type="button" onclick="equipCar('${car.id}')" class="w-full py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-extrabold text-[11px] shadow transition active:scale-95">ARACI SEÇ${isTimed && timedItemExpiries[car.id] ? ` (${formatRemainingDuration(timedItemExpiries[car.id])})` : ''}</button>`;
                 } else {
-                    btnHtml = `<button type="button" onclick="buyAndEquipCar('${car.id}')" class="w-full py-1.5 rounded-lg ${canAfford ? 'bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'} font-extrabold text-[11px] shadow transition active:scale-95">🪙 ${car.price} SATIN AL & SEÇ</button>`;
+                    btnHtml = `<button type="button" onclick="buyAndEquipCar('${car.id}')" class="w-full py-1.5 rounded-lg ${canAfford ? 'bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'} font-extrabold text-[11px] shadow transition active:scale-95">🪙 ${car.price} ${isTimed ? '3 GÜNLÜK AL & SEÇ' : 'SATIN AL & SEÇ'}</button>`;
                 }
 
                 const card = document.createElement('div');
-                card.className = `rounded-xl p-2.5 bg-slate-900/85 border ${isEquipped ? 'border-amber-400 shadow-lg shadow-amber-950/50' : 'border-slate-700/80'} flex flex-col justify-between gap-2`;
+                card.className = `rounded-xl p-2.5 bg-slate-900/85 border ${isEquipped ? 'border-amber-400 shadow-lg shadow-amber-950/50' : isTimed ? 'border-cyan-500/60' : 'border-slate-700/80'} flex flex-col justify-between gap-2`;
                 card.innerHTML = `
                     <div class="flex items-center gap-2.5">
                         <div class="w-11 h-11 rounded-xl overflow-hidden border border-slate-700 shrink-0">${buildCarPreviewSVG(car)}</div>
                         <div class="min-w-0">
                             <div class="text-xs font-extrabold text-white truncate">${car.name}</div>
                             <div class="text-[10px] text-amber-200 font-semibold truncate">${car.desc}</div>
-                            <div class="mt-0.5 text-[10px] font-bold ${car.price === 0 ? 'text-emerald-400' : 'text-amber-300'}">${car.price === 0 ? 'ÜCRETSİZ' : `🪙 ${car.price} Altın (Sadece Araba Pisti)`}</div>
+                            <div class="mt-0.5 text-[10px] font-bold ${car.price === 0 ? 'text-emerald-400' : 'text-amber-300'}">${car.price === 0 ? 'ÜCRETSİZ' : `🪙 ${car.price} Altın${remText}`}</div>
                         </div>
                     </div>
                     ${btnHtml}
@@ -7572,29 +8136,31 @@
             const isOwned = item.price === 0 || ownedOutfits.includes(item.id);
             const isEquipped = equippedOutfit[marketTab] === item.id;
             const canAfford = curG >= item.price;
+            const isTimed = Boolean(item.durationDays);
+            const remText = isTimed && isOwned && timedItemExpiries[item.id] ? ` | ⏳ ${formatRemainingDuration(timedItemExpiries[item.id])}` : (isTimed ? ' | ⏳ 3 Gün Süreli' : '');
 
             let btnHtml = '';
             if (isEquipped) {
                 btnHtml = `
                 <div class="flex gap-1.5">
-                    <button type="button" disabled class="flex-1 py-1.5 rounded-lg bg-emerald-600/35 border border-emerald-400/60 text-emerald-200 font-extrabold text-[11px] cursor-default">✓ KUŞANILDI</button>
+                    <button type="button" disabled class="flex-1 py-1.5 rounded-lg bg-emerald-600/35 border border-emerald-400/60 text-emerald-200 font-extrabold text-[11px] cursor-default">✓ KUŞANILDI${isTimed && timedItemExpiries[item.id] ? ` (${formatRemainingDuration(timedItemExpiries[item.id])})` : ''}</button>
                     <button type="button" onclick="unequipOutfit()" class="px-2.5 py-1.5 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white font-extrabold text-[11px] shadow transition active:scale-95">ÇIKAR</button>
                 </div>`;
             } else if (isOwned) {
-                btnHtml = `<button type="button" onclick="equipOutfit('${item.id}')" class="w-full py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-extrabold text-[11px] shadow transition active:scale-95">KUŞAN</button>`;
+                btnHtml = `<button type="button" onclick="equipOutfit('${item.id}')" class="w-full py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-extrabold text-[11px] shadow transition active:scale-95">KUŞAN${isTimed && timedItemExpiries[item.id] ? ` (${formatRemainingDuration(timedItemExpiries[item.id])})` : ''}</button>`;
             } else {
-                btnHtml = `<button type="button" onclick="buyAndEquipOutfit('${item.id}')" class="w-full py-1.5 rounded-lg ${canAfford ? 'bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'} font-extrabold text-[11px] shadow transition active:scale-95">🪙 ${item.price} SATIN AL & KUŞAN</button>`;
+                btnHtml = `<button type="button" onclick="buyAndEquipOutfit('${item.id}')" class="w-full py-1.5 rounded-lg ${canAfford ? 'bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'} font-extrabold text-[11px] shadow transition active:scale-95">🪙 ${item.price} ${isTimed ? '3 GÜNLÜK AL & KUŞAN' : 'SATIN AL & KUŞAN'}</button>`;
             }
 
             const card = document.createElement('div');
-            card.className = `rounded-xl p-2.5 bg-slate-900/85 border ${isEquipped ? 'border-emerald-400 shadow-lg shadow-emerald-950/50' : 'border-slate-700/80'} flex flex-col justify-between gap-2`;
+            card.className = `rounded-xl p-2.5 bg-slate-900/85 border ${isEquipped ? 'border-emerald-400 shadow-lg shadow-emerald-950/50' : isTimed ? 'border-cyan-500/60' : 'border-slate-700/80'} flex flex-col justify-between gap-2`;
             card.innerHTML = `
                 <div class="flex items-center gap-2.5">
                     <div class="w-11 h-11 rounded-xl overflow-hidden border border-slate-700 shrink-0">${buildOutfitPreviewSVG(item, marketTab)}</div>
                     <div class="min-w-0">
                         <div class="text-xs font-extrabold text-white truncate">${item.name || 'Özel Kostüm'}</div>
                         <div class="text-[10px] text-sky-300 font-semibold truncate">${item.desc || ''}</div>
-                        <div class="mt-0.5 text-[10px] font-bold ${item.price === 0 ? 'text-emerald-400' : 'text-amber-300'}">${item.price === 0 ? 'ÜCRETSİZ' : `🪙 ${item.price} Altın`}</div>
+                        <div class="mt-0.5 text-[10px] font-bold ${item.price === 0 ? 'text-emerald-400' : 'text-amber-300'}">${item.price === 0 ? 'ÜCRETSİZ' : `🪙 ${item.price} Altın${remText}`}</div>
                     </div>
                 </div>
                 ${btnHtml}
@@ -7604,6 +8170,7 @@
     }
 
     window.openMarketModal = function () {
+        cleanupExpiredTimedItems(false);
         marketTab = gameMode === 'bumper' ? 'cars' : gameMode === 'zombie' ? 'guns' : gameMode === 'battle' ? 'arena' : gameMode === 'parkour' ? 'parkour' : selectedGender;
         document.getElementById('market-feedback').textContent = '';
         updateGoldUI();
@@ -7733,6 +8300,9 @@
         }
         spendCurrentGold(gun.marketPrice);
         if (!ownedZombieGuns.includes(gunId)) ownedZombieGuns.push(gunId);
+        if (gun.durationDays) {
+            timedItemExpiries[gunId] = Date.now() + gun.durationDays * 24 * 60 * 60 * 1000;
+        }
         equippedZombieGun = gunId;
         zombieWeaponLevels[gunId] = 1;
         zombieAmmoState[gunId] = { clip: gun.magSize || 30, reserve: gun.reserveMax || 120 };
@@ -7743,7 +8313,7 @@
         renderMarketItems();
         if (fb) {
             fb.className = 'text-[10px] sm:text-[11px] font-bold text-emerald-300';
-            fb.textContent = `${gun.name} satın alındı ve kuşanıldı!`;
+            fb.textContent = `${gun.name} (3 Günlük) satın alındı ve kuşanıldı!`;
         }
         playTone(680, 0.28, 'triangle', 0.24, 1120);
     };
@@ -7780,6 +8350,9 @@
         }
         spendCurrentGold(wep.marketPrice);
         if (!ownedArenaWeapons.includes(wepId)) ownedArenaWeapons.push(wepId);
+        if (wep.durationDays) {
+            timedItemExpiries[wepId] = Date.now() + wep.durationDays * 24 * 60 * 60 * 1000;
+        }
         equippedArenaWeapon = wepId;
         saveEconomyState();
         if (gameMode === 'battle') {
@@ -7827,6 +8400,9 @@
         }
         spendCurrentGold(car.price);
         if (!ownedCars.includes(carId)) ownedCars.push(carId);
+        if (car.durationDays) {
+            timedItemExpiries[carId] = Date.now() + car.durationDays * 24 * 60 * 60 * 1000;
+        }
         equippedCar = carId;
         saveEconomyState();
         if (gameMode === 'bumper') {
@@ -7891,6 +8467,9 @@
         }
         spendCurrentGold(item.price);
         if (!ownedOutfits.includes(outfitId)) ownedOutfits.push(outfitId);
+        if (item.durationDays) {
+            timedItemExpiries[outfitId] = Date.now() + item.durationDays * 24 * 60 * 60 * 1000;
+        }
         equippedOutfit[marketTab] = outfitId;
         if (selectedGender !== marketTab) selectGender(marketTab);
         shieldCharges = item.shieldCharges || 0;
@@ -7920,11 +8499,14 @@
         }
         spendCurrentGold(sk.price);
         ownedSkills.push(skillId);
+        if (sk.durationDays) {
+            timedItemExpiries[skillId] = Date.now() + sk.durationDays * 24 * 60 * 60 * 1000;
+        }
         saveEconomyState();
         renderMarketItems();
         if (fb) {
             fb.className = 'text-[10px] sm:text-[11px] font-bold text-cyan-300';
-            fb.textContent = `${sk.name} açıldı!`;
+            fb.textContent = `${sk.name} (3 Günlük) açıldı!`;
         }
         playTone(720, 0.3, 'triangle', 0.22, 1180);
     };
@@ -8182,6 +8764,9 @@
 
     function update(dt) {
         if (!gameActive || !playerMesh) return;
+        if (Object.keys(timedItemExpiries).length > 0 && Math.random() < dt * 0.5) {
+            cleanupExpiredTimedItems(true);
+        }
 
         if (keys.KeyQ || keys.ArrowLeft) player.yaw += 2.1 * dt;
         if (keys.KeyE && gameMode !== 'zombie') player.yaw -= 2.1 * dt;
@@ -9249,24 +9834,25 @@
                 battleStagePortal.mesh.userData.portalDisc.rotation.z += dt * 2.4;
                 const distToPortal = Math.hypot(player.x - battleStagePortal.x, player.z - battleStagePortal.z);
                 const remSec = Math.max(0, Math.ceil(battleStagePortal.timer));
+                const targetStage = battleStagePortal.nextStage || (battleStage + 1);
                 const compass = document.getElementById('exit-compass');
                 if (compass) {
                     compass.classList.remove('hidden');
-                    compass.textContent = `🚪 2. BÖLÜM KAPISI: ${Math.round(distToPortal)}m (${remSec}s)`;
+                    compass.textContent = `🚪 ${targetStage}. BÖLÜM KAPISI: ${Math.round(distToPortal)}m (${remSec}s)`;
                 }
                 if (distToPortal < 2.6) {
                     scene.remove(battleStagePortal.mesh);
                     battleStagePortal = null;
                     if (compass) compass.classList.add('hidden');
                     playTone(540, 0.55, 'triangle', 0.28, 1240);
-                    generateBattleArena(2, true);
+                    generateBattleArena(targetStage, true);
                     return;
                 }
                 if (battleStagePortal.timer <= 0) {
                     scene.remove(battleStagePortal.mesh);
                     battleStagePortal = null;
                     if (compass) compass.classList.add('hidden');
-                    setBanner('⏳ 1 dakika doldu! 2. Bölüm geçit kapısı kayboldu.', 'bg-rose-400');
+                    setBanner(`⏳ 1 dakika doldu! ${targetStage}. Bölüm geçit kapısı kayboldu.`, 'bg-rose-400');
                 }
             }
 
@@ -9285,7 +9871,9 @@
                 if (Math.hypot(player.x - drop.x, player.z - drop.z) < 1.8) {
                     drop.collected = true;
                     drop.mesh.visible = false;
-                    if (drop.kind === 'weapon') {
+                    if (drop.kind === 'gold') {
+                        addCurrentGold(drop.amount || 20);
+                    } else if (drop.kind === 'weapon') {
                         if (!ownedArenaWeapons.includes(drop.itemId)) ownedArenaWeapons.push(drop.itemId);
                         equippedArenaWeapon = drop.itemId;
                         attachWeaponToPlayer(drop.itemId);
@@ -9300,7 +9888,9 @@
                     saveEconomyState();
                     renderInventoryPanel();
                     playTone(760, 0.35, 'triangle', 0.26, 1280);
-                    setBanner(`🎁 BOSS GANİMETİ ALINDI: ${drop.label}! (Envantere eklendi)`, 'bg-emerald-300');
+                    setBanner(drop.kind === 'gold'
+                        ? `🎁 BOSS SANDIĞINDAN ÇIKTI: ${drop.label}!`
+                        : `🎁 BOSS SANDIĞINDAN ÇIKTI: ${drop.label}! (Envantere eklendi)`, 'bg-emerald-300');
                 }
             });
 
@@ -9365,6 +9955,19 @@
                 if (arenaBoss.meleeCd > 0) arenaBoss.meleeCd -= dt;
                 if (arenaBoss.fireballCd > 0) arenaBoss.fireballCd -= dt;
                 if (arenaBoss.aoeCd > 0) arenaBoss.aoeCd -= dt;
+                if (arenaBoss.dashCd > 0) arenaBoss.dashCd -= dt;
+                if (arenaBoss.summonCd > 0) arenaBoss.summonCd -= dt;
+
+                // Yavaş pasif can yenileme (Boss hasar aldığında yavaşça iyileşir)
+                if (arenaBoss.hp > 0 && arenaBoss.hp < arenaBoss.maxHp) {
+                    const regen = (arenaBoss.regenRate || 14) * dt;
+                    arenaBoss.hp = Math.min(arenaBoss.maxHp, arenaBoss.hp + regen);
+                    const regenRatio = Math.max(0.01, arenaBoss.hp / arenaBoss.maxHp);
+                    if (arenaBoss.mesh.userData.hpFill) {
+                        arenaBoss.mesh.userData.hpFill.scale.x = regenRatio;
+                        arenaBoss.mesh.userData.hpFill.position.x = -(1 - regenRatio) * 1.54;
+                    }
+                }
 
                 if (!arenaBoss.provoked) {
                     const pdx = arenaBoss.patrolTarget.x - arenaBoss.x;
@@ -9390,25 +9993,76 @@
                     }
                     arenaBoss.mesh.rotation.y = Math.atan2(bdx, bdz);
 
-                    if (arenaBoss.fireballCd <= 0 && distToBoss < 28) {
-                        arenaBoss.fireballCd = 3.2;
-                        const fOrb = new THREE.Mesh(
-                            new THREE.SphereGeometry(0.45, 12, 12),
-                            new THREE.MeshBasicMaterial({ color: 0xf97316 })
-                        );
+                    // Yeni Yetenek 1: Üçlü Yelpaze Ateş/Enerji Küresi Yaylımı
+                    if (arenaBoss.fireballCd <= 0 && distToBoss < 30) {
+                        arenaBoss.fireballCd = 3.4;
+                        const baseAngle = Math.atan2(bdx, bdz);
+                        const orbColor = battleStage >= 4 ? 0x38bdf8 : battleStage === 3 ? 0xfbbf24 : 0xf97316;
                         const by = getTerrainHeightAt(arenaBoss.x, arenaBoss.z) + 2.4;
-                        fOrb.position.set(arenaBoss.x, by, arenaBoss.z);
-                        addWorldMesh(fOrb);
-                        enemyProjectiles.push({
-                            x: arenaBoss.x,
-                            z: arenaBoss.z,
-                            vx: (bdx / (distToBoss || 1)) * 13.5,
-                            vz: (bdz / (distToBoss || 1)) * 13.5,
-                            damage: 24,
-                            life: 2.2,
-                            mesh: fOrb
+                        [-0.24, 0, 0.24].forEach((spreadAng) => {
+                            const ang = baseAngle + spreadAng;
+                            const fOrb = new THREE.Mesh(
+                                new THREE.SphereGeometry(0.42, 12, 12),
+                                new THREE.MeshBasicMaterial({ color: orbColor })
+                            );
+                            fOrb.position.set(arenaBoss.x, by, arenaBoss.z);
+                            addWorldMesh(fOrb);
+                            enemyProjectiles.push({
+                                x: arenaBoss.x,
+                                z: arenaBoss.z,
+                                vx: Math.sin(ang) * 14.0,
+                                vz: Math.cos(ang) * 14.0,
+                                damage: 22,
+                                life: 2.3,
+                                mesh: fOrb
+                            });
                         });
                         playMonsterRarrRuRR(1.0);
+                    }
+
+                    // Yeni Yetenek 2: Gölge Işınlanması / Hızlı Atılım (Oyuncu uzaktaysa yanına sıçrar)
+                    if (arenaBoss.dashCd <= 0 && distToBoss > 11 && distToBoss < 34) {
+                        arenaBoss.dashCd = 9.5;
+                        const targetDashX = player.x - (bdx / (distToBoss || 1)) * 4.2;
+                        const targetDashZ = player.z - (bdz / (distToBoss || 1)) * 4.2;
+                        if (canMoveTo(targetDashX, targetDashZ, 1.2)) {
+                            arenaBoss.x = targetDashX;
+                            arenaBoss.z = targetDashZ;
+                            playTone(280, 0.32, 'sawtooth', 0.26, 620);
+                            setBanner(`⚡ ${arenaBoss.name} GÖLGE ATILIMI İLE YANINA IŞINLANDI!`, 'bg-amber-400');
+                        }
+                    }
+
+                    // Yeni Yetenek 3: Muhafız Çağırma (Savaş sırasında 2 yeni muhafız yaratık çağırır)
+                    if (arenaBoss.summonCd <= 0 && battleMonsters.length < 32) {
+                        arenaBoss.summonCd = 16.0;
+                        const summonPool = battleStage >= 4
+                            ? STAGE4_CELESTIAL_MONSTER_TYPES
+                            : battleStage === 3
+                                ? STAGE3_EGYPT_MONSTER_TYPES
+                                : ARENA_MONSTER_TYPES;
+                        for (let sIdx = 0; sIdx < 2; sIdx++) {
+                            const sType = summonPool[sIdx % summonPool.length];
+                            const sx = arenaBoss.x + (sIdx === 0 ? -3.2 : 3.2);
+                            const sz = arenaBoss.z + 2.4;
+                            if (canMoveTo(sx, sz, 0.8)) {
+                                const sMesh = createArenaMonsterMesh(sType);
+                                sMesh.position.set(sx, getTerrainHeightAt(sx, sz), sz);
+                                addWorldMesh(sMesh);
+                                battleMonsters.push({
+                                    id: 'boss_sum_' + Date.now() + '_' + sIdx,
+                                    ...sType,
+                                    hp: sType.maxHp,
+                                    x: sx,
+                                    z: sz,
+                                    mesh: sMesh,
+                                    attackCd: 0,
+                                    patrolTarget: { x: player.x, z: player.z }
+                                });
+                            }
+                        }
+                        playTone(460, 0.35, 'triangle', 0.24, 220);
+                        setBanner(`🌀 ${arenaBoss.name} YARDIMCI MUHAFIZLAR ÇAĞIRDI!`, 'bg-purple-400');
                     }
 
                     if (arenaBoss.aoeCd <= 0 && distToBoss < 9.5 && arenaBoss.aoeChargeTimer <= 0) {
