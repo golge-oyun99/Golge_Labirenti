@@ -123,8 +123,8 @@
             <div class="h-4 w-px bg-slate-700"></div>
             <div>
                 <div class="text-[8px] text-slate-400 uppercase tracking-wider">Altın</div>
-                <div class="text-xs sm:text-sm font-extrabold text-amber-300 flex items-center gap-0.5">
-                    <span>🪙</span><span id="hud-gold">0</span>
+                <div class="text-xs sm:text-sm font-extrabold text-amber-300 flex items-center gap-1">
+                    <span class="inline-block w-3.5 h-3.5 rounded-full bg-gradient-to-br from-yellow-200 via-yellow-400 to-amber-500 border border-yellow-100 shadow-[0_0_5px_rgba(250,204,21,0.85)] shrink-0"></span><span id="hud-gold">0</span>
                 </div>
             </div>
             <div id="hud-shield-box" class="hidden flex items-center gap-1">
@@ -154,6 +154,7 @@
                     <div class="text-[8px] text-slate-400 uppercase tracking-wider">Oda</div>
                     <div class="flex items-center gap-1 pointer-events-auto">
                         <span id="hud-room-code" class="text-[10px] font-extrabold text-purple-300 tracking-wider">----</span>
+                        <span id="hud-room-pin" class="hidden px-1 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-[8px] font-extrabold text-amber-300">🔒 ----</span>
                         <button type="button" onclick="copyRoomCode()" class="px-1.5 py-0.5 rounded bg-purple-600/40 hover:bg-purple-500/60 text-[8px] text-white font-bold transition">Kopyala</button>
                     </div>
                 </div>
@@ -202,6 +203,11 @@
             <button type="button" onclick="openMarketModal()" title="Kıyafet, Araba, Silah & Yetenek Marketi" class="pointer-events-auto glass-panel px-2 py-1 rounded-xl border-amber-400/60 hover:border-amber-300 bg-amber-500/15 text-[11px] font-extrabold text-amber-300 shadow-lg transition shrink-0 flex items-center gap-1">
                 <span>🛍️</span><span class="hidden sm:inline">Market</span>
             </button>
+            <!-- Oyun İçi Küçük Sohbet Kanalı Butonu -->
+            <button type="button" onclick="toggleInGameChat()" title="Oyun İçi Sohbet (Tuş: T)" class="pointer-events-auto relative glass-panel px-2 py-1 rounded-xl border-purple-400/60 hover:border-purple-300 bg-purple-500/15 text-[11px] font-extrabold text-purple-200 shadow-lg transition shrink-0 flex items-center gap-1">
+                <span>💬</span><span class="hidden sm:inline">Sohbet</span>
+                <span id="chat-unread-badge" class="hidden w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+            </button>
             <!-- Oyun İçi Açılır/Kapanır Karecikli Envanter Butonu -->
             <button type="button" onclick="toggleInventoryPanel()" title="Envanter (Tuş: I)" class="pointer-events-auto glass-panel px-2.5 py-1 rounded-xl border-cyan-400/60 hover:border-cyan-300 bg-cyan-500/15 text-[11px] font-extrabold text-cyan-200 shadow-lg transition shrink-0 flex items-center gap-1.5">
                 <svg viewBox="0 0 24 24" class="w-4 h-4 text-cyan-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1">
@@ -236,6 +242,28 @@
             </button>
         </div>
         <div id="inventory-list" class="modal-scroll overflow-y-auto space-y-2.5 pr-0.5 text-[11px]"></div>
+    </div>
+
+    <!-- OYUN İÇİ KÜÇÜK SOHBET KANALI -->
+    <div id="ingame-chat-box" class="hidden absolute bottom-28 sm:bottom-14 left-2 z-30 w-64 sm:w-72 glass-panel rounded-2xl p-2 border-purple-400/50 shadow-2xl flex flex-col pointer-events-auto">
+        <div class="flex items-center justify-between pb-1 mb-1 border-b border-slate-700/80">
+            <div class="flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <span id="ingame-chat-title" class="text-[10px] font-black text-purple-300 tracking-wide">💬 OYUN SOHBETİ (T)</span>
+            </div>
+            <button type="button" onclick="toggleInGameChat(false)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-rose-600/80 text-slate-300 hover:text-white font-bold text-[9px] transition">
+                ✕
+            </button>
+        </div>
+        <div id="ingame-chat-messages" class="modal-scroll h-24 sm:h-28 overflow-y-auto space-y-1 pr-1 text-[10px] leading-snug mb-1.5">
+            <div class="text-slate-400 italic">Sohbet kanalı hazır! Mesaj yazmak için aşağıyı kullan veya T tuşuna bas.</div>
+        </div>
+        <form onsubmit="sendInGameChatMessage(event)" class="flex items-center gap-1">
+            <input id="ingame-chat-input" type="text" maxlength="90" placeholder="Mesaj yaz..." class="flex-1 min-w-0 px-2 py-1 rounded-lg bg-slate-950/90 border border-slate-700 text-[10px] text-white placeholder-slate-500 focus:outline-none focus:border-purple-400">
+            <button type="submit" class="px-2 py-1 rounded-lg bg-purple-600 hover:bg-purple-500 active:scale-95 text-white font-extrabold text-[10px] transition shrink-0">
+                Gönder
+            </button>
+        </form>
     </div>
 
     <!-- ZOMBİ EVİ YAKINLIK ETKİLEŞİM BİLDİRİMİ -->
@@ -358,10 +386,10 @@
                     <div id="saved-progress-badge" class="hidden px-2 py-1 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[10px] font-bold">
                         Bölüm 1
                     </div>
-                    <button type="button" onclick="openMarketModal()" title="Kıyafet, Araba, Silah & Yetenek Marketi" class="px-2.5 py-1.5 rounded-xl font-extrabold text-xs border border-amber-400/60 bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 shadow transition flex items-center gap-1">
+                    <button type="button" onclick="openMarketModal()" title="Kıyafet, Araba, Silah & Yetenek Marketi" class="px-2.5 py-1.5 rounded-xl font-extrabold text-xs border border-amber-400/60 bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 shadow transition flex items-center gap-1.5">
                         <span>🛍️</span>
                         <span>Market</span>
-                        <span class="px-1.5 py-0.5 rounded-md bg-slate-950/70 text-amber-300">🪙 <span id="menu-gold-amount">0</span></span>
+                        <span class="px-1.5 py-0.5 rounded-md bg-slate-950/85 border border-amber-400/60 text-amber-300 inline-flex items-center gap-1.5"><span class="w-4 h-4 rounded-sm bg-slate-900 border border-amber-400/70 flex items-center justify-center shrink-0"><span class="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-yellow-200 via-yellow-400 to-amber-500 border border-yellow-100 block"></span></span><span id="menu-gold-amount">0</span></span>
                     </button>
                     <button id="btn-gender-female" type="button" onclick="selectGender('female')" class="px-2.5 py-1.5 rounded-xl font-bold text-xs border border-pink-400 bg-pink-500/25 text-pink-200 shadow transition">
                         ♀ Kız (6)
@@ -443,40 +471,58 @@
                     </button>
                 </div>
 
-                <div class="bg-slate-900/75 border border-purple-500/30 rounded-xl p-2.5 flex flex-col justify-between">
+                <div class="bg-slate-900/75 border border-purple-500/40 rounded-xl p-2.5 flex flex-col justify-between">
                     <div class="flex flex-wrap items-center justify-between gap-1 mb-1.5">
                         <span class="text-[11px] font-bold text-purple-400 uppercase tracking-wider">🌐 Online Oda</span>
-                        <div class="flex flex-wrap gap-1">
-                            <button id="mp-btn-maze" type="button" onclick="setMpRoomMode('maze')" class="px-1.5 py-0.5 rounded-md text-[9px] font-bold border border-slate-700 bg-slate-900 text-slate-300 transition">
-                                🏰 Klasik
-                            </button>
-                            <button id="mp-btn-battle" type="button" onclick="setMpRoomMode('battle')" class="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold border border-amber-400 bg-amber-500/25 text-amber-200 transition">
-                                ⚔️ Savaş
-                            </button>
-                            <button id="mp-btn-parkour" type="button" onclick="setMpRoomMode('parkour')" class="px-1.5 py-0.5 rounded-md text-[9px] font-bold border border-slate-700 bg-slate-900 text-slate-300 transition">
-                                🏔️ Dağ
-                            </button>
-                            <button id="mp-btn-bumper" type="button" onclick="setMpRoomMode('bumper')" class="px-1.5 py-0.5 rounded-md text-[9px] font-bold border border-slate-700 bg-slate-900 text-slate-300 transition">
-                                🏎️ Araba
-                            </button>
-                            <button id="mp-btn-zombie" type="button" onclick="setMpRoomMode('zombie')" class="px-1.5 py-0.5 rounded-md text-[9px] font-bold border border-slate-700 bg-slate-900 text-slate-300 transition">
-                                🧟 Zombi
-                            </button>
-                        </div>
+                        <button type="button" onclick="openRoomsModal()" class="px-2 py-0.5 rounded-md bg-purple-600/35 hover:bg-purple-500/50 border border-purple-400/60 text-[9px] font-extrabold text-purple-200 transition flex items-center gap-1">
+                            <span>📋 Odalar</span>
+                            <span id="lobby-rooms-count" class="px-1 rounded bg-slate-950 text-amber-300">0</span>
+                        </button>
                     </div>
-                    <div class="flex gap-1.5">
-                        <button type="button" onclick="createMultiplayerRoom()" class="flex-1 py-1.5 px-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-bold text-[11px] shadow transition active:scale-95">
+                    <div class="flex flex-wrap gap-1 mb-1.5">
+                        <button id="mp-btn-maze" type="button" onclick="setMpRoomMode('maze')" class="px-1.5 py-0.5 rounded-md text-[9px] font-bold border border-slate-700 bg-slate-900 text-slate-300 transition">
+                            🏰 Klasik
+                        </button>
+                        <button id="mp-btn-battle" type="button" onclick="setMpRoomMode('battle')" class="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold border border-amber-400 bg-amber-500/25 text-amber-200 transition">
+                            ⚔️ Savaş
+                        </button>
+                        <button id="mp-btn-parkour" type="button" onclick="setMpRoomMode('parkour')" class="px-1.5 py-0.5 rounded-md text-[9px] font-bold border border-slate-700 bg-slate-900 text-slate-300 transition">
+                            🏔️ Dağ
+                        </button>
+                        <button id="mp-btn-bumper" type="button" onclick="setMpRoomMode('bumper')" class="px-1.5 py-0.5 rounded-md text-[9px] font-bold border border-slate-700 bg-slate-900 text-slate-300 transition">
+                            🏎️ Araba
+                        </button>
+                        <button id="mp-btn-zombie" type="button" onclick="setMpRoomMode('zombie')" class="px-1.5 py-0.5 rounded-md text-[9px] font-bold border border-slate-700 bg-slate-900 text-slate-300 transition">
+                            🧟 Zombi
+                        </button>
+                    </div>
+                    <div class="flex gap-1 mb-1.5">
+                        <input id="create-room-pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="4 Haneli Şifre (İsteğe bağlı)" class="w-full px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-[10px] text-amber-200 placeholder-slate-500 focus:outline-none focus:border-purple-400">
+                        <button type="button" onclick="createMultiplayerRoom()" class="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-bold text-[10px] shadow transition active:scale-95 shrink-0">
                             + Oda Kur
                         </button>
-                        <div class="flex flex-1 gap-1">
-                            <input id="room-code-input" type="text" maxlength="6" placeholder="Kod" class="w-full px-1.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-[11px] text-center uppercase tracking-widest text-white focus:outline-none focus:border-emerald-400">
-                            <button type="button" onclick="joinMultiplayerRoom()" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] transition active:scale-95">
-                                Katıl
-                            </button>
-                        </div>
+                    </div>
+                    <div class="flex gap-1">
+                        <input id="room-code-input" type="text" maxlength="6" placeholder="Oda Kodu" class="w-full px-1.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-[10px] text-center uppercase tracking-widest text-white focus:outline-none focus:border-emerald-400">
+                        <input id="room-join-pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="Şifre" class="w-16 px-1.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-[10px] text-center tracking-widest text-amber-200 focus:outline-none focus:border-amber-400">
+                        <button type="button" onclick="joinMultiplayerRoom()" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10px] transition active:scale-95 shrink-0">
+                            Katıl
+                        </button>
                     </div>
                     <div id="mp-status-msg" class="text-[10px] text-amber-300 mt-1 hidden"></div>
                 </div>
+            </div>
+
+            <!-- LOBİDE CANLI AKTİF ODALAR ŞERİDİ -->
+            <div class="mt-2.5 pt-2 border-t border-slate-800/80">
+                <div class="flex items-center justify-between mb-1.5">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span class="text-[11px] font-extrabold text-purple-300 uppercase tracking-wider">Aktif Online Odalar (Giriş Yapmak İçin Tıkla)</span>
+                    </div>
+                    <button type="button" onclick="refreshActiveRoomsList()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-cyan-300 transition">🔄 Yenile</button>
+                </div>
+                <div id="lobby-rooms-strip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1.5 max-h-24 overflow-y-auto modal-scroll pr-0.5"></div>
             </div>
 
             <div class="mt-2.5 pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
@@ -486,6 +532,42 @@
                 <button type="button" onclick="openPrivacyModal()" class="px-2.5 py-1 rounded-lg border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 font-bold transition">
                     📜 Gizlilik Sözleşmesi
                 </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AKTİF ODALAR & 4 HANELİ ŞİFRE GİRİŞ MODALI -->
+    <div id="rooms-modal" class="hidden absolute inset-0 z-40 flex items-center justify-center bg-slate-950/92 backdrop-blur-md p-3">
+        <div class="glass-panel max-w-2xl w-full rounded-2xl p-4 sm:p-5 border-purple-500/50 shadow-2xl flex flex-col max-h-[85vh]">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-8 h-8 rounded-xl bg-purple-500/20 border border-purple-400/60 flex items-center justify-center text-base shrink-0">🌐</span>
+                    <div class="min-w-0">
+                        <h2 class="text-sm sm:text-lg font-black text-purple-300 truncate">AKTİF ONLİNE ODALAR</h2>
+                        <p class="text-[10px] text-slate-400">Açık odalara doğrudan gir veya 4 haneli şifreli odaların şifresini gir.</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="refreshActiveRoomsList()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold text-xs transition">🔄 Yenile</button>
+                    <button type="button" onclick="closeRoomsModal()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs transition">✕ Kapat</button>
+                </div>
+            </div>
+
+            <div id="rooms-modal-list" class="modal-scroll overflow-y-auto space-y-2 pr-1 flex-1"></div>
+
+            <!-- 4 Haneli Şifre İsteme Alanı -->
+            <div id="room-pin-prompt-box" class="hidden mt-3 pt-3 border-t border-slate-800 bg-slate-900/90 p-3 rounded-xl border border-amber-400/50">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <div id="pin-prompt-title" class="text-xs font-extrabold text-amber-300">🔒 Şifreli Oda Girişi</div>
+                        <div class="text-[10px] text-slate-400">Oda sahibinin belirlediği 4 haneli şifreyi gir:</div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <input id="modal-pin-input" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="••••" class="w-24 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-amber-400/60 text-center text-sm font-black tracking-[0.35em] text-amber-300 focus:outline-none">
+                        <button type="button" onclick="confirmPinAndJoinRoom()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow transition">Giriş Yap</button>
+                    </div>
+                </div>
+                <div id="pin-prompt-error" class="text-[11px] font-bold text-rose-400 mt-1.5 hidden"></div>
             </div>
         </div>
     </div>
@@ -545,8 +627,10 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <div class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-amber-400/50 text-amber-300 font-extrabold text-xs flex items-center gap-1">
-                        <span>🪙</span>
+                    <div class="px-2.5 py-1.5 rounded-lg bg-slate-900 border-2 border-amber-400/75 text-amber-300 font-black text-xs flex items-center gap-1.5 shadow-inner">
+                        <span class="w-5 h-5 rounded-md bg-slate-950 border border-amber-400/60 flex items-center justify-center shrink-0">
+                            <span class="w-3.5 h-3.5 rounded-full bg-gradient-to-br from-yellow-200 via-yellow-400 to-amber-500 border border-yellow-100 shadow-[0_0_6px_rgba(250,204,21,0.9)] block"></span>
+                        </span>
                         <span id="market-gold-amount">0</span>
                     </div>
                     <button type="button" onclick="closeMarketModal()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white font-extrabold text-xs shadow-lg flex items-center gap-1 transition">
@@ -577,7 +661,7 @@
                         🎒 Dağ Parkuru Eşyası
                     </button>
                     <button id="mkt-tab-skills" type="button" onclick="switchMarketTab('skills')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-800/70 text-cyan-300 transition">
-                        ✨ Yetenekler (8)
+                        ✨ Yetenekler (6 - Savaş Mapı)
                     </button>
                 </div>
                 <div id="market-feedback" class="text-[10px] sm:text-[11px] font-bold text-emerald-300"></div>
@@ -673,14 +757,12 @@
     };
 
     const SKILLS = [
-        { id: 'invisibility', name: 'Görünmezlik', desc: '5 sn iblislere görünmez ol (Tuş: 1) [3 Gün]', icon: '👻', price: 1000, durationDays: 3, cooldown: 14, keyLabel: '1' },
-        { id: 'blink', name: 'Uzağa Sıçrama', desc: 'Baktığın yöne hızla ışınlan (Tuş: 2) [3 Gün]', icon: '⚡', price: 1000, durationDays: 3, cooldown: 9, keyLabel: '2' },
-        { id: 'freeze', name: '5 Sn Dondurma', desc: 'Yaratıkları 5 sn dondur (Tuş: 3) [3 Gün]', icon: '❄️', price: 1000, durationDays: 3, cooldown: 16, keyLabel: '3' },
-        { id: 'shield_dome', name: 'Geçici Kalkan', desc: 'Bulunduğun yere 6 sn mavi kubbe kur (Tuş: 4) [3 Gün]', icon: '🛡️', price: 1200, durationDays: 3, cooldown: 20, keyLabel: '4' },
-        { id: 'magnet', name: 'Altın & Kristal Çekimi', desc: 'Yakındaki altın ve kristalleri çek (Tuş: 5) [3 Gün]', icon: '🧲', price: 1200, durationDays: 3, cooldown: 15, keyLabel: '5' },
-        { id: 'heal_burst', name: 'Can & Enerji Yenileme', desc: '+45 HP ve %100 Enerji yenile (Tuş: 6) [3 Gün]', icon: '💖', price: 1200, durationDays: 3, cooldown: 18, keyLabel: '6' },
-        { id: 'meteor_nova', name: 'Ateş Patlaması (Savaş)', desc: 'Çevrendeki yaratıklara 65 alan hasarı vur (Tuş: 7) [3 Gün]', icon: '🔥', price: 1350, durationDays: 3, cooldown: 14, keyLabel: '7' },
-        { id: 'speed_aura', name: 'Rüzgar Kanatları', desc: '6 sn süper hız ve sınırsız enerji kazan (Tuş: 8) [3 Gün]', icon: '🪽', price: 1400, durationDays: 3, cooldown: 16, keyLabel: '8' }
+        { id: 'invisibility', name: 'Görünmezlik', desc: '5 sn yaratıklara görünmez ol (Tuş: 1 - Sadece Savaş Mapı) [3 Gün]', icon: '👻', price: 1000, durationDays: 3, cooldown: 14, keyLabel: '1' },
+        { id: 'blink', name: 'Uzağa Sıçrama', desc: 'Baktığın yöne hızla ışınlan (Tuş: 2 - Sadece Savaş Mapı) [3 Gün]', icon: '⚡', price: 1000, durationDays: 3, cooldown: 9, keyLabel: '2' },
+        { id: 'freeze', name: '5 Sn Dondurma', desc: 'Yaratıkları 5 sn dondur (Tuş: 3 - Sadece Savaş Mapı) [3 Gün]', icon: '❄️', price: 1000, durationDays: 3, cooldown: 16, keyLabel: '3' },
+        { id: 'shield_dome', name: 'Geçici Kalkan', desc: 'Bulunduğun yere 6 sn mavi kubbe kur (Tuş: 4 - Sadece Savaş Mapı) [3 Gün]', icon: '🛡️', price: 1200, durationDays: 3, cooldown: 20, keyLabel: '4' },
+        { id: 'heal_burst', name: 'Can & Enerji Yenileme', desc: '+45 HP ve %100 Enerji yenile (Tuş: 5 - Sadece Savaş Mapı) [3 Gün]', icon: '💖', price: 1200, durationDays: 3, cooldown: 18, keyLabel: '5' },
+        { id: 'meteor_nova', name: 'Ateş Patlaması (Savaş)', desc: 'Çevrendeki yaratıklara 65 alan hasarı vur (Tuş: 6 - Sadece Savaş Mapı) [3 Gün]', icon: '🔥', price: 1350, durationDays: 3, cooldown: 14, keyLabel: '6' }
     ];
 
     const CARS = [
@@ -737,7 +819,12 @@
         { type: 'skeleton', name: 'İskelet Savaşçı', maxHp: 85, damage: 12, speed: 1.75, bodyColor: 0xe2e8f0, eyeColor: 0x38bdf8, scale: 1.0 },
         { type: 'zombie', name: 'Lanetli Zombi', maxHp: 110, damage: 15, speed: 1.35, bodyColor: 0x15803d, eyeColor: 0xfacc15, scale: 1.08 },
         { type: 'imp', name: 'Küçük İblis', maxHp: 75, damage: 14, speed: 2.1, bodyColor: 0x991b1b, eyeColor: 0xfef08a, scale: 0.85 },
-        { type: 'slime', name: 'Zehirli Balçık', maxHp: 95, damage: 11, speed: 1.45, bodyColor: 0x10b981, eyeColor: 0xffffff, scale: 1.15 }
+        { type: 'slime', name: 'Zehirli Balçık', maxHp: 95, damage: 11, speed: 1.45, bodyColor: 0x10b981, eyeColor: 0xffffff, scale: 1.15 },
+        { type: 'golem', name: 'Kaya Golemi', maxHp: 195, damage: 22, speed: 1.15, bodyColor: 0x57534e, eyeColor: 0xf97316, scale: 1.28, goldReward: 5 },
+        { type: 'wraith', name: 'Gölge Hayaleti', maxHp: 90, damage: 17, speed: 2.35, bodyColor: 0x4c1d95, eyeColor: 0xa855f7, scale: 1.05, goldReward: 4 },
+        { type: 'minotaur', name: 'Boynuzlu Minotor', maxHp: 165, damage: 20, speed: 1.65, bodyColor: 0x7f1d1d, eyeColor: 0xfbbf24, scale: 1.24, goldReward: 5 },
+        { type: 'spider', name: 'Dev Zehir Örümceği', maxHp: 80, damage: 15, speed: 2.45, bodyColor: 0x18181b, eyeColor: 0xef4444, scale: 1.05, goldReward: 4 },
+        { type: 'scorpion', name: 'Zırhlı Çöl Akrebi', maxHp: 130, damage: 18, speed: 1.85, bodyColor: 0xb45309, eyeColor: 0x22d3ee, scale: 1.14, goldReward: 4 }
     ];
 
     const STAGE3_EGYPT_MONSTER_TYPES = [
@@ -912,8 +999,7 @@
     let invisibilityTimer = 0;
     let freezeMonstersTimer = 0;
     let tempDomeTimer = 0;
-    let speedAuraTimer = 0;
-    let skillCooldowns = { invisibility: 0, blink: 0, freeze: 0, shield_dome: 0, magnet: 0, heal_burst: 0, meteor_nova: 0, speed_aura: 0 };
+    let skillCooldowns = { invisibility: 0, blink: 0, freeze: 0, shield_dome: 0, heal_burst: 0, meteor_nova: 0 };
 
     let gameMode = 'maze';
     let mpRoomMode = 'battle';
@@ -1151,7 +1237,7 @@
                     <div>
                         <div class="flex items-center justify-between">
                             <span class="text-[9px] font-bold text-cyan-400">YUVA ${i + 1}</span>
-                            <span class="text-[9px] text-amber-300 font-bold">🪙 ${slotTotalGold}</span>
+                            <span class="text-[9px] text-amber-300 font-bold inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-slate-900 border border-amber-400/60 flex items-center justify-center"><span class="w-2 h-2 rounded-full bg-gradient-to-br from-yellow-200 via-yellow-400 to-amber-500 block"></span></span>${slotTotalGold}</span>
                         </div>
                         <div class="text-xs font-extrabold text-white truncate">${slot.username}</div>
                         <div class="text-[9px] text-slate-400">Bölüm ${slot.savedLevel || 1}</div>
@@ -1258,6 +1344,7 @@
         applyAccountSnapshot(matchedSlot);
         document.getElementById('auth-modal').classList.add('hidden');
         document.getElementById('start-modal').classList.remove('hidden');
+        refreshActiveRoomsList();
         startLobbyMusic();
     };
 
@@ -1291,6 +1378,7 @@
         applyAccountSnapshot(slot);
         document.getElementById('auth-modal').classList.add('hidden');
         document.getElementById('start-modal').classList.remove('hidden');
+        refreshActiveRoomsList();
         startLobbyMusic();
     };
 
@@ -1339,8 +1427,14 @@
             clearInterval(respawnInterval);
             respawnInterval = null;
         }
+        respawnSecondsLeft = 0;
         const box = document.getElementById('respawn-countdown-box');
         if (box) box.classList.add('hidden');
+        const retryBtn = document.getElementById('btn-retry-level');
+        if (retryBtn) {
+            retryBtn.disabled = false;
+            retryBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
     }
 
     window.activateOutfitShield = function () {
@@ -1416,14 +1510,230 @@
 
     let isMultiplayer = false;
     let roomCode = '';
+    let roomPin = '';
     let myPlayerId = 'p_' + Math.random().toString(36).substring(2, 9);
     let mpChannel = null;
+    let lobbyDirectoryChannel = null;
     let peerInstance = null;
     let peerConnections = {};
     let remotePlayers = {};
     let mpSyncTimer = 0;
+    let roomHeartbeatTimer = 0;
     let isRoomHost = false;
     let bossSyncTimer = 0;
+    let activeRoomsDirectory = {};
+    let pendingPinRoom = null;
+    const ROOMS_DIRECTORY_KEY = 'golge_labirenti_rooms_dir_v1';
+
+    const MODE_LABELS = {
+        maze: '🏰 Klasik Labirent',
+        battle: '⚔️ Altın Savaş Mapı',
+        parkour: '🏔️ Dağ Parkuru',
+        bumper: '🏎️ Çöl & Şehir Yarışı',
+        zombie: '🧟 Zombi Evi'
+    };
+
+    function readRoomsDirectoryFromStorage() {
+        try {
+            const raw = localStorage.getItem(ROOMS_DIRECTORY_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === 'object') {
+                    Object.assign(activeRoomsDirectory, parsed);
+                }
+            }
+        } catch (e) {}
+        const now = Date.now();
+        let changed = false;
+        Object.keys(activeRoomsDirectory).forEach((c) => {
+            if (!activeRoomsDirectory[c] || now - (activeRoomsDirectory[c].updatedAt || 0) > 25000) {
+                delete activeRoomsDirectory[c];
+                changed = true;
+            }
+        });
+        if (changed) writeRoomsDirectoryToStorage();
+    }
+
+    function writeRoomsDirectoryToStorage() {
+        try {
+            localStorage.setItem(ROOMS_DIRECTORY_KEY, JSON.stringify(activeRoomsDirectory));
+        } catch (e) {}
+    }
+
+    function announceHostedRoom(closing = false) {
+        if (!isMultiplayer || !isRoomHost || !roomCode) return;
+        readRoomsDirectoryFromStorage();
+        if (closing) {
+            delete activeRoomsDirectory[roomCode];
+            writeRoomsDirectoryToStorage();
+            if (lobbyDirectoryChannel) {
+                try { lobbyDirectoryChannel.postMessage({ type: 'room_closed', code: roomCode }); } catch (e) {}
+            }
+            return;
+        }
+        const info = {
+            code: roomCode,
+            hostName: (currentUser && currentUser.username) || 'Oyuncu',
+            mode: gameMode,
+            hasPin: Boolean(roomPin && roomPin.length === 4),
+            pin: roomPin || '',
+            playersCount: Object.keys(remotePlayers).length + 1,
+            updatedAt: Date.now()
+        };
+        activeRoomsDirectory[roomCode] = info;
+        writeRoomsDirectoryToStorage();
+        if (lobbyDirectoryChannel) {
+            try { lobbyDirectoryChannel.postMessage({ type: 'room_announce', room: info }); } catch (e) {}
+        }
+    }
+
+    function initLobbyDirectorySync() {
+        if ('BroadcastChannel' in window && !lobbyDirectoryChannel) {
+            lobbyDirectoryChannel = new BroadcastChannel('golge_labirenti_lobby_dir');
+            lobbyDirectoryChannel.onmessage = (ev) => {
+                const msg = ev.data;
+                if (!msg) return;
+                if (msg.type === 'room_announce' && msg.room && msg.room.code) {
+                    activeRoomsDirectory[msg.room.code] = msg.room;
+                    writeRoomsDirectoryToStorage();
+                    renderActiveRoomsUI();
+                } else if (msg.type === 'room_closed' && msg.code) {
+                    delete activeRoomsDirectory[msg.code];
+                    writeRoomsDirectoryToStorage();
+                    renderActiveRoomsUI();
+                } else if (msg.type === 'room_query' && isMultiplayer && isRoomHost) {
+                    announceHostedRoom(false);
+                }
+            };
+        }
+        refreshActiveRoomsList();
+    }
+
+    window.refreshActiveRoomsList = function () {
+        readRoomsDirectoryFromStorage();
+        if (lobbyDirectoryChannel) {
+            try { lobbyDirectoryChannel.postMessage({ type: 'room_query' }); } catch (e) {}
+        }
+        renderActiveRoomsUI();
+    };
+
+    function renderActiveRoomsUI() {
+        readRoomsDirectoryFromStorage();
+        const rooms = Object.values(activeRoomsDirectory).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        const countBadge = document.getElementById('lobby-rooms-count');
+        if (countBadge) countBadge.textContent = String(rooms.length);
+
+        const strip = document.getElementById('lobby-rooms-strip');
+        if (strip) {
+            if (rooms.length === 0) {
+                strip.innerHTML = `<div class="col-span-full text-[10px] text-slate-400 bg-slate-950/60 border border-slate-800 rounded-lg px-2.5 py-2 text-center">Şu anda açık oda yok. Sağ üstten <strong>+ Oda Kur</strong> butonuna basarak 4 haneli şifreli veya şifresiz oda kurabilirsin!</div>`;
+            } else {
+                strip.innerHTML = rooms.map((r) => `
+                    <button type="button" onclick="selectRoomFromList('${r.code}')" class="text-left rounded-lg p-2 bg-slate-950/85 hover:bg-purple-950/50 border border-purple-500/40 hover:border-purple-400 transition flex items-center justify-between gap-1.5">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1">
+                                <span class="text-[11px] font-black text-purple-300 tracking-wider">${r.code}</span>
+                                ${r.hasPin ? `<span class="px-1 py-0.2 rounded bg-amber-500/20 text-amber-300 text-[9px] font-extrabold">🔒 Şifreli</span>` : `<span class="px-1 py-0.2 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-extrabold">🔓 Açık</span>`}
+                            </div>
+                            <div class="text-[9px] text-slate-300 truncate">${MODE_LABELS[r.mode] || r.mode} • 👤 ${r.hostName}</div>
+                        </div>
+                        <span class="px-2 py-1 rounded bg-emerald-600/80 text-white font-extrabold text-[9px] shrink-0">Katıl (${r.playersCount || 1})</span>
+                    </button>
+                `).join('');
+            }
+        }
+
+        const modalList = document.getElementById('rooms-modal-list');
+        if (modalList) {
+            if (rooms.length === 0) {
+                modalList.innerHTML = `<div class="text-xs text-slate-400 bg-slate-900/80 border border-slate-800 rounded-xl p-4 text-center">Henüz aktif bir online oda bulunmuyor. Ana menüden yeni bir oda kurabilirsin!</div>`;
+            } else {
+                modalList.innerHTML = rooms.map((r) => `
+                    <div class="rounded-xl p-3 bg-slate-900/85 border border-slate-700/90 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-sm font-black text-purple-300 tracking-widest">${r.code}</span>
+                                <span class="px-2 py-0.5 rounded-md ${r.hasPin ? 'bg-amber-500/20 border border-amber-400/50 text-amber-300' : 'bg-emerald-500/20 border border-emerald-400/50 text-emerald-300'} text-[10px] font-extrabold">
+                                    ${r.hasPin ? '🔒 4 Haneli Şifreli' : '🔓 Şifresiz Açık Oda'}
+                                </span>
+                            </div>
+                            <div class="text-xs text-slate-300 mt-0.5">${MODE_LABELS[r.mode] || r.mode} &nbsp;|&nbsp; Oda Sahibi: <strong class="text-white">${r.hostName}</strong> &nbsp;|&nbsp; Oyuncu: <strong class="text-sky-300">${r.playersCount || 1}</strong></div>
+                        </div>
+                        <button type="button" onclick="selectRoomFromList('${r.code}')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-xs shadow transition active:scale-95">
+                            Odaya Gir →
+                        </button>
+                    </div>
+                `).join('');
+            }
+        }
+    }
+
+    window.openRoomsModal = function () {
+        pendingPinRoom = null;
+        const pinBox = document.getElementById('room-pin-prompt-box');
+        if (pinBox) pinBox.classList.add('hidden');
+        refreshActiveRoomsList();
+        document.getElementById('rooms-modal').classList.remove('hidden');
+    };
+
+    window.closeRoomsModal = function () {
+        document.getElementById('rooms-modal').classList.add('hidden');
+    };
+
+    window.selectRoomFromList = function (code) {
+        readRoomsDirectoryFromStorage();
+        const r = activeRoomsDirectory[code];
+        const codeInput = document.getElementById('room-code-input');
+        if (codeInput) codeInput.value = code;
+
+        if (r && r.hasPin) {
+            pendingPinRoom = r;
+            const roomsModal = document.getElementById('rooms-modal');
+            if (roomsModal) roomsModal.classList.remove('hidden');
+            const pinBox = document.getElementById('room-pin-prompt-box');
+            const pinTitle = document.getElementById('pin-prompt-title');
+            const pinErr = document.getElementById('pin-prompt-error');
+            const pinInp = document.getElementById('modal-pin-input');
+            if (pinTitle) pinTitle.textContent = `🔒 "${code}" Odası İçin 4 Haneli Şifre`;
+            if (pinErr) pinErr.classList.add('hidden');
+            if (pinInp) { pinInp.value = ''; setTimeout(() => pinInp.focus(), 60); }
+            if (pinBox) pinBox.classList.remove('hidden');
+        } else {
+            closeRoomsModal();
+            ensureAudio();
+            enterMultiplayerSession(code, false, (r && r.mode) || mpRoomMode, '');
+            setBanner(`${code} odasına katıldın!`, 'bg-emerald-400');
+        }
+    };
+
+    window.confirmPinAndJoinRoom = function () {
+        if (!pendingPinRoom) return;
+        const pinInp = document.getElementById('modal-pin-input');
+        const pinErr = document.getElementById('pin-prompt-error');
+        const enteredPin = (pinInp && pinInp.value ? pinInp.value : '').trim();
+        if (!/^\d{4}$/.test(enteredPin)) {
+            if (pinErr) {
+                pinErr.textContent = 'Lütfen 4 haneli rakamdan oluşan oda şifresini girin!';
+                pinErr.classList.remove('hidden');
+            }
+            return;
+        }
+        if (pendingPinRoom.pin && enteredPin !== pendingPinRoom.pin) {
+            if (pinErr) {
+                pinErr.textContent = '❌ Hatalı 4 haneli şifre! Tekrar deneyin.';
+                pinErr.classList.remove('hidden');
+            }
+            playTone(180, 0.2, 'sawtooth', 0.16, 110);
+            return;
+        }
+        const targetCode = pendingPinRoom.code;
+        const targetMode = pendingPinRoom.mode || mpRoomMode;
+        pendingPinRoom = null;
+        closeRoomsModal();
+        ensureAudio();
+        enterMultiplayerSession(targetCode, false, targetMode, enteredPin);
+        setBanner(`${targetCode} şifreli odasına katıldın!`, 'bg-emerald-400');
+    };
 
     let scene, camera, renderer, ambientLight, dirLight, flashLight;
     let worldMeshes = [];
@@ -2163,8 +2473,8 @@
                     ${!isUnlocked ? `<div class="absolute inset-0 bg-slate-950/65 flex items-center justify-center text-xs font-black text-amber-300">🔒</div>` : ''}
                 </div>
                 <div class="font-extrabold text-[11px] sm:text-xs text-white leading-tight">${char.name}</div>
-                <div class="text-[9px] ${isUnlocked ? 'text-slate-400' : 'text-amber-300 font-bold'} leading-tight truncate w-full">
-                    ${isUnlocked ? char.title : `🪙 ${char.price}`}
+                <div class="text-[9px] ${isUnlocked ? 'text-slate-400' : 'text-amber-300 font-bold'} leading-tight truncate w-full flex items-center justify-center gap-1">
+                    ${isUnlocked ? char.title : `<span class="w-3.5 h-3.5 rounded-sm bg-slate-950 border border-amber-400/70 inline-flex items-center justify-center shrink-0"><span class="w-2 h-2 rounded-full bg-gradient-to-br from-yellow-200 via-yellow-400 to-amber-500 block"></span></span><span>${char.price}</span>`}
                 </div>
             `;
             card.onclick = () => {
@@ -3032,7 +3342,6 @@
         const boneMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35 });
         const capeMat = new THREE.MeshStandardMaterial({ color: 0x1a050b, roughness: 0.85, side: THREE.DoubleSide });
 
-        // Bacaklar ve pençeli ayaklar
         const leftLeg = new THREE.Group();
         leftLeg.position.set(-0.22, 0.92, 0);
         const lThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.48, 10), skinMat);
@@ -3059,7 +3368,6 @@
         rightLeg.add(rFoot);
         group.add(rightLeg);
 
-        // Kaslı gövde, kaburga zırhı ve omuzluklar
         const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.22, 0.26, 12), armorMat);
         pelvis.position.y = 0.98;
         group.add(pelvis);
@@ -3084,13 +3392,11 @@
             group.add(spine);
         }
 
-        // Dalgalanan karanlık pelerin
         const cape = new THREE.Mesh(new THREE.BoxGeometry(0.88, 1.48, 0.04), capeMat);
         cape.position.set(0, 1.18, -0.32);
         cape.rotation.x = 0.22;
         group.add(cape);
 
-        // Boyun, gerçekçi iblis kafatası, kaş kemeri, dişli çene ve kıvrımlı boynuzlar
         const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.22, 10), skinMat);
         neck.position.set(0, 1.98, 0.06);
         group.add(neck);
@@ -3128,7 +3434,6 @@
             headGroup.add(eye);
         });
 
-        // Kıvrımlı ikili boynuzlar
         [-1, 1].forEach((side) => {
             const hornBase = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.48, 8), hornMat);
             hornBase.position.set(side * 0.22, 0.3, -0.02);
@@ -3144,7 +3449,6 @@
         });
         group.add(headGroup);
 
-        // Omuzluklu kollar ve uzun pençeli eller
         function buildDemonArm(side) {
             const armPivot = new THREE.Group();
             armPivot.position.set(side * 0.48, 1.82, 0.06);
@@ -3212,14 +3516,199 @@
         group.add(auraRing);
 
         const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.14), new THREE.MeshBasicMaterial({ color: 0x090d16, side: THREE.DoubleSide }));
-        hpBg.position.set(0, mType.type.includes('wolf') ? 1.35 : 2.38, 0);
+        hpBg.position.set(0, (mType.type.includes('wolf') || mType.type === 'spider' || mType.type === 'scorpion') ? 1.35 : 2.38, 0);
         group.add(hpBg);
 
         const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 0.09), new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide }));
-        hpFill.position.set(0, mType.type.includes('wolf') ? 1.35 : 2.38, 0.01);
+        hpFill.position.set(0, (mType.type.includes('wolf') || mType.type === 'spider' || mType.type === 'scorpion') ? 1.35 : 2.38, 0.01);
         group.add(hpFill);
 
-        if (mType.type === 'wolf' || mType.type === 'alpha_wolf') {
+        if (mType.type === 'golem') {
+            const rockMat = new THREE.MeshStandardMaterial({ color: mType.bodyColor, roughness: 0.9, flatShading: true });
+            const magmaMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 1.1 });
+
+            [-0.26, 0.26].forEach((lx) => {
+                const leg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.62, 0.3), rockMat);
+                leg.position.set(lx, 0.31, 0);
+                group.add(leg);
+            });
+
+            const torso = new THREE.Mesh(new THREE.DodecahedronGeometry(0.62, 0), rockMat);
+            torso.scale.set(1.15, 1.05, 0.85);
+            torso.position.y = 1.08;
+            group.add(torso);
+
+            const coreCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), magmaMat);
+            coreCrystal.position.set(0, 1.12, 0.42);
+            group.add(coreCrystal);
+
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.36, 0.42), rockMat);
+            head.position.y = 1.78;
+            group.add(head);
+
+            [-0.12, 0.12].forEach((ex) => {
+                const eye = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.06), eyeMat);
+                eye.position.set(ex, 1.8, 0.21);
+                group.add(eye);
+            });
+
+            [-0.64, 0.64].forEach((ax) => {
+                const shoulder = new THREE.Mesh(new THREE.DodecahedronGeometry(0.26, 0), rockMat);
+                shoulder.position.set(ax, 1.38, 0);
+                group.add(shoulder);
+
+                const arm = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.88, 0.28), rockMat);
+                arm.position.set(ax * 1.05, 0.88, 0.16);
+                arm.rotation.x = 0.28;
+                group.add(arm);
+            });
+        } else if (mType.type === 'wraith') {
+            const cloakMat = new THREE.MeshStandardMaterial({
+                color: mType.bodyColor,
+                emissive: 0x3b0764,
+                emissiveIntensity: 0.45,
+                roughness: 0.4,
+                transparent: true,
+                opacity: 0.86
+            });
+            const robe = new THREE.Mesh(new THREE.ConeGeometry(0.48, 1.55, 12), cloakMat);
+            robe.position.y = 0.92;
+            group.add(robe);
+
+            const hood = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), cloakMat);
+            hood.position.set(0, 1.72, 0.04);
+            group.add(hood);
+
+            [-0.09, 0.09].forEach((ex) => {
+                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), eyeMat);
+                eye.position.set(ex, 1.72, 0.24);
+                group.add(eye);
+            });
+
+            [-0.42, 0.42].forEach((ax) => {
+                const ghostArm = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.65, 8), cloakMat);
+                ghostArm.position.set(ax, 1.25, 0.22);
+                ghostArm.rotation.x = 0.85;
+                group.add(ghostArm);
+            });
+        } else if (mType.type === 'minotaur') {
+            const furMat = new THREE.MeshStandardMaterial({ color: mType.bodyColor, roughness: 0.72 });
+            const hornMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.35 });
+            const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.65, roughness: 0.3 });
+
+            [-0.18, 0.18].forEach((lx) => {
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.1, 0.65, 8), furMat);
+                leg.position.set(lx, 0.32, 0);
+                group.add(leg);
+            });
+
+            const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.3, 0.95, 12), furMat);
+            chest.position.y = 1.08;
+            group.add(chest);
+
+            const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.14, 12), bronzeMat);
+            belt.position.y = 0.68;
+            group.add(belt);
+
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.38, 0.46), furMat);
+            head.position.set(0, 1.72, 0.08);
+            group.add(head);
+
+            const noseRing = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.015, 6, 12), bronzeMat);
+            noseRing.position.set(0, 1.62, 0.32);
+            group.add(noseRing);
+
+            [-0.12, 0.12].forEach((ex) => {
+                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), eyeMat);
+                eye.position.set(ex, 1.76, 0.3);
+                group.add(eye);
+            });
+
+            [-0.26, 0.26].forEach((hx) => {
+                const horn = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.52, 8), hornMat);
+                horn.position.set(hx * 1.35, 1.94, 0.08);
+                horn.rotation.z = hx < 0 ? 0.75 : -0.75;
+                group.add(horn);
+            });
+
+            [-0.48, 0.48].forEach((ax) => {
+                const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.72, 8), furMat);
+                arm.position.set(ax, 1.12, 0.16);
+                arm.rotation.x = 0.55;
+                group.add(arm);
+            });
+        } else if (mType.type === 'spider') {
+            const shellMat = new THREE.MeshStandardMaterial({ color: mType.bodyColor, roughness: 0.45, metalness: 0.25 });
+            const stripeMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+
+            const abdomen = new THREE.Mesh(new THREE.SphereGeometry(0.44, 14, 12), shellMat);
+            abdomen.scale.set(0.95, 0.82, 1.25);
+            abdomen.position.set(0, 0.46, -0.34);
+            group.add(abdomen);
+
+            const mark = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.06, 0.32), stripeMat);
+            mark.position.set(0, 0.82, -0.34);
+            group.add(mark);
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), shellMat);
+            head.position.set(0, 0.42, 0.28);
+            group.add(head);
+
+            [-0.1, -0.04, 0.04, 0.1].forEach((ex) => {
+                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), eyeMat);
+                eye.position.set(ex, 0.46, 0.53);
+                group.add(eye);
+            });
+
+            [-0.25, -0.05, 0.15, 0.32].forEach((lz) => {
+                [-1, 1].forEach((side) => {
+                    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.022, 0.78, 6), shellMat);
+                    leg.position.set(side * 0.46, 0.28, lz);
+                    leg.rotation.z = side * 0.75;
+                    group.add(leg);
+                });
+            });
+        } else if (mType.type === 'scorpion') {
+            const chitinMat = new THREE.MeshStandardMaterial({ color: mType.bodyColor, roughness: 0.38, metalness: 0.35 });
+            const stingerMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.85 });
+
+            const body = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.26, 0.88), chitinMat);
+            body.position.set(0, 0.32, 0);
+            group.add(body);
+
+            [-0.12, 0.12].forEach((ex) => {
+                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.038, 6, 6), eyeMat);
+                eye.position.set(ex, 0.38, 0.44);
+                group.add(eye);
+            });
+
+            [-0.36, 0.36].forEach((cx) => {
+                const clawArm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.52), chitinMat);
+                clawArm.position.set(cx, 0.34, 0.54);
+                clawArm.rotation.y = cx < 0 ? -0.25 : 0.25;
+                group.add(clawArm);
+            });
+
+            for (let t = 0; t < 4; t++) {
+                const seg = new THREE.Mesh(new THREE.SphereGeometry(0.13 - t * 0.015, 8, 8), chitinMat);
+                const ang = t * 0.45;
+                seg.position.set(0, 0.42 + Math.sin(ang) * 0.55, -0.44 - Math.cos(ang) * 0.22 + t * 0.08);
+                group.add(seg);
+            }
+            const stinger = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.26, 6), stingerMat);
+            stinger.position.set(0, 0.98, -0.18);
+            stinger.rotation.x = 1.2;
+            group.add(stinger);
+
+            [-0.22, 0, 0.22].forEach((lz) => {
+                [-1, 1].forEach((side) => {
+                    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.024, 0.52, 6), chitinMat);
+                    leg.position.set(side * 0.42, 0.2, lz);
+                    leg.rotation.z = side * 0.65;
+                    group.add(leg);
+                });
+            });
+        } else if (mType.type === 'wolf' || mType.type === 'alpha_wolf') {
             const furMat = new THREE.MeshStandardMaterial({ color: mType.bodyColor, roughness: 0.7 });
             const wolfBody = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.44, 0.96), furMat);
             wolfBody.position.set(0, 0.48, 0);
@@ -3433,7 +3922,6 @@
                 group.add(arm);
             });
 
-            // Yuvarlak kalkan (sol kol) ve parlayan mavi kılıç (sağ kol)
             const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 16), steelMat);
             shield.rotation.x = Math.PI / 2;
             shield.position.set(-0.42, 0.95, 0.42);
@@ -3513,7 +4001,6 @@
             head.position.set(0, 1.54, 0.19);
             group.add(head);
 
-            // Belirgin çökük elmacık kemikleri, burun, çene ve alın kırışıklıkları
             const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.3), zSkinMat);
             jaw.position.set(0, 1.38, 0.23);
             group.add(jaw);
@@ -3550,7 +4037,6 @@
                 group.add(hair);
             });
 
-            // Belirgin göz çukurları, göz akı ve kanlı zombi göz bebekleri
             const socketMat = new THREE.MeshStandardMaterial({ color: 0x1c0f12, roughness: 0.9 });
             const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
             const irisMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
@@ -3610,7 +4096,6 @@
                 wrist.position.set(-sideSign * 0.03, -0.08, 0.7);
                 pivot.add(wrist);
 
-                // Belirgin el ayası, sırtı ve 5 parmak (4 parmak + başparmak)
                 const palm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.13, 0.13), zSkinMat);
                 palm.position.set(-sideSign * 0.03, -0.08, 0.78);
                 pivot.add(palm);
@@ -3738,7 +4223,6 @@
             side: THREE.DoubleSide
         });
 
-        // Zırhlı bacaklar
         [-0.55, 0.55].forEach((lx) => {
             const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.26, 1.35, 10), armorMat);
             leg.position.set(lx, 0.68, 0);
@@ -3749,7 +4233,6 @@
             group.add(kneeGuard);
         });
 
-        // Gövde ve parlayan göğüs plakaları
         const torso = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 0.88, 2.55, 14), armorMat);
         torso.position.y = 2.45;
         group.add(torso);
@@ -3766,7 +4249,6 @@
         belt.position.y = 1.48;
         group.add(belt);
 
-        // Pelerin ve Bölüm 2/4 kanatları
         const cape = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.8, 0.08), capeMat);
         cape.position.set(0, 2.1, -0.92);
         cape.rotation.x = 0.22;
@@ -3788,7 +4270,6 @@
             });
         }
 
-        // Omuzluklar ve dikenler
         [-1.38, 1.38].forEach((sx) => {
             const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.54, 12, 12), armorMat);
             pauldron.position.set(sx, 3.45, 0);
@@ -3805,7 +4286,6 @@
             group.add(arm);
         });
 
-        // Baş, gözler ve Firavun Nemes Başlığı / Kraliyet Tacı
         const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.76, 1), armorMat);
         head.position.y = 4.25;
         group.add(head);
@@ -3850,7 +4330,6 @@
             });
         }
 
-        // Sağ elde Firavun Asası / Göksel Mızrak / Savaş Baltası
         const weaponHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.6, 8), isStage3 ? trimMat : armorMat);
         weaponHandle.position.set(1.42, 2.2, 1.05);
         weaponHandle.rotation.x = 0.45;
@@ -4549,7 +5028,6 @@
         invisibilityTimer = 0;
         freezeMonstersTimer = 0;
         tempDomeTimer = 0;
-        speedAuraTimer = 0;
         attachWeaponToPlayer(null);
         renderSkillBubbles();
         setBanner(`Bölüm ${lvl}: ${totalCores} kristali topla ve geçiş kapısını aç!`, 'bg-amber-400');
@@ -4585,7 +5063,7 @@
                     ? 'Kızıl Volkan & Obsidyen Vadisi'
                     : 'Engebeli Altın Vadisi';
         document.getElementById('hud-obj-label').textContent = 'Düşmanlar';
-        document.getElementById('hud-cores').textContent = '26 / 26';
+        document.getElementById('hud-cores').textContent = '34 / 34';
         document.getElementById('hud-enemy-label').textContent = isStage4 ? '12000 HP Boss' : isStage3 ? '7500 HP Firavun' : isStage2 ? '4000 HP Boss' : '2500 HP Boss';
         document.getElementById('hud-hunters').textContent = isStage4 ? 'Göksel Ordu' : isStage3 ? 'Mumya Ordusu (3x HP)' : isStage2 ? '250 HP Sürü' : '4 Sürü + Boss';
         document.getElementById('exit-compass').classList.add('hidden');
@@ -4690,6 +5168,73 @@
             addWorldMesh(m);
         });
 
+        function createBattleWallGraffiti(text, subSign, wx, wy, wz, rotY, colorHex = '#fbbf24') {
+            const canvas = document.createElement('canvas');
+            canvas.width = 640;
+            canvas.height = 220;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, 640, 220);
+
+            ctx.save();
+            ctx.translate(320, 96);
+            ctx.rotate(-0.035);
+            ctx.font = '900 58px "Comic Sans MS", "Chalkboard SE", Impact, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
+            ctx.shadowBlur = 10;
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = '#090d16';
+            ctx.strokeText(text, 0, 0);
+            ctx.fillStyle = colorHex;
+            ctx.fillText(text, 0, 0);
+
+            for (let d = -180; d <= 180; d += 45) {
+                const dripLen = 12 + Math.abs(Math.sin(d * 0.17)) * 24;
+                ctx.fillRect(d, 26, 4, dripLen);
+            }
+
+            if (subSign) {
+                ctx.font = 'italic bold 26px Georgia, serif';
+                ctx.fillStyle = '#e0f2fe';
+                ctx.fillText(subSign, 95, 64);
+            }
+            ctx.restore();
+
+            const tex = new THREE.CanvasTexture(canvas);
+            const decalMat = new THREE.MeshBasicMaterial({
+                map: tex,
+                transparent: true,
+                depthWrite: false,
+                polygonOffset: true,
+                polygonOffsetFactor: -2
+            });
+            const decalMesh = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 2.9), decalMat);
+            decalMesh.position.set(wx, wy, wz);
+            decalMesh.rotation.y = rotY;
+            addWorldMesh(decalMesh);
+        }
+
+        const wallEdge = worldHalfSize - 0.76;
+        const primaryColor = isStage4 ? '#38bdf8' : isStage3 ? '#fde047' : isStage2 ? '#fb923c' : '#fbbf24';
+        const dangerColor = isStage4 ? '#c084fc' : isStage3 ? '#f59e0b' : '#ef4444';
+
+        // Kuzey & Güney Surları (İngilizce Yazılar & İmzalar)
+        createBattleWallGraffiti('FIGHT FOR GOLD !', '- Shadow Blade', 0, 2.35, wallEdge, Math.PI, primaryColor);
+        createBattleWallGraffiti('SLAY THE BOSS !', '- Arena King #01', -24, 2.25, wallEdge, Math.PI, dangerColor);
+        createBattleWallGraffiti('NO MERCY HERE !', '- Valkyrie Squad', 24, 2.25, wallEdge, Math.PI, '#f87171');
+
+        createBattleWallGraffiti('RUN OR CONQUER !', '- Dragon Slayer', 0, 2.35, -wallEdge, 0, primaryColor);
+        createBattleWallGraffiti('BEWARE THE LORD !', '- Lost Warrior', -24, 2.25, -wallEdge, 0, dangerColor);
+        createBattleWallGraffiti('GLORY TO HEROES', '- A.K. 2026', 24, 2.25, -wallEdge, 0, '#34d399');
+
+        // Doğu & Batı Surları (İngilizce Yazılar & İmzalar)
+        createBattleWallGraffiti('NEVER GIVE UP !', '- Storm Rider', wallEdge, 2.35, -14, -Math.PI / 2, primaryColor);
+        createBattleWallGraffiti('VICTORY OR DEATH', '- Iron Wolf', wallEdge, 2.25, 16, -Math.PI / 2, dangerColor);
+
+        createBattleWallGraffiti('ENTER THE ARENA !', '- Night Hunter', -wallEdge, 2.35, -14, Math.PI / 2, primaryColor);
+        createBattleWallGraffiti('LEGENDS NEVER DIE', '- Golden Star', -wallEdge, 2.25, 16, Math.PI / 2, '#38bdf8');
+
         for (let r = 0; r < 24; r++) {
             const spot = findOpenSpot(8, 5, []);
             const rw = 1.6 + Math.random() * 1.8;
@@ -4787,14 +5332,14 @@
             traps.push({ x: spot.x, z: spot.z, cooldown: 0, invisibleDrain: true, damage: 22 });
         }
 
-        for (let m = 0; m < 10; m++) {
+        for (let m = 0; m < 18; m++) {
             const stagePool = isStage4
                 ? STAGE4_CELESTIAL_MONSTER_TYPES
                 : isStage3
                     ? STAGE3_EGYPT_MONSTER_TYPES
                     : ARENA_MONSTER_TYPES;
             const baseMType = stagePool[m % stagePool.length];
-            const mType = isStage2 ? { ...baseMType, maxHp: 250, damage: baseMType.damage + 6 } : baseMType;
+            const mType = isStage2 ? { ...baseMType, maxHp: Math.max(250, baseMType.maxHp + 80), damage: baseMType.damage + 6 } : baseMType;
             const spot = findOpenSpot(11, 6, battleMonsters);
             const mMesh = createArenaMonsterMesh(mType);
             mMesh.position.set(spot.x, getTerrainHeightAt(spot.x, spot.z), spot.z);
@@ -4909,7 +5454,6 @@
         invisibilityTimer = 0;
         freezeMonstersTimer = 0;
         tempDomeTimer = 0;
-        speedAuraTimer = 0;
         const startArenaWep = (equippedArenaWeapon && ownedArenaWeapons.includes(equippedArenaWeapon)) ? equippedArenaWeapon : null;
         attachWeaponToPlayer(startArenaWep);
         refreshPlayerOutfitMesh();
@@ -5011,7 +5555,6 @@
 
         const isSteepMountain = pLvl >= 2;
         if (isSteepMountain) {
-            // 2. bölümden itibaren sağ ve solda yükselen gerçek dağ yamaçları ve uçurum duvarları
             for (let mz = 10; mz <= 198; mz += 14) {
                 const prog = Math.max(0, mz / 200);
                 const cliffH = 18 + prog * 46;
@@ -5148,7 +5691,6 @@
             safeZones.push({ x: hz.x, z: hz.z, radius: 2.85, healZone: true });
         });
 
-        const obstacleMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
         const baseObstacles = [
             { x: -1.6 * dirSign, z: 24, r: 0.9 },
             { x: 1.7 * dirSign, z: 34, r: 0.86 },
@@ -5250,7 +5792,6 @@
         invisibilityTimer = 0;
         freezeMonstersTimer = 0;
         tempDomeTimer = 0;
-        speedAuraTimer = 0;
         attachWeaponToPlayer(null);
         refreshPlayerOutfitMesh();
         updatePlayerHpUI();
@@ -5714,7 +6255,6 @@
                     bMesh.position.set(bx, bh / 2, bzz);
                     addWorldMesh(bMesh);
 
-                    // Gökdelenlerin 4 cephesine ışıklı cam pencereler ekle
                     const winMat = new THREE.MeshBasicMaterial({ color: wColors[(idx + Math.abs(bz)) % wColors.length] });
                     const darkWinMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
                     for (let wy = 6; wy < bh - 4; wy += 5.5) {
@@ -5747,7 +6287,6 @@
                 });
             }
 
-            // Tüm düz ve yatay yol kenarlarına kesintisiz sokak lambaları, ağaçlar ve çalılar yerleştir
             const isPointNearRoad = (px, pz, pad = 1.6) => {
                 for (const seg of bumperCityRoadSegments) {
                     if (px > seg.minX - pad && px < seg.maxX + pad && pz > seg.minZ - pad && pz < seg.maxZ + pad) {
@@ -5846,7 +6385,6 @@
             invisibilityTimer = 0;
             freezeMonstersTimer = 0;
             tempDomeTimer = 0;
-            speedAuraTimer = 0;
             attachWeaponToPlayer(null);
             updatePlayerHpUI();
             renderSkillBubbles();
@@ -5895,7 +6433,7 @@
         document.getElementById('mobile-sprint-label').textContent = 'TURBO';
 
         const floorSize = worldHalfSize * 2;
-        const floorGeo = new THREE.PlaneGeometry(floorSize, floorSize, 110, 110);
+        const floorGeo = new THREE.PlaneGeometry(floorSize, floorSize, 130, 130);
         floorGeo.rotateX(-Math.PI / 2);
 
         for (let h = 0; h < 42; h++) {
@@ -5911,14 +6449,67 @@
         }
 
         const posAttr = floorGeo.attributes.position;
+        const vertexColors = new Float32Array(posAttr.count * 3);
+        const cLow = new THREE.Color(0xc87d32);
+        const cMid = new THREE.Color(0xe5a44d);
+        const cHigh = new THREE.Color(0xf7cc7f);
+        const tmpColor = new THREE.Color();
+
         for (let i = 0; i < posAttr.count; i++) {
             const vx = posAttr.getX(i);
             const vz = posAttr.getZ(i);
-            posAttr.setY(i, getTerrainHeightAt(vx, vz));
+            const baseH = getTerrainHeightAt(vx, vz);
+            const ripple = Math.sin(vx * 0.24 + Math.sin(vz * 0.08) * 1.8) * 0.14 + Math.cos(vz * 0.21 + vx * 0.06) * 0.11;
+            const finalY = baseH + ripple;
+            posAttr.setY(i, finalY);
+
+            const shadeT = Math.max(0, Math.min(1, (finalY + 0.2) / 2.2));
+            if (shadeT < 0.5) {
+                tmpColor.lerpColors(cLow, cMid, shadeT * 2);
+            } else {
+                tmpColor.lerpColors(cMid, cHigh, (shadeT - 0.5) * 2);
+            }
+            vertexColors[i * 3] = tmpColor.r;
+            vertexColors[i * 3 + 1] = tmpColor.g;
+            vertexColors[i * 3 + 2] = tmpColor.b;
         }
+        floorGeo.setAttribute('color', new THREE.BufferAttribute(vertexColors, 3));
         floorGeo.computeVertexNormals();
 
-        const sandMat = new THREE.MeshStandardMaterial({ color: 0xeab364, roughness: 0.9, flatShading: true });
+        const sandCanvas = document.createElement('canvas');
+        sandCanvas.width = 256;
+        sandCanvas.height = 256;
+        const sCtx = sandCanvas.getContext('2d');
+        sCtx.fillStyle = '#e6a856';
+        sCtx.fillRect(0, 0, 256, 256);
+        for (let y = 0; y < 256; y += 8) {
+            sCtx.fillStyle = y % 16 === 0 ? 'rgba(255, 226, 168, 0.22)' : 'rgba(166, 98, 34, 0.16)';
+            sCtx.beginPath();
+            for (let x = 0; x <= 256; x += 16) {
+                const wy = y + Math.sin((x / 256) * Math.PI * 2) * 3;
+                if (x === 0) sCtx.moveTo(x, wy);
+                else sCtx.lineTo(x, wy);
+            }
+            sCtx.lineTo(256, y + 6);
+            sCtx.lineTo(0, y + 6);
+            sCtx.closePath();
+            sCtx.fill();
+        }
+        for (let d = 0; d < 900; d++) {
+            sCtx.fillStyle = d % 2 === 0 ? 'rgba(138, 76, 24, 0.25)' : 'rgba(255, 243, 214, 0.28)';
+            sCtx.fillRect((d * 73) % 256, (d * 137) % 256, 2, 2);
+        }
+        const sandTex = new THREE.CanvasTexture(sandCanvas);
+        sandTex.wrapS = THREE.RepeatWrapping;
+        sandTex.wrapT = THREE.RepeatWrapping;
+        sandTex.repeat.set(36, 36);
+
+        const sandMat = new THREE.MeshStandardMaterial({
+            map: sandTex,
+            vertexColors: true,
+            roughness: 0.86,
+            metalness: 0.04
+        });
         addWorldMesh(new THREE.Mesh(floorGeo, sandMat));
 
         const trackRing = new THREE.Mesh(
@@ -6040,7 +6631,6 @@
         invisibilityTimer = 0;
         freezeMonstersTimer = 0;
         tempDomeTimer = 0;
-        speedAuraTimer = 0;
         attachWeaponToPlayer(null);
         updatePlayerHpUI();
         renderSkillBubbles();
@@ -6539,7 +7129,6 @@
 
         buildZombieHouseWallWithWindow(roomOuterX, roomMidZ, false, wallMat, true, winCounterStart);
 
-        // Yan odanın kuzey duvarına asılı 60 Altınlık Dürbünsüz Av Tüfeği ve güney duvarına asılı Tabanca
         createWallMountedWeapon('carbine', roomCenterX, roomMinZ + 0.65, 0, 1.75);
         createWallMountedWeapon('pistol', roomCenterX, roomMaxZ - 0.65, Math.PI, 1.75);
 
@@ -6715,6 +7304,54 @@
         const wallMat = new THREE.MeshStandardMaterial({ color: isMansion ? 0x3f3f46 : 0x5c3a21, roughness: 0.8 });
         let winCounter = 0;
 
+        function createZombieWallGraffiti(text, subSign, wx, wy, wz, rotY, colorHex = '#dc2626') {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 192;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, 512, 192);
+
+            ctx.save();
+            ctx.translate(256, 86);
+            ctx.rotate(-0.045);
+            ctx.font = '900 62px "Comic Sans MS", "Chalkboard SE", Impact, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+            ctx.shadowBlur = 8;
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = '#140305';
+            ctx.strokeText(text, 0, 0);
+            ctx.fillStyle = colorHex;
+            ctx.fillText(text, 0, 0);
+
+            // Kan/boya damla izleri
+            for (let d = -140; d <= 140; d += 38) {
+                const dripLen = 14 + Math.abs(Math.sin(d * 0.13)) * 28;
+                ctx.fillRect(d, 24, 4, dripLen);
+            }
+
+            if (subSign) {
+                ctx.font = 'italic bold 26px Georgia, serif';
+                ctx.fillStyle = '#fde68a';
+                ctx.fillText(subSign, 75, 58);
+            }
+            ctx.restore();
+
+            const tex = new THREE.CanvasTexture(canvas);
+            const decalMat = new THREE.MeshBasicMaterial({
+                map: tex,
+                transparent: true,
+                depthWrite: false,
+                polygonOffset: true,
+                polygonOffsetFactor: -2
+            });
+            const decalMesh = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.75), decalMat);
+            decalMesh.position.set(wx, wy, wz);
+            decalMesh.rotation.y = rotY;
+            addWorldMesh(decalMesh);
+        }
+
         if (!isMansion) {
             [-6, 6].forEach((pos, idx) => {
                 buildZombieHouseWallWithWindow(pos, worldHalfSize, true, wallMat, idx === 0, winCounter++);
@@ -6723,6 +7360,12 @@
             });
 
             createAdjacentSideRoom(false, wallMat, winCounter++);
+
+            // Ev içi duvar yazıları & imzalar
+            createZombieWallGraffiti('RUNNNNN !', '- Survivor #07', 5.8, 3.1, worldHalfSize - 0.62, Math.PI, '#ef4444');
+            createZombieWallGraffiti('HELP ME !', '- Alex was here', -5.8, 3.0, -worldHalfSize + 0.62, 0, '#dc2626');
+            createZombieWallGraffiti("DON'T OPEN !", '- J.K. 2026', worldHalfSize - 0.62, 3.2, 4.5, -Math.PI / 2, '#f87171');
+            createZombieWallGraffiti('THEY ARE COMING', '- Last Night', -worldHalfSize - 4.2, 2.9, -5.38, 0, '#ef4444');
 
             [
                 [-6.8, -6.5, 5.2, 0.75]
@@ -6753,6 +7396,13 @@
             });
 
             createAdjacentSideRoom(true, wallMat, winCounter++);
+
+            // Geniş Malikane duvar yazıları & imzalar
+            createZombieWallGraffiti('RUNNNNN !', '- Survivor #07', 11.5, 3.3, worldHalfSize - 0.62, Math.PI, '#ef4444');
+            createZombieWallGraffiti('HELP ME !', '- Sarah M.', -11.5, 3.1, -worldHalfSize + 0.62, 0, '#dc2626');
+            createZombieWallGraffiti('NO ESCAPE !', '- Shadow Squad', worldHalfSize - 0.62, 3.4, 8.0, -Math.PI / 2, '#f87171');
+            createZombieWallGraffiti('STAY UPSTAIRS!', '- Captain R.', -9.5, 2.6, -6.05, 0, '#fbbf24');
+            createZombieWallGraffiti('HELP US !!', '- Lost Hunter', -worldHalfSize - 4.2, 2.9, -5.38, 0, '#ef4444');
 
             [
                 [-9.5, -6.5, 8.5, 0.85],
@@ -6800,7 +7450,6 @@
         invisibilityTimer = 0;
         freezeMonstersTimer = 0;
         tempDomeTimer = 0;
-        speedAuraTimer = 0;
 
         let startGun = 'pistol';
         if (equippedZombieGun && ownedZombieGuns.includes(equippedZombieGun)) {
@@ -6857,7 +7506,6 @@
         let hitDist = maxDist;
         let lockedOnEnemy = false;
 
-        // Duvar veya engellere kadar mesafeyi hesapla
         for (let d = 1.0; d <= maxDist; d += 0.45) {
             const tx = player.x + sinY * d;
             const tz = player.z + cosY * d;
@@ -6873,7 +7521,6 @@
             }
         }
 
-        // Zombi, yaratık veya dev boss nişan hattında mı kontrol et
         for (const m of battleMonsters) {
             const dx = m.x - player.x;
             const dz = m.z - player.z;
@@ -6984,7 +7631,6 @@
                 } catch (e) {}
             }
 
-            // Tek adet Boss Ödül Sandığı: %85 altın (20/30/50), %5 orta fiyatlı kıyafet/zırh, %5 orta seviye silah, %5 başlangıç eşyası
             const chestX = bx;
             const chestZ = bz - 1.6;
             const roll = Math.random();
@@ -6996,7 +7642,6 @@
             } else if (roll < 0.85) {
                 dropSpec = { kind: 'gold', amount: 50, color: 0xf59e0b, label: '🪙 50 Altın Kesesi' };
             } else if (roll < 0.90) {
-                // %5 oranla orta fiyatlı kıyafet / zırh (500 - 650 altın aralığı)
                 const midTierOutfits = selectedGender === 'female'
                     ? [
                         { id: 'f_gothic', label: '🛡️ Kızıl Gotik Elbise (%15 Zırh + 2x Kalkan)' },
@@ -7010,7 +7655,6 @@
                 const pickedMid = midTierOutfits[Math.floor(Math.random() * midTierOutfits.length)];
                 dropSpec = { kind: 'armor', itemId: pickedMid.id, color: 0xa855f7, label: pickedMid.label };
             } else if (roll < 0.95) {
-                // %5 oranla orta seviye arena silahı (680 - 1100 altın aralığı; yüksek fiyatlı silahlar çıkmaz)
                 const midTierWeapons = [
                     { id: 'a_icewand', label: '🪄 Buz Fırtınası Asası (62 Hasar)' },
                     { id: 'a_warhammer', label: '🔨 Titan Savaş Çekici (86 Hasar)' },
@@ -7019,12 +7663,10 @@
                 const pickedWep = midTierWeapons[Math.floor(Math.random() * midTierWeapons.length)];
                 dropSpec = { kind: 'weapon', itemId: pickedWep.id, color: 0x22d3ee, label: pickedWep.label };
             } else if (roll < 0.975) {
-                // %2.5 başlangıç seviyesi kıyafet
                 const cheapestArmorId = selectedGender === 'female' ? 'f_alice' : 'm_sailor';
                 const cheapestArmorName = selectedGender === 'female' ? 'Gökyüzü Elbisesi (%10 Zırh)' : 'Mavi Denizci Seti (%10 Zırh)';
                 dropSpec = { kind: 'armor', itemId: cheapestArmorId, color: 0x38bdf8, label: `🛡️ ${cheapestArmorName}` };
             } else {
-                // %2.5 en düşük seviye kılıç
                 dropSpec = { kind: 'weapon', itemId: 'a_flameblade', color: 0xf97316, label: '⚔️ Alevli Ejderha Kılıcı' };
             }
 
@@ -7117,7 +7759,7 @@
             const bagMesh = createGoldBagMesh(ox, oz, getTerrainHeightAt(ox, oz));
             goldBags.push({ x: ox, z: oz, mesh: bagMesh, collected: false, reward: gainAmount });
 
-            document.getElementById('hud-cores').textContent = `${battleMonsters.length} / 26`;
+            document.getElementById('hud-cores').textContent = `${battleMonsters.length} / 34`;
             setBanner(`${m.name} yenildi! Yere altın kesesi (+${gainAmount}🪙) düştü!`, 'bg-amber-300');
             playTone(740, 0.25, 'triangle', 0.22, 1120);
 
@@ -7131,9 +7773,9 @@
                             : battleStage === 3
                                 ? STAGE3_EGYPT_MONSTER_TYPES
                                 : ARENA_MONSTER_TYPES;
-                        for (let k = 0; k < 10; k++) {
+                        for (let k = 0; k < 18; k++) {
                             const baseMType = wavePool[k % wavePool.length];
-                            const mType = hpOverride ? { ...baseMType, maxHp: hpOverride, damage: baseMType.damage + 6 } : baseMType;
+                            const mType = hpOverride ? { ...baseMType, maxHp: Math.max(hpOverride, baseMType.maxHp + 80), damage: baseMType.damage + 6 } : baseMType;
                             const spot = findOpenSpot(12, 6, battleMonsters);
                             const mMesh = createArenaMonsterMesh(mType);
                             mMesh.position.set(spot.x, getTerrainHeightAt(spot.x, spot.z), spot.z);
@@ -7149,7 +7791,7 @@
                                 patrolTarget: findOpenSpot(10, 6, [])
                             });
                         }
-                        document.getElementById('hud-cores').textContent = `${battleMonsters.length} / 26`;
+                        document.getElementById('hud-cores').textContent = `${battleMonsters.length} / 34`;
                     }
                 }, 5000);
             }
@@ -7332,16 +7974,29 @@
     let repairHoldTimer = 0;
 
     window.addEventListener('keydown', (e) => {
+        const activeTag = document.activeElement ? document.activeElement.tagName : '';
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') {
+            if (e.code === 'Escape' && document.activeElement.id === 'ingame-chat-input') {
+                document.activeElement.blur();
+                toggleInGameChat(false);
+            }
+            return;
+        }
         if (e.code in keys) keys[e.code] = true;
         if (gameActive) {
-            if (e.code === 'Digit1') useSkill('invisibility');
-            if (e.code === 'Digit2') useSkill('blink');
-            if (e.code === 'Digit3') useSkill('freeze');
-            if (e.code === 'Digit4') useSkill('shield_dome');
-            if (e.code === 'Digit5') useSkill('magnet');
-            if (e.code === 'Digit6') useSkill('heal_burst');
-            if (e.code === 'Digit7') useSkill('meteor_nova');
-            if (e.code === 'Digit8') useSkill('speed_aura');
+            if (e.code === 'KeyT') {
+                e.preventDefault();
+                toggleInGameChat(true, true);
+                return;
+            }
+            if (gameMode === 'battle') {
+                if (e.code === 'Digit1') useSkill('invisibility');
+                if (e.code === 'Digit2') useSkill('blink');
+                if (e.code === 'Digit3') useSkill('freeze');
+                if (e.code === 'Digit4') useSkill('shield_dome');
+                if (e.code === 'Digit5') useSkill('heal_burst');
+                if (e.code === 'Digit6') useSkill('meteor_nova');
+            }
             if (e.code === 'KeyC') activateOutfitShield();
             if (e.code === 'KeyI') {
                 e.preventDefault();
@@ -7378,7 +8033,7 @@
     let lastMouseX = 0;
     let lastMouseY = 0;
     window.addEventListener('mousedown', (e) => {
-        if (!gameActive || e.target.closest('button, input, #market-modal, #privacy-modal, #auth-modal, #zombie-interact-prompt, #inventory-drawer')) return;
+        if (!gameActive || e.target.closest('button, input, #market-modal, #privacy-modal, #auth-modal, #rooms-modal, #zombie-interact-prompt, #inventory-drawer')) return;
         isMouseDragging = true;
         lastMouseX = e.clientX;
         lastMouseY = e.clientY;
@@ -7517,39 +8172,106 @@
 
     function handleIncomingMpMessage(msg) {
         if (!msg || msg.sender === myPlayerId) return;
-        if (msg.type === 'room_mode' && msg.mode && msg.mode !== gameMode) {
-            if (msg.mode === 'battle') generateBattleArena(1);
-            else if (msg.mode === 'parkour') generateMountainParkour(1);
-            else if (msg.mode === 'bumper') generateBumperCarsArena();
-            else if (msg.mode === 'zombie') generateZombieSurvivalHouse(1);
-            else generateLevel(1);
+        if (msg.type === 'room_mode' && msg.mode) {
+            if (msg.mode === 'bumper' && msg.bumperStage) {
+                bumperStage = msg.bumperStage;
+            }
+            if (msg.mode === 'parkour' && msg.parkourLevel) {
+                parkourLevel = msg.parkourLevel;
+            }
+            if (msg.mode !== gameMode) {
+                if (msg.mode === 'battle') generateBattleArena(msg.battleStage || 1);
+                else if (msg.mode === 'parkour') generateMountainParkour(msg.parkourLevel || 1);
+                else if (msg.mode === 'bumper') generateBumperCarsArena();
+                else if (msg.mode === 'zombie') generateZombieSurvivalHouse(1);
+                else generateLevel(1);
+            }
+            if (Array.isArray(msg.terrainHills) && msg.terrainHills.length > 0 && (gameMode === 'battle' || gameMode === 'bumper')) {
+                terrainHills = msg.terrainHills;
+            }
         } else if (msg.type === 'state') {
-            if (!remotePlayers[msg.sender]) {
+            if (isRoomHost) {
+                Object.values(peerConnections).forEach((conn) => {
+                    if (conn && conn.open && conn.peer !== msg.sender) {
+                        try { conn.send(msg); } catch (e) {}
+                    }
+                });
+            }
+            if (!remotePlayers[msg.sender] || !remotePlayers[msg.sender].mesh || remotePlayers[msg.sender].mesh.parent !== scene) {
+                if (remotePlayers[msg.sender] && remotePlayers[msg.sender].mesh && scene) {
+                    scene.remove(remotePlayers[msg.sender].mesh);
+                }
                 let rMesh;
                 if (gameMode === 'bumper') {
                     const cObj = CARS.find((c) => c.id === msg.carId) || CARS[0];
                     rMesh = createRealisticCarMesh(cObj, false);
                 } else {
                     const charObj = CHARACTERS[msg.gender]?.find((c) => c.id === msg.charId) || CHARACTERS.male[0];
-                    rMesh = createAnimeCharacterMesh(charObj, msg.gender || 'male');
+                    const rOutfit = msg.outfitId
+                        ? ((OUTFITS[msg.gender] || []).find((o) => o.id === msg.outfitId) || null)
+                        : null;
+                    rMesh = createAnimeCharacterMesh(charObj, msg.gender || 'male', rOutfit);
                 }
                 scene.add(rMesh);
-                remotePlayers[msg.sender] = { mesh: rMesh, lastSeen: Date.now() };
+                remotePlayers[msg.sender] = {
+                    mesh: rMesh,
+                    lastSeen: Date.now(),
+                    animTime: 0,
+                    prevX: msg.x || 0,
+                    prevZ: msg.z || 0
+                };
             }
-            remotePlayers[msg.sender].mesh.position.set(msg.x, msg.y || 0, msg.z);
-            remotePlayers[msg.sender].mesh.rotation.y = msg.yaw;
-            if (remotePlayers[msg.sender].mesh.userData.hpBg) {
-                remotePlayers[msg.sender].mesh.userData.hpBg.visible = gameMode === 'battle' || gameMode === 'bumper' || gameMode === 'zombie';
-                remotePlayers[msg.sender].mesh.userData.hpFill.visible = gameMode === 'battle' || gameMode === 'bumper' || gameMode === 'zombie';
+            const rp = remotePlayers[msg.sender];
+            const localGroundY = getTerrainHeightAt(msg.x, msg.z);
+            const targetY = (gameMode === 'bumper' && bumperCityRoadSegments.length > 0)
+                ? 0.12
+                : Math.max(localGroundY, (msg.y || 0));
+
+            rp.mesh.position.x += (msg.x - rp.mesh.position.x) * 0.55;
+            rp.mesh.position.y += (targetY - rp.mesh.position.y) * 0.55;
+            rp.mesh.position.z += (msg.z - rp.mesh.position.z) * 0.55;
+            rp.mesh.rotation.y = msg.yaw;
+
+            const movedDist = Math.hypot(msg.x - (rp.prevX || msg.x), msg.z - (rp.prevZ || msg.z));
+            rp.prevX = msg.x;
+            rp.prevZ = msg.z;
+            if (rp.mesh.userData && rp.mesh.userData.leftLeg && rp.mesh.userData.rightLeg) {
+                if (movedDist > 0.02) {
+                    rp.animTime = (rp.animTime || 0) + 0.35;
+                    const swing = Math.sin(rp.animTime) * 0.52;
+                    rp.mesh.userData.leftLeg.rotation.x = swing;
+                    rp.mesh.userData.rightLeg.rotation.x = -swing;
+                } else {
+                    rp.mesh.userData.leftLeg.rotation.x = 0;
+                    rp.mesh.userData.rightLeg.rotation.x = 0;
+                }
+            } else if (rp.mesh.userData && rp.mesh.userData.wheels && movedDist > 0.02) {
+                rp.mesh.userData.wheels.forEach((w) => { w.rotation.x += movedDist * 0.9; });
+            }
+
+            if (rp.mesh.userData.hpBg) {
+                rp.mesh.userData.hpBg.visible = gameMode === 'battle' || gameMode === 'bumper' || gameMode === 'zombie';
+                rp.mesh.userData.hpFill.visible = gameMode === 'battle' || gameMode === 'bumper' || gameMode === 'zombie';
+                rp.mesh.userData.hpBg.lookAt(camera.position);
+                rp.mesh.userData.hpFill.lookAt(camera.position);
                 const rHp = Math.max(0.01, (msg.hp || 100) / (msg.maxHp || 100));
-                remotePlayers[msg.sender].mesh.userData.hpFill.scale.x = rHp;
+                rp.mesh.userData.hpFill.scale.x = rHp;
             }
-            remotePlayers[msg.sender].lastSeen = Date.now();
+            rp.lastSeen = Date.now();
             document.getElementById('hud-players').textContent = `${Object.keys(remotePlayers).length + 1}`;
         } else if (msg.type === 'core_collected' && cores[msg.index] && !cores[msg.index].collected) {
             cores[msg.index].collected = true;
             cores[msg.index].mesh.visible = false;
             checkAllCoresCollected();
+        } else if (msg.type === 'chat_msg' && msg.text) {
+            if (isRoomHost) {
+                Object.values(peerConnections).forEach((conn) => {
+                    if (conn && conn.open && conn.peer !== msg.sender) {
+                        try { conn.send(msg); } catch (e) {}
+                    }
+                });
+            }
+            appendInGameChatMessage(msg.author || 'Oyuncu', msg.text, false);
         } else if (msg.type === 'pvp_hit' && gameMode === 'battle' && !player.inSafeZone) {
             if (Math.hypot(player.x - msg.x, player.z - msg.z) <= (msg.range || 2.5)) {
                 applyDamageToPlayer(msg.damage || 15, 'Başka bir oyuncu saldırdı!');
@@ -7599,6 +8321,7 @@
     }
 
     function cleanupMultiplayerListeners() {
+        announceHostedRoom(true);
         if (mpChannel) {
             mpChannel.close();
             mpChannel = null;
@@ -7612,24 +8335,38 @@
             if (rp.mesh && scene) scene.remove(rp.mesh);
         });
         remotePlayers = {};
+        roomPin = '';
+        const pinBadge = document.getElementById('hud-room-pin');
+        if (pinBadge) pinBadge.classList.add('hidden');
     }
 
-    function enterMultiplayerSession(code, isHost, chosenMode) {
+    function enterMultiplayerSession(code, isHost, chosenMode, pinCode = '') {
         stopLobbyMusic();
         requestLandscapeFullscreen();
         cleanupMultiplayerListeners();
         isMultiplayer = true;
         isRoomHost = Boolean(isHost);
         roomCode = code;
+        roomPin = pinCode || '';
         level = 1;
         if (!scene) initThree();
 
         document.getElementById('start-modal').classList.add('hidden');
+        document.getElementById('rooms-modal').classList.add('hidden');
         document.getElementById('gameover-modal').classList.add('hidden');
         document.getElementById('hud-bar').classList.remove('hidden');
         document.getElementById('mobile-controls').classList.remove('hidden');
         document.getElementById('hud-room-box').classList.remove('hidden');
         document.getElementById('hud-room-code').textContent = code;
+        const pinBadge = document.getElementById('hud-room-pin');
+        if (pinBadge) {
+            if (roomPin && roomPin.length === 4) {
+                pinBadge.textContent = `🔒 ${roomPin}`;
+                pinBadge.classList.remove('hidden');
+            } else {
+                pinBadge.classList.add('hidden');
+            }
+        }
         document.getElementById('hud-players').textContent = '1';
 
         if (chosenMode === 'battle') generateBattleArena(1);
@@ -7639,9 +8376,24 @@
         else generateLevel(level);
         gameActive = true;
 
+        if (isHost) {
+            announceHostedRoom(false);
+        }
+
         if ('BroadcastChannel' in window) {
             mpChannel = new BroadcastChannel('golge_labirenti_' + code);
             mpChannel.onmessage = (ev) => handleIncomingMpMessage(ev.data);
+            if (isHost) {
+                mpChannel.postMessage({
+                    type: 'room_mode',
+                    sender: myPlayerId,
+                    mode: gameMode,
+                    bumperStage,
+                    parkourLevel,
+                    battleStage,
+                    terrainHills
+                });
+            }
         }
 
         if (typeof Peer !== 'undefined') {
@@ -7653,6 +8405,20 @@
                     conn.on('open', () => {
                         peerConnections[hostPeerId] = conn;
                         setBanner(`${code} odasına bağlanıldı!`, 'bg-emerald-400');
+                        conn.send({
+                            type: 'state',
+                            sender: myPlayerId,
+                            gender: selectedGender,
+                            charId: selectedChar.id,
+                            outfitId: equippedOutfit[selectedGender] || null,
+                            carId: equippedCar,
+                            x: player.x,
+                            y: getTerrainHeightAt(player.x, player.z),
+                            z: player.z,
+                            yaw: player.yaw,
+                            hp: playerHP,
+                            maxHp: playerMaxHP
+                        });
                     });
                     conn.on('data', (data) => handleIncomingMpMessage(data));
                 }
@@ -7660,7 +8426,16 @@
             peerInstance.on('connection', (conn) => {
                 peerConnections[conn.peer] = conn;
                 conn.on('open', () => {
-                    conn.send({ type: 'room_mode', sender: myPlayerId, mode: gameMode });
+                    conn.send({
+                        type: 'room_mode',
+                        sender: myPlayerId,
+                        mode: gameMode,
+                        bumperStage,
+                        parkourLevel,
+                        battleStage,
+                        terrainHills
+                    });
+                    announceHostedRoom(false);
                 });
                 conn.on('data', (data) => handleIncomingMpMessage(data));
             });
@@ -7669,30 +8444,64 @@
 
     window.createMultiplayerRoom = function () {
         ensureAudio();
+        const pinInput = document.getElementById('create-room-pin');
+        const msgEl = document.getElementById('mp-status-msg');
+        const rawPin = (pinInput && pinInput.value ? pinInput.value : '').trim();
+        if (rawPin.length > 0 && !/^\d{4}$/.test(rawPin)) {
+            if (msgEl) {
+                msgEl.textContent = 'Oda şifresi 4 haneli rakam olmalıdır (veya boş bırak)!';
+                msgEl.classList.remove('hidden');
+            }
+            return;
+        }
+        if (msgEl) msgEl.classList.add('hidden');
         const code = Math.random().toString(36).substring(2, 7).toUpperCase();
-        enterMultiplayerSession(code, true, mpRoomMode);
-        setBanner(`Oda kuruldu (${code})! Arkadaşların bu kodla katılabilir.`, 'bg-purple-400');
+        enterMultiplayerSession(code, true, mpRoomMode, rawPin);
+        setBanner(
+            rawPin
+                ? `🔒 Şifreli oda kuruldu (${code} | Şifre: ${rawPin})! Diğer oyuncular listeden görebilir.`
+                : `Oda kuruldu (${code})! Diğer oyuncular listeden doğrudan girebilir.`,
+            'bg-purple-400'
+        );
     };
 
     window.joinMultiplayerRoom = function () {
         ensureAudio();
         const input = document.getElementById('room-code-input');
+        const joinPinInput = document.getElementById('room-join-pin');
         const code = (input.value || '').trim().toUpperCase();
+        const enteredPin = (joinPinInput && joinPinInput.value ? joinPinInput.value : '').trim();
         const msgEl = document.getElementById('mp-status-msg');
         if (code.length < 3) {
-            msgEl.textContent = 'Lütfen geçerli bir oda kodu girin.';
+            msgEl.textContent = 'Lütfen geçerli bir oda kodu girin veya alttaki listeden oda seçin.';
             msgEl.classList.remove('hidden');
             return;
         }
+        readRoomsDirectoryFromStorage();
+        const listedRoom = activeRoomsDirectory[code];
+        if (listedRoom && listedRoom.hasPin) {
+            if (!/^\d{4}$/.test(enteredPin)) {
+                msgEl.textContent = `🔒 "${code}" odası 4 haneli şifre istiyor! Şifre kutusuna 4 haneli PIN girin.`;
+                msgEl.classList.remove('hidden');
+                return;
+            }
+            if (listedRoom.pin && enteredPin !== listedRoom.pin) {
+                msgEl.textContent = '❌ Hatalı 4 haneli oda şifresi!';
+                msgEl.classList.remove('hidden');
+                playTone(180, 0.2, 'sawtooth', 0.16, 110);
+                return;
+            }
+        }
         msgEl.classList.add('hidden');
-        enterMultiplayerSession(code, false, mpRoomMode);
+        enterMultiplayerSession(code, false, (listedRoom && listedRoom.mode) || mpRoomMode, enteredPin);
         setBanner(`${code} odasına katıldın!`, 'bg-emerald-400');
     };
 
     window.copyRoomCode = function () {
         if (!roomCode) return;
-        navigator.clipboard?.writeText(roomCode).catch(() => {});
-        setBanner(`Oda kodu kopyalandı: ${roomCode}`, 'bg-purple-400');
+        const shareText = roomPin ? `${roomCode} (Şifre: ${roomPin})` : roomCode;
+        navigator.clipboard?.writeText(shareText).catch(() => {});
+        setBanner(`Oda bilgisi kopyalandı: ${shareText}`, 'bg-purple-400');
     };
 
     // --- OYUN AKIŞI FONKSİYONLARI ---
@@ -7783,6 +8592,10 @@
     };
 
     window.retryCurrentLevel = function () {
+        if ((gameMode === 'battle' || gameMode === 'parkour') && respawnSecondsLeft > 0) {
+            playTone(180, 0.16, 'sawtooth', 0.16, 110);
+            return;
+        }
         ensureAudio();
         stopLobbyMusic();
         requestLandscapeFullscreen();
@@ -7852,6 +8665,8 @@
         if (miniMapBox) miniMapBox.classList.add('hidden');
         const invDrawer = document.getElementById('inventory-drawer');
         if (invDrawer) invDrawer.classList.add('hidden');
+        const chatBox = document.getElementById('ingame-chat-box');
+        if (chatBox) chatBox.classList.add('hidden');
         const chEl = document.getElementById('weapon-crosshair');
         if (chEl) chEl.classList.add('hidden');
         const promptEl = document.getElementById('zombie-interact-prompt');
@@ -7860,6 +8675,7 @@
         updateGoldUI();
         renderCharacterCards();
         document.getElementById('start-modal').classList.remove('hidden');
+        refreshActiveRoomsList();
         startLobbyMusic();
     };
 
@@ -7877,6 +8693,78 @@
 
     window.closeCopyrightModal = function () {
         document.getElementById('copyright-modal').classList.add('hidden');
+    };
+
+    // --- OYUN İÇİ KÜÇÜK SOHBET KANALI ---
+    function escapeChatHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function appendInGameChatMessage(author, text, isSelf = false) {
+        const list = document.getElementById('ingame-chat-messages');
+        if (!list) return;
+        const row = document.createElement('div');
+        row.className = 'break-words';
+        const nameColor = isSelf ? 'text-cyan-300' : 'text-amber-300';
+        row.innerHTML = `<span class="font-extrabold ${nameColor}">${escapeChatHtml(author)}:</span> <span class="text-slate-100">${escapeChatHtml(text)}</span>`;
+        list.appendChild(row);
+        while (list.children.length > 40) {
+            list.removeChild(list.firstChild);
+        }
+        list.scrollTop = list.scrollHeight;
+
+        const box = document.getElementById('ingame-chat-box');
+        const badge = document.getElementById('chat-unread-badge');
+        if (!isSelf && box && box.classList.contains('hidden') && badge) {
+            badge.classList.remove('hidden');
+            playTone(660, 0.1, 'sine', 0.12, 880);
+        }
+    }
+
+    window.toggleInGameChat = function (forceState, focusInput = false) {
+        const box = document.getElementById('ingame-chat-box');
+        const badge = document.getElementById('chat-unread-badge');
+        const titleEl = document.getElementById('ingame-chat-title');
+        if (!box) return;
+        const shouldOpen = typeof forceState === 'boolean' ? forceState : box.classList.contains('hidden');
+        if (shouldOpen) {
+            if (titleEl) {
+                titleEl.textContent = isMultiplayer && roomCode
+                    ? `💬 ODA SOHBETİ (${roomCode})`
+                    : '💬 OYUN SOHBETİ (T)';
+            }
+            box.classList.remove('hidden');
+            if (badge) badge.classList.add('hidden');
+            if (focusInput) {
+                const inp = document.getElementById('ingame-chat-input');
+                if (inp) setTimeout(() => inp.focus(), 30);
+            }
+        } else {
+            box.classList.add('hidden');
+        }
+    };
+
+    window.sendInGameChatMessage = function (e) {
+        if (e) e.preventDefault();
+        const inp = document.getElementById('ingame-chat-input');
+        if (!inp) return;
+        const rawText = (inp.value || '').trim();
+        if (!rawText) return;
+        inp.value = '';
+        const authorName = (currentUser && currentUser.username) || selectedChar.name || 'Oyuncu';
+        appendInGameChatMessage(authorName, rawText, true);
+        if (isMultiplayer) {
+            broadcastMpMessage({
+                type: 'chat_msg',
+                sender: myPlayerId,
+                author: authorName,
+                text: rawText
+            });
+        }
     };
 
     // --- MARKET İŞLEVLERİ ---
@@ -7919,6 +8807,8 @@
             <circle cx="60" cy="44" r="3.2" fill="${outfit.glowColor}"/>
         </svg>`;
     }
+
+    const GOLD_COIN_ICON = `<span class="inline-block w-3.5 h-3.5 rounded-full bg-gradient-to-br from-yellow-200 via-yellow-400 to-amber-500 border border-yellow-100 shadow-[0_0_5px_rgba(250,204,21,0.85)] align-middle shrink-0"></span>`;
 
     function renderMarketItems() {
         const grid = document.getElementById('market-grid');
@@ -7979,12 +8869,12 @@
                         <button type="button" onclick="refillOrEquipZombieGun('${gun.id}')" class="flex-1 py-1.5 rounded-lg ${isEquipped ? 'bg-emerald-600/40 border border-emerald-400/70 text-emerald-200' : 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white'} font-extrabold text-[10px] transition active:scale-95">
                             ${isEquipped ? '✓ KUŞANILDI' : 'KUŞAN'}${isTimed && timedItemExpiries[gun.id] ? ` (${formatRemainingDuration(timedItemExpiries[gun.id])})` : ''}
                         </button>
-                        <button type="button" onclick="buyZombieGunAmmo('${gun.id}')" class="px-2 py-1.5 rounded-lg ${canAffordAmmo ? 'bg-amber-600 hover:bg-amber-500 text-white' : 'bg-slate-800 text-slate-400'} font-extrabold text-[10px] transition active:scale-95">
-                            +Mermi 25🪙
+                        <button type="button" onclick="buyZombieGunAmmo('${gun.id}')" class="px-2 py-1.5 rounded-lg ${canAffordAmmo ? 'bg-amber-600 hover:bg-amber-500 text-white' : 'bg-slate-800 text-slate-400'} font-extrabold text-[10px] inline-flex items-center justify-center gap-1 transition active:scale-95">
+                            +Mermi 25 ${GOLD_COIN_ICON}
                         </button>
                     </div>`;
                 } else {
-                    btnHtml = `<button type="button" onclick="buyZombieMarketGun('${gun.id}')" class="w-full py-1.5 rounded-lg ${canAfford ? 'bg-gradient-to-r from-lime-500 to-emerald-600 hover:from-lime-400 hover:to-emerald-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'} font-extrabold text-[11px] shadow transition active:scale-95">🪙 ${gun.marketPrice} 3 GÜNLÜK AL & KUŞAN</button>`;
+                    btnHtml = `<button type="button" onclick="buyZombieMarketGun('${gun.id}')" class="w-full py-1.5 rounded-lg ${canAfford ? 'bg-gradient-to-r from-lime-500 to-emerald-600 hover:from-lime-400 hover:to-emerald-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'} font-extrabold text-[11px] inline-flex items-center justify-center gap-1.5 shadow transition active:scale-95">${GOLD_COIN_ICON} <span>${gun.marketPrice} 3 GÜNLÜK AL & KUŞAN</span></button>`;
                 }
 
                 const card = document.createElement('div');
@@ -7995,7 +8885,7 @@
                         <div class="min-w-0">
                             <div class="text-xs font-extrabold text-white truncate">${gun.name}</div>
                             <div class="text-[10px] text-lime-200 font-semibold leading-tight">${gun.desc}</div>
-                            <div class="mt-0.5 text-[10px] font-bold text-amber-300">Hasar: ${gun.damage} | 🪙 ${gun.marketPrice}${remText}</div>
+                            <div class="mt-0.5 text-[10px] font-bold text-amber-300 flex items-center gap-1 flex-wrap"><span>Hasar: ${gun.damage} |</span> ${GOLD_COIN_ICON} <span>${gun.marketPrice}${remText}</span></div>
                         </div>
                     </div>
                     ${btnHtml}
@@ -8019,7 +8909,7 @@
                 } else if (isOwned) {
                     btnHtml = `<button type="button" onclick="equipArenaWeapon('${wep.id}')" class="w-full py-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-400 hover:to-amber-500 text-white font-extrabold text-[11px] shadow transition active:scale-95">SİLAHI KUŞAN${isTimed && timedItemExpiries[wep.id] ? ` (${formatRemainingDuration(timedItemExpiries[wep.id])})` : ''}</button>`;
                 } else {
-                    btnHtml = `<button type="button" onclick="buyArenaMarketWeapon('${wep.id}')" class="w-full py-1.5 rounded-lg ${canAfford ? 'bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'} font-extrabold text-[11px] shadow transition active:scale-95">🪙 ${wep.marketPrice} ${isTimed ? '3 GÜNLÜK AL & KUŞAN' : 'SATIN AL & KUŞAN'}</button>`;
+                    btnHtml = `<button type="button" onclick="buyArenaMarketWeapon('${wep.id}')" class="w-full py-1.5 rounded-lg ${canAfford ? 'bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'} font-extrabold text-[11px] inline-flex items-center justify-center gap-1.5 shadow transition active:scale-95">${GOLD_COIN_ICON} <span>${wep.marketPrice} ${isTimed ? '3 GÜNLÜK AL & KUŞAN' : 'SATIN AL & KUŞAN'}</span></button>`;
                 }
 
                 const card = document.createElement('div');
@@ -8030,7 +8920,7 @@
                         <div class="min-w-0">
                             <div class="text-xs font-extrabold text-white truncate">${wep.name}</div>
                             <div class="text-[10px] text-orange-200 font-semibold leading-tight">${wep.desc}</div>
-                            <div class="mt-0.5 text-[10px] font-bold text-amber-300">Hasar: ${wep.damage} | 🪙 ${wep.marketPrice}${remText}</div>
+                            <div class="mt-0.5 text-[10px] font-bold text-amber-300 flex items-center gap-1 flex-wrap"><span>Hasar: ${wep.damage} |</span> ${GOLD_COIN_ICON} <span>${wep.marketPrice}${remText}</span></div>
                         </div>
                     </div>
                     ${btnHtml}
@@ -8046,7 +8936,7 @@
             const canAfford = curG >= 600;
             const btnHtml = isMax
                 ? `<button type="button" disabled class="w-full py-2 rounded-lg bg-emerald-600/35 border border-emerald-400/60 text-emerald-200 font-extrabold text-[11px] cursor-default">✓ MAKSİMUM ADET ALINDI (10 / 10)</button>`
-                : `<button type="button" onclick="buyParkourResumeBag()" class="w-full py-2 rounded-lg ${canAfford ? 'bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'} font-extrabold text-[11px] shadow transition active:scale-95">🪙 600 — 1 ADET YEŞİL ÇANTA AL (${parkourResumeBags}/10)</button>`;
+                : `<button type="button" onclick="buyParkourResumeBag()" class="w-full py-2 rounded-lg ${canAfford ? 'bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'} font-extrabold text-[11px] inline-flex items-center justify-center gap-1.5 shadow transition active:scale-95">${GOLD_COIN_ICON} <span>600 — 1 ADET YEŞİL ÇANTA AL (${parkourResumeBags}/10)</span></button>`;
 
             const card = document.createElement('div');
             card.className = 'sm:col-span-2 md:col-span-3 rounded-xl p-3 bg-slate-900/85 border border-emerald-500/50 flex flex-col justify-between gap-2.5';
@@ -8059,7 +8949,7 @@
                             <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[10px] font-extrabold">Stok: ${parkourResumeBags} / 10 Adet</span>
                         </div>
                         <p class="text-[11px] text-slate-300 mt-0.5">Sadece <strong>Dağ Parkuru</strong> haritasına özeldir! Dağ parkurunda düştüğünde veya yenildiğinde en baştan başlamak yerine 1 adet Yeşil Çanta kullanarak <strong>kaldığın yerden</strong> devam edersin.</p>
-                        <div class="mt-1 text-[10px] font-bold text-amber-300">Fiyat: 🪙 600 Dağ Parkuru Altını / Adet (En fazla 10 adet alınabilir)</div>
+                        <div class="mt-1 text-[10px] font-bold text-amber-300 flex items-center gap-1"><span>Fiyat:</span> ${GOLD_COIN_ICON} <span>600 Dağ Parkuru Altını / Adet (En fazla 10 adet alınabilir)</span></div>
                     </div>
                 </div>
                 ${btnHtml}
@@ -8076,7 +8966,7 @@
                 const remText = isTimed && isOwned && timedItemExpiries[sk.id] ? ` (${formatRemainingDuration(timedItemExpiries[sk.id])})` : '';
                 const btnHtml = isOwned
                     ? `<button type="button" disabled class="w-full py-1.5 rounded-lg bg-emerald-600/35 border border-emerald-400/60 text-emerald-200 font-extrabold text-[11px] cursor-default">✓ YETENEK AÇILDI (YUVA ${sk.keyLabel})${remText}</button>`
-                    : `<button type="button" onclick="buySkill('${sk.id}')" class="w-full py-1.5 rounded-lg ${canAfford ? 'bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'} font-extrabold text-[11px] shadow transition active:scale-95">🪙 ${sk.price} 3 GÜNLÜK YETENEK AÇ</button>`;
+                    : `<button type="button" onclick="buySkill('${sk.id}')" class="w-full py-1.5 rounded-lg ${canAfford ? 'bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'} font-extrabold text-[11px] inline-flex items-center justify-center gap-1.5 shadow transition active:scale-95">${GOLD_COIN_ICON} <span>${sk.price} 3 GÜNLÜK YETENEK AÇ</span></button>`;
 
                 const card = document.createElement('div');
                 card.className = `rounded-xl p-2.5 bg-slate-900/85 border ${isOwned ? 'border-cyan-400 shadow-lg shadow-cyan-950/50' : 'border-slate-700/80'} flex flex-col justify-between gap-2`;
@@ -8086,7 +8976,7 @@
                         <div class="min-w-0">
                             <div class="text-xs font-extrabold text-white truncate">${sk.name}</div>
                             <div class="text-[10px] text-slate-300 leading-snug">${sk.desc}</div>
-                            <div class="mt-0.5 text-[10px] font-bold text-amber-300">🪙 ${sk.price} Altın | ⏳ 3 Gün Süreli</div>
+                            <div class="mt-0.5 text-[10px] font-bold text-amber-300 flex items-center gap-1">${GOLD_COIN_ICON} <span>${sk.price} Altın | ⏳ 3 Gün Süreli</span></div>
                         </div>
                     </div>
                     ${btnHtml}
@@ -8110,7 +9000,7 @@
                 } else if (isOwned) {
                     btnHtml = `<button type="button" onclick="equipCar('${car.id}')" class="w-full py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-extrabold text-[11px] shadow transition active:scale-95">ARACI SEÇ${isTimed && timedItemExpiries[car.id] ? ` (${formatRemainingDuration(timedItemExpiries[car.id])})` : ''}</button>`;
                 } else {
-                    btnHtml = `<button type="button" onclick="buyAndEquipCar('${car.id}')" class="w-full py-1.5 rounded-lg ${canAfford ? 'bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'} font-extrabold text-[11px] shadow transition active:scale-95">🪙 ${car.price} ${isTimed ? '3 GÜNLÜK AL & SEÇ' : 'SATIN AL & SEÇ'}</button>`;
+                    btnHtml = `<button type="button" onclick="buyAndEquipCar('${car.id}')" class="w-full py-1.5 rounded-lg ${canAfford ? 'bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'} font-extrabold text-[11px] inline-flex items-center justify-center gap-1.5 shadow transition active:scale-95">${GOLD_COIN_ICON} <span>${car.price} ${isTimed ? '3 GÜNLÜK AL & SEÇ' : 'SATIN AL & SEÇ'}</span></button>`;
                 }
 
                 const card = document.createElement('div');
@@ -8121,7 +9011,7 @@
                         <div class="min-w-0">
                             <div class="text-xs font-extrabold text-white truncate">${car.name}</div>
                             <div class="text-[10px] text-amber-200 font-semibold truncate">${car.desc}</div>
-                            <div class="mt-0.5 text-[10px] font-bold ${car.price === 0 ? 'text-emerald-400' : 'text-amber-300'}">${car.price === 0 ? 'ÜCRETSİZ' : `🪙 ${car.price} Altın${remText}`}</div>
+                            <div class="mt-0.5 text-[10px] font-bold ${car.price === 0 ? 'text-emerald-400' : 'text-amber-300'} flex items-center gap-1 flex-wrap">${car.price === 0 ? '<span>ÜCRETSİZ</span>' : `${GOLD_COIN_ICON} <span>${car.price} Altın${remText}</span>`}</div>
                         </div>
                     </div>
                     ${btnHtml}
@@ -8149,7 +9039,7 @@
             } else if (isOwned) {
                 btnHtml = `<button type="button" onclick="equipOutfit('${item.id}')" class="w-full py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-extrabold text-[11px] shadow transition active:scale-95">KUŞAN${isTimed && timedItemExpiries[item.id] ? ` (${formatRemainingDuration(timedItemExpiries[item.id])})` : ''}</button>`;
             } else {
-                btnHtml = `<button type="button" onclick="buyAndEquipOutfit('${item.id}')" class="w-full py-1.5 rounded-lg ${canAfford ? 'bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'} font-extrabold text-[11px] shadow transition active:scale-95">🪙 ${item.price} ${isTimed ? '3 GÜNLÜK AL & KUŞAN' : 'SATIN AL & KUŞAN'}</button>`;
+                btnHtml = `<button type="button" onclick="buyAndEquipOutfit('${item.id}')" class="w-full py-1.5 rounded-lg ${canAfford ? 'bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'} font-extrabold text-[11px] inline-flex items-center justify-center gap-1.5 shadow transition active:scale-95">${GOLD_COIN_ICON} <span>${item.price} ${isTimed ? '3 GÜNLÜK AL & KUŞAN' : 'SATIN AL & KUŞAN'}</span></button>`;
             }
 
             const card = document.createElement('div');
@@ -8160,7 +9050,7 @@
                     <div class="min-w-0">
                         <div class="text-xs font-extrabold text-white truncate">${item.name || 'Özel Kostüm'}</div>
                         <div class="text-[10px] text-sky-300 font-semibold truncate">${item.desc || ''}</div>
-                        <div class="mt-0.5 text-[10px] font-bold ${item.price === 0 ? 'text-emerald-400' : 'text-amber-300'}">${item.price === 0 ? 'ÜCRETSİZ' : `🪙 ${item.price} Altın${remText}`}</div>
+                        <div class="mt-0.5 text-[10px] font-bold ${item.price === 0 ? 'text-emerald-400' : 'text-amber-300'} flex items-center gap-1 flex-wrap">${item.price === 0 ? '<span>ÜCRETSİZ</span>' : `${GOLD_COIN_ICON} <span>${item.price} Altın${remText}</span>`}</div>
                     </div>
                 </div>
                 ${btnHtml}
@@ -8529,6 +9419,8 @@
             bar.appendChild(sBtn);
         }
 
+        if (gameMode !== 'battle') return;
+
         SKILLS.forEach((sk) => {
             const isOwned = ownedSkills.includes(sk.id);
             const cd = skillCooldowns[sk.id] || 0;
@@ -8552,7 +9444,7 @@
     }
 
     window.useSkill = function (skillId) {
-        if (!gameActive || !ownedSkills.includes(skillId)) return;
+        if (!gameActive || gameMode !== 'battle' || !ownedSkills.includes(skillId)) return;
         const sk = SKILLS.find((s) => s.id === skillId);
         if (!sk || skillCooldowns[skillId] > 0) return;
 
@@ -8590,21 +9482,6 @@
             addWorldMesh(dome);
             tempSafeZone = { x: player.x, z: player.z, radius: 2.6, mesh: dome };
             setBanner('🛡️ GEÇİCİ KALKAN KUBBESİ KURULDU (6 sn)!', 'bg-sky-400');
-        } else if (skillId === 'magnet') {
-            skillCooldowns.magnet = sk.cooldown;
-            goldBags.forEach((b) => {
-                if (!b.collected && Math.hypot(b.x - player.x, b.z - player.z) < 22) {
-                    b.x = player.x;
-                    b.z = player.z;
-                }
-            });
-            cores.forEach((c) => {
-                if (!c.collected && Math.hypot(c.x - player.x, c.z - player.z) < 22) {
-                    c.x = player.x;
-                    c.z = player.z;
-                }
-            });
-            setBanner('🧲 ÇEKİM AKTİF! Yakındaki altın ve kristaller çekildi!', 'bg-purple-400');
         } else if (skillId === 'heal_burst') {
             skillCooldowns.heal_burst = sk.cooldown;
             stamina = 100;
@@ -8625,11 +9502,6 @@
                 hitCnt++;
             }
             setBanner(`🔥 ATEŞ PATLAMASI! ${hitCnt} hedefe 65 alan hasarı vuruldu!`, 'bg-orange-400');
-        } else if (skillId === 'speed_aura') {
-            speedAuraTimer = 6.0;
-            stamina = 100;
-            skillCooldowns.speed_aura = sk.cooldown;
-            setBanner('🪽 RÜZGAR KANATLARI! 6 sn süper hız aktif!', 'bg-sky-300');
         }
         playTone(640, 0.24, 'triangle', 0.2, 1020);
         renderSkillBubbles();
@@ -8706,12 +9578,17 @@
         const respawnBox = document.getElementById('respawn-countdown-box');
         const respawnText = document.getElementById('respawn-timer-text');
         const respawnLabel = respawnBox ? respawnBox.querySelector('div') : null;
+        const retryBtn = document.getElementById('btn-retry-level');
 
         if (gameMode === 'bumper' || gameMode === 'zombie') {
             if (respawnBox) respawnBox.classList.add('hidden');
-            document.getElementById('btn-retry-level').textContent = gameMode === 'zombie'
-                ? `🧟 BÖLÜM ${zombieStage}'DEN YENİDEN BAŞLA`
-                : '🏎️ YENİDEN DENE';
+            if (retryBtn) {
+                retryBtn.disabled = false;
+                retryBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                retryBtn.textContent = gameMode === 'zombie'
+                    ? `🧟 BÖLÜM ${zombieStage}'DEN YENİDEN BAŞLA`
+                    : '🏎️ YENİDEN DENE';
+            }
         } else if (gameMode === 'parkour' && parkourResumeBags > 0) {
             if (respawnBox) {
                 respawnBox.classList.remove('hidden');
@@ -8720,7 +9597,11 @@
                     respawnText.innerHTML = `<button type="button" onclick="resumeParkourFromCheckpoint()" class="mt-1 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-black text-xs sm:text-sm shadow-lg active:scale-95 transition">🎒 KALDIĞIN YERDEN BAŞLA (-1 Çanta)</button>`;
                 }
             }
-            document.getElementById('btn-retry-level').textContent = `BAŞTAN BAŞLA (BÖLÜM ${parkourLevel})`;
+            if (retryBtn) {
+                retryBtn.disabled = false;
+                retryBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                retryBtn.textContent = `BAŞTAN BAŞLA (BÖLÜM ${parkourLevel})`;
+            }
         } else if (gameMode === 'battle' || gameMode === 'parkour') {
             respawnSecondsLeft = 15;
             if (respawnLabel) {
@@ -8730,11 +9611,17 @@
             }
             if (respawnBox) respawnBox.classList.remove('hidden');
             if (respawnText) respawnText.textContent = `${respawnSecondsLeft} sn`;
-            document.getElementById('btn-retry-level').textContent = '⏳ YENİDEN DOĞUŞ BEKLENİYOR (15s)';
+            if (retryBtn) {
+                retryBtn.disabled = true;
+                retryBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                retryBtn.textContent = '⏳ YENİDEN DOĞUŞ BEKLENİYOR (15s)';
+            }
             respawnInterval = setInterval(() => {
                 respawnSecondsLeft -= 1;
                 if (respawnText) respawnText.textContent = `${Math.max(0, respawnSecondsLeft)} sn`;
-                document.getElementById('btn-retry-level').textContent = `⏳ YENİDEN DOĞUŞ (${Math.max(0, respawnSecondsLeft)}s)`;
+                if (retryBtn) {
+                    retryBtn.textContent = `⏳ YENİDEN DOĞUŞ (${Math.max(0, respawnSecondsLeft)}s)`;
+                }
                 if (respawnSecondsLeft <= 0) {
                     clearRespawnTimer();
                     if (gameMode === 'parkour') {
@@ -8750,9 +9637,13 @@
             }, 1000);
         } else {
             if (respawnBox) respawnBox.classList.add('hidden');
-            document.getElementById('btn-retry-level').textContent = isMultiplayer
-                ? 'AYNI ODADA YENİDEN CANLAN'
-                : `BÖLÜM ${savedLevel}'DEN DEVAM ET`;
+            if (retryBtn) {
+                retryBtn.disabled = false;
+                retryBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                retryBtn.textContent = isMultiplayer
+                    ? 'AYNI ODADA YENİDEN CANLAN'
+                    : `BÖLÜM ${savedLevel}'DEN DEVAM ET`;
+            }
         }
 
         document.getElementById('gameover-modal').classList.remove('hidden');
@@ -8794,10 +9685,7 @@
         const isMoving = inputMag > 0.05;
         const isSprinting = wantsSprint && isMoving && stamina > 4;
 
-        if (speedAuraTimer > 0) {
-            speedAuraTimer = Math.max(0, speedAuraTimer - dt);
-            stamina = 100;
-        } else if (isSprinting) {
+        if (isSprinting) {
             stamina = Math.max(0, stamina - 34 * dt);
         } else {
             stamina = Math.min(100, stamina + 20 * dt);
@@ -8869,13 +9757,13 @@
 
             const moveSinY = Math.sin(player.yaw);
             const moveCosY = Math.cos(player.yaw);
-            const maxCarSpeed = (speedAuraTimer > 0 ? 25 : (isSprinting ? (isCityMode ? 24.0 : 21.5) : (isCityMode ? 17.5 : 14.5))) * (myCar.speedMult || 1.0);
+            const maxCarSpeed = (isSprinting ? (isCityMode ? 24.0 : 21.5) : (isCityMode ? 17.5 : 14.5)) * (myCar.speedMult || 1.0);
             const targetSpeed = forwardInput * maxCarSpeed;
             playerCarSpeed += (targetSpeed - playerCarSpeed) * Math.min(1, dt * 4.5);
 
             const isGassing = Math.abs(forwardInput) > 0.1;
             const speedRatio = Math.min(1, Math.abs(playerCarSpeed) / Math.max(1, maxCarSpeed));
-            updateCarEngineSound(true, speedRatio, isGassing, isSprinting || speedAuraTimer > 0);
+            updateCarEngineSound(true, speedRatio, isGassing, isSprinting);
 
             playerCarVelX *= Math.pow(0.06, dt);
             playerCarVelZ *= Math.pow(0.06, dt);
@@ -8915,8 +9803,8 @@
             if (absPlayerSpeed > 1.4) {
                 playerDustTimer -= dt;
                 if (playerDustTimer <= 0) {
-                    playerDustTimer = isSprinting || speedAuraTimer > 0 ? 0.045 : 0.075;
-                    spawnDesertCarDust(player.x, py, player.z, player.yaw, absPlayerSpeed, isSprinting || speedAuraTimer > 0);
+                    playerDustTimer = isSprinting ? 0.045 : 0.075;
+                    spawnDesertCarDust(player.x, py, player.z, player.yaw, absPlayerSpeed, isSprinting);
                 }
                 playerTrackTimer -= dt;
                 if (playerTrackTimer <= 0) {
@@ -9174,7 +10062,7 @@
 
             if (isMultiplayer) {
                 mpSyncTimer += dt;
-                if (mpSyncTimer >= 0.06) {
+                if (mpSyncTimer >= 0.05) {
                     mpSyncTimer = 0;
                     broadcastMpMessage({
                         type: 'state',
@@ -9187,6 +10075,13 @@
                         hp: playerHP,
                         maxHp: playerMaxHP
                     });
+                }
+                if (isRoomHost) {
+                    roomHeartbeatTimer += dt;
+                    if (roomHeartbeatTimer >= 3.0) {
+                        roomHeartbeatTimer = 0;
+                        announceHostedRoom(false);
+                    }
                 }
             }
             return;
@@ -9201,7 +10096,7 @@
             performBattleAttack();
         }
 
-        const moveSpeed = speedAuraTimer > 0 ? 11.2 : (isSprinting ? 8.4 : 5.2);
+        const moveSpeed = isSprinting ? 8.4 : 5.2;
         const vx = (sinY * forwardInput + cosY * strafeInput) * moveSpeed * dt;
         const vz = (cosY * forwardInput - sinY * strafeInput) * moveSpeed * dt;
 
@@ -9422,7 +10317,6 @@
                 const spawnX = (Math.random() * 2 - 1) * 2.5;
                 const startY = getTerrainHeightAt(spawnX, spawnZ) + 7.5;
 
-                // Her bölümde değişen düşen nesne çeşitleri
                 let hazardKind = 'rock';
                 if (parkourLevel === 1) {
                     hazardKind = Math.random() < 0.45 ? 'log' : 'rock';
@@ -9958,7 +10852,6 @@
                 if (arenaBoss.dashCd > 0) arenaBoss.dashCd -= dt;
                 if (arenaBoss.summonCd > 0) arenaBoss.summonCd -= dt;
 
-                // Yavaş pasif can yenileme (Boss hasar aldığında yavaşça iyileşir)
                 if (arenaBoss.hp > 0 && arenaBoss.hp < arenaBoss.maxHp) {
                     const regen = (arenaBoss.regenRate || 14) * dt;
                     arenaBoss.hp = Math.min(arenaBoss.maxHp, arenaBoss.hp + regen);
@@ -9993,7 +10886,6 @@
                     }
                     arenaBoss.mesh.rotation.y = Math.atan2(bdx, bdz);
 
-                    // Yeni Yetenek 1: Üçlü Yelpaze Ateş/Enerji Küresi Yaylımı
                     if (arenaBoss.fireballCd <= 0 && distToBoss < 30) {
                         arenaBoss.fireballCd = 3.4;
                         const baseAngle = Math.atan2(bdx, bdz);
@@ -10020,7 +10912,6 @@
                         playMonsterRarrRuRR(1.0);
                     }
 
-                    // Yeni Yetenek 2: Gölge Işınlanması / Hızlı Atılım (Oyuncu uzaktaysa yanına sıçrar)
                     if (arenaBoss.dashCd <= 0 && distToBoss > 11 && distToBoss < 34) {
                         arenaBoss.dashCd = 9.5;
                         const targetDashX = player.x - (bdx / (distToBoss || 1)) * 4.2;
@@ -10033,7 +10924,6 @@
                         }
                     }
 
-                    // Yeni Yetenek 3: Muhafız Çağırma (Savaş sırasında 2 yeni muhafız yaratık çağırır)
                     if (arenaBoss.summonCd <= 0 && battleMonsters.length < 32) {
                         arenaBoss.summonCd = 16.0;
                         const summonPool = battleStage >= 4
@@ -10320,13 +11210,14 @@
 
         if (isMultiplayer) {
             mpSyncTimer += dt;
-            if (mpSyncTimer >= 0.06) {
+            if (mpSyncTimer >= 0.05) {
                 mpSyncTimer = 0;
                 broadcastMpMessage({
                     type: 'state',
                     sender: myPlayerId,
                     gender: selectedGender,
                     charId: selectedChar.id,
+                    outfitId: equippedOutfit[selectedGender] || null,
                     carId: equippedCar,
                     x: player.x,
                     y: py,
@@ -10335,6 +11226,13 @@
                     hp: playerHP,
                     maxHp: playerMaxHP
                 });
+            }
+            if (isRoomHost) {
+                roomHeartbeatTimer += dt;
+                if (roomHeartbeatTimer >= 3.0) {
+                    roomHeartbeatTimer = 0;
+                    announceHostedRoom(false);
+                }
             }
         }
     }
@@ -10351,6 +11249,7 @@
 
     // --- BAŞLANGIÇ KURULUMU ---
     loadSlotsFromStorage();
+    initLobbyDirectorySync();
     document.getElementById('auth-demon-icon').innerHTML = buildDemonPortraitSVG();
     document.getElementById('demon-preview-box').innerHTML = buildDemonPortraitSVG();
     renderSaveSlots();
@@ -10358,6 +11257,7 @@
     updateSavedLabels();
     updateGoldUI();
     renderSkillBubbles();
+    window.addEventListener('beforeunload', () => announceHostedRoom(true));
     requestAnimationFrame(animate);
 </script>
 </body>
