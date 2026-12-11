@@ -1622,6 +1622,7 @@
     let lobbyClientPeer = null;
     let lobbyHubConns = [];
     let isGlobalLobbyHub = false;
+    let lobbyAutoPollInterval = null;
 
     function canUsePeerWebSocket() {
         if (typeof Peer === 'undefined' || typeof WebSocket === 'undefined') return false;
@@ -1657,7 +1658,7 @@
         const now = Date.now();
         let changed = false;
         Object.keys(activeRoomsDirectory).forEach((c) => {
-            if (!activeRoomsDirectory[c] || now - (activeRoomsDirectory[c].updatedAt || 0) > 35000) {
+            if (!activeRoomsDirectory[c] || now - (activeRoomsDirectory[c].updatedAt || 0) > 40000) {
                 delete activeRoomsDirectory[c];
                 changed = true;
             }
@@ -1669,6 +1670,25 @@
         try {
             localStorage.setItem(ROOMS_DIRECTORY_KEY, JSON.stringify(activeRoomsDirectory));
         } catch (e) {}
+    }
+
+    function mergeIncomingRoomsSnapshot(incomingRooms) {
+        if (!incomingRooms || typeof incomingRooms !== 'object') return;
+        const now = Date.now();
+        Object.keys(incomingRooms).forEach((code) => {
+            const r = incomingRooms[code];
+            if (r && r.code && now - (r.updatedAt || now) <= 40000) {
+                const cur = activeRoomsDirectory[code];
+                if (!cur || (r.updatedAt || 0) >= (cur.updatedAt || 0)) {
+                    activeRoomsDirectory[code] = r;
+                }
+            }
+        });
+        if (isMultiplayer && isRoomHost && roomCode && activeRoomsDirectory[roomCode]) {
+            activeRoomsDirectory[roomCode].updatedAt = Date.now();
+        }
+        writeRoomsDirectoryToStorage();
+        renderActiveRoomsUI();
     }
 
     function broadcastRoomsSnapshotFromHub() {
@@ -1701,36 +1721,32 @@
                 return;
             }
 
-            if (!lobbyClientPeer || lobbyClientPeer.destroyed) {
-                lobbyClientPeer = new Peer();
-                lobbyClientPeer.on('open', () => {
-                    const conn = lobbyClientPeer.connect(GLOBAL_LOBBY_PEER_ID, { reliable: true });
-                    conn.on('open', () => {
-                        try { conn.send(payload); } catch (e) {}
-                    });
-                    conn.on('data', (data) => {
-                        if (data && data.type === 'rooms_snapshot' && data.rooms) {
-                            Object.assign(activeRoomsDirectory, data.rooms);
-                            writeRoomsDirectoryToStorage();
-                            renderActiveRoomsUI();
-                        }
-                    });
-                });
-                lobbyClientPeer.on('error', () => {
-                    startGlobalLobbyHub();
-                });
-            } else if (lobbyClientPeer.open) {
+            const connectAndSend = () => {
+                if (!lobbyClientPeer || lobbyClientPeer.destroyed || !lobbyClientPeer.open) return;
                 const conn = lobbyClientPeer.connect(GLOBAL_LOBBY_PEER_ID, { reliable: true });
                 conn.on('open', () => {
                     try { conn.send(payload); } catch (e) {}
                 });
                 conn.on('data', (data) => {
                     if (data && data.type === 'rooms_snapshot' && data.rooms) {
-                        Object.assign(activeRoomsDirectory, data.rooms);
-                        writeRoomsDirectoryToStorage();
-                        renderActiveRoomsUI();
+                        mergeIncomingRoomsSnapshot(data.rooms);
                     }
                 });
+                conn.on('error', () => {
+                    startGlobalLobbyHub();
+                });
+            };
+
+            if (!lobbyClientPeer || lobbyClientPeer.destroyed) {
+                lobbyClientPeer = new Peer();
+                lobbyClientPeer.on('open', connectAndSend);
+                lobbyClientPeer.on('error', (err) => {
+                    if (err && err.type === 'peer-unavailable') {
+                        startGlobalLobbyHub();
+                    }
+                });
+            } else if (lobbyClientPeer.open) {
+                connectAndSend();
             }
         } catch (e) {
             lobbyClientPeer = null;
@@ -1792,6 +1808,7 @@
         if (closing) {
             delete activeRoomsDirectory[roomCode];
             writeRoomsDirectoryToStorage();
+            renderActiveRoomsUI();
             if (lobbyDirectoryChannel) {
                 try { lobbyDirectoryChannel.postMessage({ type: 'room_closed', code: roomCode }); } catch (e) {}
             }
@@ -1809,6 +1826,7 @@
         };
         activeRoomsDirectory[roomCode] = info;
         writeRoomsDirectoryToStorage();
+        renderActiveRoomsUI();
         if (lobbyDirectoryChannel) {
             try { lobbyDirectoryChannel.postMessage({ type: 'room_announce', room: info }); } catch (e) {}
         }
@@ -1842,6 +1860,19 @@
         });
         startGlobalLobbyHub();
         refreshActiveRoomsList();
+        if (!lobbyAutoPollInterval) {
+            lobbyAutoPollInterval = setInterval(() => {
+                const startModal = document.getElementById('start-modal');
+                const roomsModal = document.getElementById('rooms-modal');
+                const lobbyOpen = (startModal && !startModal.classList.contains('hidden')) || (roomsModal && !roomsModal.classList.contains('hidden'));
+                if (lobbyOpen) {
+                    refreshActiveRoomsList();
+                }
+                if (isMultiplayer && isRoomHost && roomCode) {
+                    announceHostedRoom(false);
+                }
+            }, 2500);
+        }
     }
 
     window.refreshActiveRoomsList = function () {
@@ -9025,10 +9056,12 @@
         if (msgEl) msgEl.classList.add('hidden');
         const code = Math.random().toString(36).substring(2, 7).toUpperCase();
         enterMultiplayerSession(code, true, mpRoomMode, rawPin);
+        announceHostedRoom(false);
+        setTimeout(() => announceHostedRoom(false), 600);
         setBanner(
             rawPin
-                ? `🔒 Şifreli oda kuruldu (${code} | Şifre: ${rawPin})! Diğer oyuncular listeden görebilir.`
-                : `Oda kuruldu (${code})! Diğer oyuncular listeden doğrudan girebilir.`,
+                ? `🔒 Şifreli oda kuruldu (${code} | Şifre: ${rawPin})! Aktif oda listesinde yayınlandı.`
+                : `Oda kuruldu (${code})! Aktif oda listesinde doğrudan yayınlandı.`,
             'bg-purple-400'
         );
     };
