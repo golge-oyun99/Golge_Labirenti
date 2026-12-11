@@ -1617,6 +1617,24 @@
     let activeRoomsDirectory = {};
     let pendingPinRoom = null;
     const ROOMS_DIRECTORY_KEY = 'golge_labirenti_rooms_dir_v1';
+    const GLOBAL_LOBBY_PEER_ID = 'golge-macerasi-global-lobby-hub-v1';
+    let lobbyHubPeer = null;
+    let lobbyClientPeer = null;
+    let lobbyHubConns = [];
+    let isGlobalLobbyHub = false;
+
+    function canUsePeerWebSocket() {
+        if (typeof Peer === 'undefined' || typeof WebSocket === 'undefined') return false;
+        try {
+            if (window.location && (window.location.protocol === 'about:' || window.location.protocol === 'blob:' || window.location.protocol === 'file:')) {
+                return false;
+            }
+            if (window.origin === 'null') return false;
+        } catch (e) {
+            return false;
+        }
+        return true;
+    }
 
     const MODE_LABELS = {
         maze: '🏰 Klasik Labirent',
@@ -1639,7 +1657,7 @@
         const now = Date.now();
         let changed = false;
         Object.keys(activeRoomsDirectory).forEach((c) => {
-            if (!activeRoomsDirectory[c] || now - (activeRoomsDirectory[c].updatedAt || 0) > 25000) {
+            if (!activeRoomsDirectory[c] || now - (activeRoomsDirectory[c].updatedAt || 0) > 35000) {
                 delete activeRoomsDirectory[c];
                 changed = true;
             }
@@ -1653,6 +1671,121 @@
         } catch (e) {}
     }
 
+    function broadcastRoomsSnapshotFromHub() {
+        if (!isGlobalLobbyHub) return;
+        readRoomsDirectoryFromStorage();
+        const payload = { type: 'rooms_snapshot', rooms: activeRoomsDirectory };
+        lobbyHubConns = lobbyHubConns.filter((c) => c && c.open);
+        lobbyHubConns.forEach((c) => {
+            try { c.send(payload); } catch (e) {}
+        });
+    }
+
+    function sendToGlobalLobbyHub(payload) {
+        if (!canUsePeerWebSocket()) return;
+        try {
+            if (isGlobalLobbyHub) {
+                if (payload.type === 'room_announce' && payload.room && payload.room.code) {
+                    activeRoomsDirectory[payload.room.code] = payload.room;
+                    writeRoomsDirectoryToStorage();
+                    renderActiveRoomsUI();
+                    broadcastRoomsSnapshotFromHub();
+                } else if (payload.type === 'room_closed' && payload.code) {
+                    delete activeRoomsDirectory[payload.code];
+                    writeRoomsDirectoryToStorage();
+                    renderActiveRoomsUI();
+                    broadcastRoomsSnapshotFromHub();
+                } else if (payload.type === 'room_query') {
+                    broadcastRoomsSnapshotFromHub();
+                }
+                return;
+            }
+
+            if (!lobbyClientPeer || lobbyClientPeer.destroyed) {
+                lobbyClientPeer = new Peer();
+                lobbyClientPeer.on('open', () => {
+                    const conn = lobbyClientPeer.connect(GLOBAL_LOBBY_PEER_ID, { reliable: true });
+                    conn.on('open', () => {
+                        try { conn.send(payload); } catch (e) {}
+                    });
+                    conn.on('data', (data) => {
+                        if (data && data.type === 'rooms_snapshot' && data.rooms) {
+                            Object.assign(activeRoomsDirectory, data.rooms);
+                            writeRoomsDirectoryToStorage();
+                            renderActiveRoomsUI();
+                        }
+                    });
+                });
+                lobbyClientPeer.on('error', () => {
+                    startGlobalLobbyHub();
+                });
+            } else if (lobbyClientPeer.open) {
+                const conn = lobbyClientPeer.connect(GLOBAL_LOBBY_PEER_ID, { reliable: true });
+                conn.on('open', () => {
+                    try { conn.send(payload); } catch (e) {}
+                });
+                conn.on('data', (data) => {
+                    if (data && data.type === 'rooms_snapshot' && data.rooms) {
+                        Object.assign(activeRoomsDirectory, data.rooms);
+                        writeRoomsDirectoryToStorage();
+                        renderActiveRoomsUI();
+                    }
+                });
+            }
+        } catch (e) {
+            lobbyClientPeer = null;
+        }
+    }
+
+    function startGlobalLobbyHub() {
+        if (!canUsePeerWebSocket() || lobbyHubPeer) return;
+        try {
+            const hub = new Peer(GLOBAL_LOBBY_PEER_ID);
+            lobbyHubPeer = hub;
+            hub.on('open', () => {
+                isGlobalLobbyHub = true;
+                if (isMultiplayer && isRoomHost && roomCode) {
+                    announceHostedRoom(false);
+                }
+                broadcastRoomsSnapshotFromHub();
+            });
+            hub.on('connection', (conn) => {
+                lobbyHubConns.push(conn);
+                conn.on('open', () => {
+                    readRoomsDirectoryFromStorage();
+                    try { conn.send({ type: 'rooms_snapshot', rooms: activeRoomsDirectory }); } catch (e) {}
+                });
+                conn.on('data', (msg) => {
+                    if (!msg) return;
+                    if (msg.type === 'room_announce' && msg.room && msg.room.code) {
+                        activeRoomsDirectory[msg.room.code] = msg.room;
+                        writeRoomsDirectoryToStorage();
+                        renderActiveRoomsUI();
+                        broadcastRoomsSnapshotFromHub();
+                    } else if (msg.type === 'room_closed' && msg.code) {
+                        delete activeRoomsDirectory[msg.code];
+                        writeRoomsDirectoryToStorage();
+                        renderActiveRoomsUI();
+                        broadcastRoomsSnapshotFromHub();
+                    } else if (msg.type === 'room_query') {
+                        readRoomsDirectoryFromStorage();
+                        try { conn.send({ type: 'rooms_snapshot', rooms: activeRoomsDirectory }); } catch (e) {}
+                    }
+                });
+            });
+            hub.on('error', (err) => {
+                lobbyHubPeer = null;
+                isGlobalLobbyHub = false;
+                if (err && err.type === 'unavailable-id') {
+                    sendToGlobalLobbyHub({ type: 'room_query' });
+                }
+            });
+        } catch (e) {
+            lobbyHubPeer = null;
+            isGlobalLobbyHub = false;
+        }
+    }
+
     function announceHostedRoom(closing = false) {
         if (!isMultiplayer || !isRoomHost || !roomCode) return;
         readRoomsDirectoryFromStorage();
@@ -1662,6 +1795,7 @@
             if (lobbyDirectoryChannel) {
                 try { lobbyDirectoryChannel.postMessage({ type: 'room_closed', code: roomCode }); } catch (e) {}
             }
+            sendToGlobalLobbyHub({ type: 'room_closed', code: roomCode });
             return;
         }
         const info = {
@@ -1678,6 +1812,7 @@
         if (lobbyDirectoryChannel) {
             try { lobbyDirectoryChannel.postMessage({ type: 'room_announce', room: info }); } catch (e) {}
         }
+        sendToGlobalLobbyHub({ type: 'room_announce', room: info });
     }
 
     function initLobbyDirectorySync() {
@@ -1699,6 +1834,13 @@
                 }
             };
         }
+        window.addEventListener('storage', (ev) => {
+            if (ev.key === ROOMS_DIRECTORY_KEY) {
+                readRoomsDirectoryFromStorage();
+                renderActiveRoomsUI();
+            }
+        });
+        startGlobalLobbyHub();
         refreshActiveRoomsList();
     }
 
@@ -1707,6 +1849,7 @@
         if (lobbyDirectoryChannel) {
             try { lobbyDirectoryChannel.postMessage({ type: 'room_query' }); } catch (e) {}
         }
+        sendToGlobalLobbyHub({ type: 'room_query' });
         renderActiveRoomsUI();
     };
 
@@ -8816,49 +8959,54 @@
             }
         }
 
-        if (typeof Peer !== 'undefined') {
-            const hostPeerId = 'golge-room-' + code;
-            peerInstance = isHost ? new Peer(hostPeerId) : new Peer();
-            peerInstance.on('open', () => {
-                if (!isHost) {
-                    const conn = peerInstance.connect(hostPeerId, { reliable: true });
-                    conn.on('open', () => {
-                        peerConnections[hostPeerId] = conn;
-                        setBanner(`${code} odasına bağlanıldı!`, 'bg-emerald-400');
-                        conn.send({
-                            type: 'state',
-                            sender: myPlayerId,
-                            gender: selectedGender,
-                            charId: selectedChar.id,
-                            outfitId: equippedOutfit[selectedGender] || null,
-                            carId: equippedCar,
-                            x: player.x,
-                            y: getTerrainHeightAt(player.x, player.z),
-                            z: player.z,
-                            yaw: player.yaw,
-                            hp: playerHP,
-                            maxHp: playerMaxHP
+        if (canUsePeerWebSocket()) {
+            try {
+                const hostPeerId = 'golge-room-' + code;
+                peerInstance = isHost ? new Peer(hostPeerId) : new Peer();
+                peerInstance.on('open', () => {
+                    if (!isHost) {
+                        const conn = peerInstance.connect(hostPeerId, { reliable: true });
+                        conn.on('open', () => {
+                            peerConnections[hostPeerId] = conn;
+                            setBanner(`${code} odasına bağlanıldı!`, 'bg-emerald-400');
+                            conn.send({
+                                type: 'state',
+                                sender: myPlayerId,
+                                gender: selectedGender,
+                                charId: selectedChar.id,
+                                outfitId: equippedOutfit[selectedGender] || null,
+                                carId: equippedCar,
+                                x: player.x,
+                                y: getTerrainHeightAt(player.x, player.z),
+                                z: player.z,
+                                yaw: player.yaw,
+                                hp: playerHP,
+                                maxHp: playerMaxHP
+                            });
                         });
+                        conn.on('data', (data) => handleIncomingMpMessage(data));
+                    }
+                });
+                peerInstance.on('connection', (conn) => {
+                    peerConnections[conn.peer] = conn;
+                    conn.on('open', () => {
+                        conn.send({
+                            type: 'room_mode',
+                            sender: myPlayerId,
+                            mode: gameMode,
+                            bumperStage,
+                            parkourLevel,
+                            battleStage,
+                            terrainHills
+                        });
+                        announceHostedRoom(false);
                     });
                     conn.on('data', (data) => handleIncomingMpMessage(data));
-                }
-            });
-            peerInstance.on('connection', (conn) => {
-                peerConnections[conn.peer] = conn;
-                conn.on('open', () => {
-                    conn.send({
-                        type: 'room_mode',
-                        sender: myPlayerId,
-                        mode: gameMode,
-                        bumperStage,
-                        parkourLevel,
-                        battleStage,
-                        terrainHills
-                    });
-                    announceHostedRoom(false);
                 });
-                conn.on('data', (data) => handleIncomingMpMessage(data));
-            });
+                peerInstance.on('error', () => {});
+            } catch (e) {
+                peerInstance = null;
+            }
         }
     }
 
