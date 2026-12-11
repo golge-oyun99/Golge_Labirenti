@@ -203,6 +203,11 @@
             <button type="button" onclick="openMarketModal()" title="Kıyafet, Araba, Silah & Yetenek Marketi" class="pointer-events-auto glass-panel px-2 py-1 rounded-xl border-amber-400/60 hover:border-amber-300 bg-amber-500/15 text-[11px] font-extrabold text-amber-300 shadow-lg transition shrink-0 flex items-center gap-1">
                 <span>🛍️</span><span class="hidden sm:inline">Market</span>
             </button>
+            <!-- Oyun İçi Ticaret (Takas) Butonu -->
+            <button type="button" onclick="openTradeModal()" title="Oyuncular Arası Altın & Ekipman Ticareti" class="pointer-events-auto relative glass-panel px-2 py-1 rounded-xl border-emerald-400/60 hover:border-emerald-300 bg-emerald-500/15 text-[11px] font-extrabold text-emerald-300 shadow-lg transition shrink-0 flex items-center gap-1">
+                <span>🤝</span><span class="hidden sm:inline">Ticaret</span>
+                <span id="trade-unread-badge" class="hidden w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+            </button>
             <!-- Oyun İçi Küçük Sohbet Kanalı Butonu -->
             <button type="button" onclick="toggleInGameChat()" title="Oyun İçi Sohbet (Tuş: T)" class="pointer-events-auto relative glass-panel px-2 py-1 rounded-xl border-purple-400/60 hover:border-purple-300 bg-purple-500/15 text-[11px] font-extrabold text-purple-200 shadow-lg transition shrink-0 flex items-center gap-1">
                 <span>💬</span><span class="hidden sm:inline">Sohbet</span>
@@ -677,6 +682,98 @@
         </div>
     </div>
 
+    <!-- OYUNCULAR ARASI TİCARET (ALTIN & EKİPMAN TAKASI) MODALI -->
+    <div id="trade-modal" class="hidden absolute inset-0 z-40 flex items-center justify-center bg-slate-950/92 backdrop-blur-md p-2 sm:p-4">
+        <div class="glass-panel max-w-3xl w-full rounded-2xl p-3 sm:p-5 border-emerald-400/60 shadow-2xl flex flex-col max-h-[90vh]">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-800">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/60 flex items-center justify-center text-base shrink-0">🤝</span>
+                    <div class="min-w-0">
+                        <h2 class="text-xs sm:text-lg font-black text-emerald-300 truncate">OYUNCULAR ARASI TİCARET MERKEZİ</h2>
+                        <p class="text-[10px] text-slate-400 truncate">Odadaki arkadaşlarınla Altın ve Ekipman takası yap</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <div class="px-2.5 py-1 rounded-lg bg-slate-900 border border-amber-400/60 text-amber-300 font-black text-xs flex items-center gap-1.5">
+                        <span class="w-3.5 h-3.5 rounded-full bg-gradient-to-br from-yellow-200 via-yellow-400 to-amber-500 border border-yellow-100 block"></span>
+                        <span id="trade-my-gold-display">0</span>
+                    </div>
+                    <button type="button" onclick="closeTradeModal()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs transition">✕ Kapat</button>
+                </div>
+            </div>
+
+            <!-- Gelen Ticaret İsteği Bildirimi -->
+            <div id="trade-incoming-banner" class="hidden mb-2.5 p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/60 flex flex-wrap items-center justify-between gap-2">
+                <div id="trade-incoming-text" class="text-xs font-extrabold text-amber-200">🤝 Bir oyuncu sana ticaret teklifi gönderdi!</div>
+                <div class="flex gap-1.5">
+                    <button type="button" onclick="acceptIncomingTrade()" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[11px] transition">✓ Kabul Et</button>
+                    <button type="button" onclick="declineIncomingTrade()" class="px-2.5 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white font-bold text-[11px] transition">✕ Reddet</button>
+                </div>
+            </div>
+
+            <!-- Adım 1: Odadaki Oyuncuyu Seç -->
+            <div id="trade-lobby-view" class="modal-scroll overflow-y-auto space-y-2 pr-1 flex-1">
+                <div class="text-[11px] font-bold text-cyan-300 uppercase tracking-wider">Odadaki Aktif Oyuncular</div>
+                <div id="trade-players-list" class="space-y-1.5"></div>
+            </div>
+
+            <!-- Adım 2: Aktif Karşılıklı Takas Ekranı -->
+            <div id="trade-session-view" class="hidden modal-scroll overflow-y-auto space-y-3 pr-1 flex-1">
+                <div class="flex items-center justify-between bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2">
+                    <div class="text-xs font-extrabold text-white">Takas Ortağı: <span id="trade-partner-name" class="text-emerald-300">Oyuncu</span></div>
+                    <button type="button" onclick="cancelActiveTrade(true)" class="px-2.5 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white font-bold text-[10px] transition">Takası İptal Et</button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <!-- Senin Teklifin -->
+                    <div class="rounded-xl p-3 bg-slate-900/90 border border-cyan-500/50 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-black text-cyan-300">SENİN TEKLİFİN</span>
+                            <span id="trade-my-ready-badge" class="px-2 py-0.5 rounded bg-slate-800 text-[9px] font-bold text-slate-300">Bekleniyor</span>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-400 mb-1">Verilecek Altın Miktarı</label>
+                            <input id="trade-my-gold-input" type="number" min="0" value="0" oninput="updateMyTradeOffer()" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-amber-400/50 text-xs font-extrabold text-amber-300 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-400 mb-1">Verilecek Ekipman Seç</label>
+                            <select id="trade-my-item-select" onchange="updateMyTradeOffer()" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none">
+                                <option value="">-- Ekipman Yok (Sadece Altın) --</option>
+                            </select>
+                        </div>
+                        <button id="trade-confirm-btn" type="button" onclick="toggleMyTradeConfirm()" class="w-full py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-xs shadow transition active:scale-95">
+                            ✓ TEKLİFİMİ ONAYLA
+                        </button>
+                    </div>
+
+                    <!-- Karşı Oyuncunun Teklifi -->
+                    <div class="rounded-xl p-3 bg-slate-900/90 border border-purple-500/50 flex flex-col justify-between space-y-2">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-black text-purple-300">KARŞI TEKLİF</span>
+                                <span id="trade-partner-ready-badge" class="px-2 py-0.5 rounded bg-slate-800 text-[9px] font-bold text-slate-300">Hazırlanıyor...</span>
+                            </div>
+                            <div class="p-2.5 rounded-lg bg-slate-950/90 border border-slate-800 space-y-1.5">
+                                <div class="text-[11px] text-slate-400">Teklif Edilen Altın:</div>
+                                <div class="text-sm font-black text-amber-300 flex items-center gap-1.5">
+                                    <span class="w-3.5 h-3.5 rounded-full bg-gradient-to-br from-yellow-200 via-yellow-400 to-amber-500 border border-yellow-100 block"></span>
+                                    <span id="trade-partner-gold-text">0</span>
+                                </div>
+                                <div class="text-[11px] text-slate-400 pt-1">Teklif Edilen Ekipman:</div>
+                                <div id="trade-partner-item-text" class="text-xs font-extrabold text-emerald-300">Ekipman Seçilmedi</div>
+                            </div>
+                        </div>
+                        <div class="text-[10px] text-slate-400 text-center bg-slate-950/60 p-2 rounded-lg">
+                            Her iki taraf da <strong>Onayla</strong> butonuna bastığında altın ve ekipmanlar otomatik takas edilir.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="trade-feedback" class="text-[11px] font-bold text-amber-300 mt-2 min-h-[16px]"></div>
+        </div>
+    </div>
+
     <!-- YAKALANMA / OYUN SONU / YENİDEN DİRİLME MODALI -->
     <div id="gameover-modal" class="hidden absolute inset-0 z-30 flex items-center justify-center bg-slate-950/92 backdrop-blur-md p-3">
         <div class="glass-panel max-w-md w-full rounded-2xl p-4 sm:p-5 text-center border-rose-500/50 shadow-2xl">
@@ -685,7 +782,7 @@
             <p id="gameover-desc" class="text-slate-300 text-xs sm:text-sm mb-3">Karanlıkta izini kaybettiremedin. Ulaştığın bölümden devam edebilirsin!</p>
             <div id="respawn-countdown-box" class="hidden mb-3 py-2.5 px-3 rounded-xl bg-amber-500/15 border border-amber-400/50">
                 <div class="text-[11px] font-bold text-amber-200 uppercase tracking-wider">Savaş Alanında Yeniden Dirilme</div>
-                <div id="respawn-timer-text" class="text-2xl font-black text-amber-400 mt-0.5">15 sn</div>
+                <div id="respawn-timer-text" class="text-2xl font-black text-amber-400 mt-0.5">7 sn</div>
             </div>
             <div class="flex gap-2">
                 <button id="btn-retry-level" type="button" onclick="retryCurrentLevel()" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 text-white font-extrabold text-xs sm:text-sm shadow-lg transition active:scale-95">
@@ -1230,14 +1327,10 @@
             const card = document.createElement('div');
             card.className = `rounded-xl p-2 border ${slot ? 'bg-slate-950/90 border-cyan-500/40' : 'bg-slate-950/50 border-slate-800'} flex flex-col justify-between gap-1.5`;
             if (slot) {
-                const slotTotalGold = slot.mapGold
-                    ? Object.values(slot.mapGold).reduce((a, b) => a + (b || 0), 0)
-                    : (slot.playerGold || 0);
                 card.innerHTML = `
                     <div>
                         <div class="flex items-center justify-between">
                             <span class="text-[9px] font-bold text-cyan-400">YUVA ${i + 1}</span>
-                            <span class="text-[9px] text-amber-300 font-bold inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-slate-900 border border-amber-400/60 flex items-center justify-center"><span class="w-2 h-2 rounded-full bg-gradient-to-br from-yellow-200 via-yellow-400 to-amber-500 block"></span></span>${slotTotalGold}</span>
                         </div>
                         <div class="text-xs font-extrabold text-white truncate">${slot.username}</div>
                         <div class="text-[9px] text-slate-400">Bölüm ${slot.savedLevel || 1}</div>
@@ -5235,21 +5328,174 @@
         createBattleWallGraffiti('ENTER THE ARENA !', '- Night Hunter', -wallEdge, 2.35, -14, Math.PI / 2, primaryColor);
         createBattleWallGraffiti('LEGENDS NEVER DIE', '- Golden Star', -wallEdge, 2.25, 16, Math.PI / 2, '#38bdf8');
 
-        for (let r = 0; r < 24; r++) {
-            const spot = findOpenSpot(8, 5, []);
-            const rw = 1.6 + Math.random() * 1.8;
-            const rh = 1.4 + Math.random() * 1.8;
-            const rd = 1.6 + Math.random() * 1.8;
-            const rock = createHexRockMesh(
-                Math.max(rw, rd) * 0.55,
-                isStage4 ? 0x38bdf8 : isStage3 ? 0xb45309 : isStage2 ? 0x572424 : 0x475569,
-                isStage4 ? 0x0284c7 : isStage3 ? 0x78350f : isStage2 ? 0x7f1d1d : 0x000000,
-                isStage4 ? 0.35 : isStage3 ? 0.2 : isStage2 ? 0.25 : 0
-            );
-            rock.position.set(spot.x, rh * 0.45 + getTerrainHeightAt(spot.x, spot.z), spot.z);
-            addWorldMesh(rock);
-            walls.push({ minX: spot.x - rw / 2, maxX: spot.x + rw / 2, minZ: spot.z - rd / 2, maxZ: spot.z + rd / 2 });
+        function createBattleScenicProp(kind, px, pz) {
+            const py = getTerrainHeightAt(px, pz);
+            const g = new THREE.Group();
+            const rotY = Math.random() * Math.PI * 2;
+
+            if (kind === 'bush') {
+                const leafDark = new THREE.MeshStandardMaterial({
+                    color: isStage4 ? 0x0369a1 : isStage3 ? 0x65a30d : isStage2 ? 0x7f1d1d : 0x15803d,
+                    roughness: 0.85,
+                    flatShading: true
+                });
+                const leafBright = new THREE.MeshStandardMaterial({
+                    color: isStage4 ? 0x38bdf8 : isStage3 ? 0x84cc16 : isStage2 ? 0xb91c1c : 0x22c55e,
+                    roughness: 0.8,
+                    flatShading: true
+                });
+                const berryMat = new THREE.MeshStandardMaterial({
+                    color: isStage4 ? 0xfef08a : 0xfbbf24,
+                    emissive: 0xd97706,
+                    emissiveIntensity: 0.45
+                });
+
+                const lobes = [
+                    [0, 0.72, 0, 1.05, leafDark],
+                    [-0.78, 0.54, 0.28, 0.76, leafBright],
+                    [0.78, 0.56, -0.24, 0.78, leafDark],
+                    [0.18, 0.62, 0.72, 0.72, leafBright],
+                    [-0.22, 0.58, -0.68, 0.7, leafBright]
+                ];
+                lobes.forEach(([lx, ly, lz, lr, mat]) => {
+                    const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(lr, 1), mat);
+                    puff.position.set(lx, ly, lz);
+                    g.add(puff);
+                });
+
+                for (let b = 0; b < 6; b++) {
+                    const ang = (b / 6) * Math.PI * 2;
+                    const berry = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), berryMat);
+                    berry.position.set(Math.cos(ang) * 0.92, 0.75 + (b % 2) * 0.25, Math.sin(ang) * 0.92);
+                    g.add(berry);
+                }
+                walls.push({ minX: px - 1.15, maxX: px + 1.15, minZ: pz - 1.15, maxZ: pz + 1.15 });
+            } else if (kind === 'log') {
+                const barkMat = new THREE.MeshStandardMaterial({
+                    color: isStage4 ? 0x334155 : isStage3 ? 0x78350f : isStage2 ? 0x291512 : 0x5c3a21,
+                    roughness: 0.9
+                });
+                const innerWoodMat = new THREE.MeshStandardMaterial({
+                    color: isStage4 ? 0x94a3b8 : 0xd97706,
+                    roughness: 0.75
+                });
+                const mossMat = new THREE.MeshStandardMaterial({
+                    color: isStage4 ? 0x22d3ee : isStage2 ? 0xea580c : 0x16a34a,
+                    roughness: 0.85
+                });
+
+                const logLen = 3.1;
+                const mainTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, logLen, 10), barkMat);
+                mainTrunk.rotation.z = Math.PI / 2;
+                mainTrunk.position.y = 0.42;
+                g.add(mainTrunk);
+
+                [-logLen / 2 - 0.02, logLen / 2 + 0.02].forEach((endX) => {
+                    const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.05, 10), innerWoodMat);
+                    ring.rotation.z = Math.PI / 2;
+                    ring.position.set(endX, 0.42, 0);
+                    g.add(ring);
+                });
+
+                const brokenBranch = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.95, 7), barkMat);
+                brokenBranch.position.set(0.45, 0.86, 0.18);
+                brokenBranch.rotation.set(0.35, 0, -0.55);
+                g.add(brokenBranch);
+
+                [-0.6, 0.3].forEach((mx) => {
+                    const moss = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), mossMat);
+                    moss.scale.set(1.4, 0.45, 1.1);
+                    moss.position.set(mx, 0.82, 0);
+                    g.add(moss);
+                });
+
+                const cosR = Math.abs(Math.cos(rotY));
+                const sinR = Math.abs(Math.sin(rotY));
+                const halfX = (logLen * 0.52) * cosR + 0.65 * sinR;
+                const halfZ = (logLen * 0.52) * sinR + 0.65 * cosR;
+                walls.push({ minX: px - halfX, maxX: px + halfX, minZ: pz - halfZ, maxZ: pz + halfZ });
+            } else if (kind === 'ruin_pillar') {
+                const stoneMat = new THREE.MeshStandardMaterial({
+                    color: isStage4 ? 0xcbd5e1 : isStage3 ? 0xd6c7a9 : isStage2 ? 0x44403c : 0x64748b,
+                    roughness: 0.78
+                });
+                const goldBand = new THREE.MeshStandardMaterial({
+                    color: isStage4 ? 0x38bdf8 : 0xfbbf24,
+                    emissive: isStage4 ? 0x0284c7 : 0xd97706,
+                    emissiveIntensity: 0.35
+                });
+
+                const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.42, 1.5), stoneMat);
+                plinth.position.y = 0.21;
+                g.add(plinth);
+
+                const col = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.54, 1.85, 10), stoneMat);
+                col.position.y = 1.32;
+                g.add(col);
+
+                const trim = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.16, 10), goldBand);
+                trim.position.y = 0.5;
+                g.add(trim);
+
+                const fallenTop = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.45, 1.25, 10), stoneMat);
+                fallenTop.position.set(0.95, 0.42, 0.45);
+                fallenTop.rotation.set(0.2, 0.5, Math.PI / 2);
+                g.add(fallenTop);
+
+                walls.push({ minX: px - 1.05, maxX: px + 1.05, minZ: pz - 1.05, maxZ: pz + 1.05 });
+            } else {
+                // Yosunlu & Kristalli Doğal Kaya Kümesi (Sadece 6 adet)
+                const rockMat = new THREE.MeshStandardMaterial({
+                    color: isStage4 ? 0x1e3a8a : isStage3 ? 0xb45309 : isStage2 ? 0x44403c : 0x57534e,
+                    roughness: 0.88,
+                    flatShading: true
+                });
+                const mossCapMat = new THREE.MeshStandardMaterial({
+                    color: isStage4 ? 0x38bdf8 : isStage3 ? 0xf59e0b : isStage2 ? 0xea580c : 0x15803d,
+                    roughness: 0.82,
+                    flatShading: true
+                });
+
+                const mainBoulder = new THREE.Mesh(new THREE.DodecahedronGeometry(1.12, 1), rockMat);
+                mainBoulder.scale.set(1.15, 0.82, 1.0);
+                mainBoulder.position.y = 0.72;
+                g.add(mainBoulder);
+
+                const mossCap = new THREE.Mesh(new THREE.DodecahedronGeometry(0.86, 1), mossCapMat);
+                mossCap.scale.set(1.1, 0.38, 0.95);
+                mossCap.position.set(0, 1.22, 0);
+                g.add(mossCap);
+
+                const sideStone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65, 0), rockMat);
+                sideStone.position.set(0.88, 0.46, 0.35);
+                g.add(sideStone);
+
+                const crystal = new THREE.Mesh(
+                    new THREE.OctahedronGeometry(0.32, 0),
+                    new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 0.75 })
+                );
+                crystal.position.set(-0.68, 0.92, 0.48);
+                crystal.rotation.z = 0.35;
+                g.add(crystal);
+
+                walls.push({ minX: px - 1.15, maxX: px + 1.15, minZ: pz - 1.15, maxZ: pz + 1.15 });
+            }
+
+            g.rotation.y = rotY;
+            g.position.set(px, py, pz);
+            addWorldMesh(g);
         }
+
+        const propPlan = [
+            'bush', 'bush', 'bush', 'bush', 'bush', 'bush', 'bush',
+            'log', 'log', 'log', 'log', 'log', 'log',
+            'rock', 'rock', 'rock', 'rock', 'rock', 'rock',
+            'ruin_pillar', 'ruin_pillar', 'ruin_pillar', 'ruin_pillar'
+        ];
+        propPlan.forEach((kind) => {
+            const spot = findOpenSpot(8, 6.2, []);
+            createBattleScenicProp(kind, spot.x, spot.z);
+        });
 
         if (!isStage3 && !isStage4) {
             for (let t = 0; t < 16; t++) {
@@ -5500,6 +5746,94 @@
         addWorldMesh(group);
     }
 
+    function createParkourMossyRockMesh(radius, baseColor = 0x57534e, mossColor = 0x15803d, emissiveHex = 0x000000, emissiveInt = 0) {
+        const group = new THREE.Group();
+        const rockMat = new THREE.MeshStandardMaterial({
+            color: baseColor,
+            emissive: emissiveHex,
+            emissiveIntensity: emissiveInt,
+            roughness: 0.88,
+            metalness: 0.08,
+            flatShading: true
+        });
+        const mossMat = new THREE.MeshStandardMaterial({
+            color: mossColor,
+            roughness: 0.82,
+            flatShading: true
+        });
+        const lightMossMat = new THREE.MeshStandardMaterial({
+            color: 0x22c55e,
+            roughness: 0.78,
+            flatShading: true
+        });
+
+        const core = new THREE.Mesh(new THREE.DodecahedronGeometry(radius * 0.92, 1), rockMat);
+        core.scale.set(1.12, 0.88, 1.04);
+        group.add(core);
+
+        const mossCrown = new THREE.Mesh(new THREE.DodecahedronGeometry(radius * 0.76, 1), mossMat);
+        mossCrown.scale.set(1.08, 0.42, 0.96);
+        mossCrown.position.set(0, radius * 0.56, 0);
+        group.add(mossCrown);
+
+        const sideMossA = new THREE.Mesh(new THREE.DodecahedronGeometry(radius * 0.44, 1), lightMossMat);
+        sideMossA.scale.set(1.0, 0.48, 0.9);
+        sideMossA.position.set(radius * 0.46, radius * 0.28, radius * 0.32);
+        group.add(sideMossA);
+
+        const sideMossB = new THREE.Mesh(new THREE.DodecahedronGeometry(radius * 0.4, 1), mossMat);
+        sideMossB.scale.set(0.95, 0.45, 1.0);
+        sideMossB.position.set(-radius * 0.48, radius * 0.22, -radius * 0.28);
+        group.add(sideMossB);
+
+        const sideStone = new THREE.Mesh(new THREE.DodecahedronGeometry(radius * 0.48, 0), rockMat);
+        sideStone.position.set(radius * 0.56, -radius * 0.16, -radius * 0.34);
+        group.add(sideStone);
+
+        return group;
+    }
+
+    function createParkourBushMesh(radius, leafColor = 0x15803d) {
+        const group = new THREE.Group();
+        const darkLeafMat = new THREE.MeshStandardMaterial({
+            color: leafColor,
+            roughness: 0.84,
+            flatShading: true
+        });
+        const brightLeafMat = new THREE.MeshStandardMaterial({
+            color: leafColor === 0xe2e8f0 ? 0xf8fafc : 0x22c55e,
+            roughness: 0.78,
+            flatShading: true
+        });
+        const berryMat = new THREE.MeshStandardMaterial({
+            color: 0xfbbf24,
+            emissive: 0xd97706,
+            emissiveIntensity: 0.45
+        });
+
+        const lobes = [
+            [0, radius * 0.62, 0, radius * 0.92, darkLeafMat],
+            [-radius * 0.68, radius * 0.46, radius * 0.24, radius * 0.66, brightLeafMat],
+            [radius * 0.68, radius * 0.48, -radius * 0.2, radius * 0.68, darkLeafMat],
+            [radius * 0.16, radius * 0.52, radius * 0.62, radius * 0.62, brightLeafMat],
+            [-radius * 0.2, radius * 0.5, -radius * 0.58, radius * 0.6, brightLeafMat]
+        ];
+        lobes.forEach(([lx, ly, lz, lr, mat]) => {
+            const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(lr, 1), mat);
+            puff.position.set(lx, ly, lz);
+            group.add(puff);
+        });
+
+        for (let b = 0; b < 5; b++) {
+            const ang = (b / 5) * Math.PI * 2;
+            const berry = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.11, 6, 6), berryMat);
+            berry.position.set(Math.cos(ang) * radius * 0.78, radius * (0.62 + (b % 2) * 0.22), Math.sin(ang) * radius * 0.78);
+            group.add(berry);
+        }
+
+        return group;
+    }
+
     function generateMountainParkour(pLvl, keepHp = false) {
         gameMode = 'parkour';
         clearWorld();
@@ -5703,9 +6037,10 @@
         ];
         baseObstacles.forEach((ob) => {
             const oy = getTerrainHeightAt(ob.x, ob.z);
-            const rock = createHexRockMesh(ob.r, theme.mountain, 0x000000, 0);
-            rock.position.set(ob.x, oy + ob.r * 0.65, ob.z);
-            addWorldMesh(rock);
+            const bush = createParkourBushMesh(ob.r, theme.treeLeaf);
+            bush.rotation.y = Math.random() * Math.PI * 2;
+            bush.position.set(ob.x, oy, ob.z);
+            addWorldMesh(bush);
             walls.push({ minX: ob.x - ob.r * 0.75, maxX: ob.x + ob.r * 0.75, minZ: ob.z - ob.r * 0.75, maxZ: ob.z + ob.r * 0.75 });
         });
 
@@ -6573,16 +6908,69 @@
         ];
 
         const cactusMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.8 });
+        const desertBushDryMat = new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.88, flatShading: true });
+        const desertBushOliveMat = new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.9, flatShading: true });
+        const desertBloomMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.4 });
+        const desertPillarMat = new THREE.MeshStandardMaterial({ color: 0xd6c7a9, roughness: 0.78 });
+        const desertGoldBandMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.35 });
+
         for (let r = 0; r < 28; r++) {
             const spot = findOpenSpot(22, 15, []);
             if (startCorners.some((sc) => Math.hypot(spot.x - sc.x, spot.z - sc.z) < 12)) continue;
             const ry = getTerrainHeightAt(spot.x, spot.z);
-            if (r % 2 === 0) {
-                const rock = createHexRockMesh(2.0, 0x9a4e24, 0x000000, 0);
-                rock.position.set(spot.x, ry + 1.15, spot.z);
-                addWorldMesh(rock);
-                walls.push({ minX: spot.x - 1.55, maxX: spot.x + 1.55, minZ: spot.z - 1.55, maxZ: spot.z + 1.55 });
+            const propKind = r % 3;
+
+            if (propKind === 0) {
+                // Çöl Çalısı (Kuru yeşil dallı & çöl çiçekli çalı kümesi)
+                const desertBush = new THREE.Group();
+                const lobes = [
+                    [0, 0.72, 0, 1.05, desertBushOliveMat],
+                    [-0.75, 0.52, 0.25, 0.74, desertBushDryMat],
+                    [0.75, 0.54, -0.22, 0.76, desertBushOliveMat],
+                    [0.2, 0.58, 0.68, 0.68, desertBushDryMat]
+                ];
+                lobes.forEach(([lx, ly, lz, lr, mat]) => {
+                    const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(lr, 1), mat);
+                    puff.position.set(lx, ly, lz);
+                    desertBush.add(puff);
+                });
+                for (let f = 0; f < 5; f++) {
+                    const ang = (f / 5) * Math.PI * 2;
+                    const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), desertBloomMat);
+                    bloom.position.set(Math.cos(ang) * 0.88, 0.76 + (f % 2) * 0.2, Math.sin(ang) * 0.88);
+                    desertBush.add(bloom);
+                }
+                desertBush.rotation.y = Math.random() * Math.PI * 2;
+                desertBush.position.set(spot.x, ry, spot.z);
+                addWorldMesh(desertBush);
+                walls.push({ minX: spot.x - 1.15, maxX: spot.x + 1.15, minZ: spot.z - 1.15, maxZ: spot.z + 1.15 });
+            } else if (propKind === 1) {
+                // Antik Çöl Taş Sütunu & Yıkık Sütun Parçası
+                const pillarGroup = new THREE.Group();
+                const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.45, 1.65), desertPillarMat);
+                plinth.position.y = 0.22;
+                pillarGroup.add(plinth);
+
+                const colH = 2.4 + (r % 2) * 0.7;
+                const column = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, colH, 10), desertPillarMat);
+                column.position.y = 0.45 + colH / 2;
+                pillarGroup.add(column);
+
+                const trim = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.18, 10), desertGoldBandMat);
+                trim.position.y = 0.54;
+                pillarGroup.add(trim);
+
+                const fallenPiece = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.48, 1.35, 10), desertPillarMat);
+                fallenPiece.position.set(1.05, 0.45, 0.42);
+                fallenPiece.rotation.set(0.2, 0.4, Math.PI / 2);
+                pillarGroup.add(fallenPiece);
+
+                pillarGroup.rotation.y = Math.random() * Math.PI * 2;
+                pillarGroup.position.set(spot.x, ry, spot.z);
+                addWorldMesh(pillarGroup);
+                walls.push({ minX: spot.x - 1.15, maxX: spot.x + 1.15, minZ: spot.z - 1.15, maxZ: spot.z + 1.15 });
             } else {
+                // Çöl Kaktüsü
                 const cactus = new THREE.Group();
                 const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.44, 3.2, 8), cactusMat);
                 trunk.position.y = 1.6;
@@ -8258,7 +8646,39 @@
                 rp.mesh.userData.hpFill.scale.x = rHp;
             }
             rp.lastSeen = Date.now();
+            rp.name = msg.username || rp.name || 'Oyuncu';
             document.getElementById('hud-players').textContent = `${Object.keys(remotePlayers).length + 1}`;
+        } else if (msg.type === 'trade_invite' && msg.target === myPlayerId) {
+            incomingTradeReq = { sender: msg.sender, senderName: msg.senderName || 'Oyuncu' };
+            const badge = document.getElementById('trade-unread-badge');
+            if (badge) badge.classList.remove('hidden');
+            const incBanner = document.getElementById('trade-incoming-banner');
+            const incText = document.getElementById('trade-incoming-text');
+            if (incText) incText.textContent = `🤝 ${incomingTradeReq.senderName} seninle ticaret yapmak istiyor!`;
+            if (incBanner) incBanner.classList.remove('hidden');
+            playTone(680, 0.18, 'triangle', 0.2, 980);
+            setBanner(`🤝 ${incomingTradeReq.senderName} ticaret isteği gönderdi! Üstten Ticaret'e tıkla.`, 'bg-emerald-400');
+        } else if (msg.type === 'trade_accept' && msg.target === myPlayerId) {
+            startTradeSessionWith(msg.sender, msg.senderName || 'Oyuncu');
+        } else if (msg.type === 'trade_decline' && msg.target === myPlayerId) {
+            const fb = document.getElementById('trade-feedback');
+            if (fb) fb.textContent = `❌ ${msg.senderName || 'Oyuncu'} ticaret isteğini reddetti.`;
+        } else if (msg.type === 'trade_offer' && activeTradeState && msg.sender === activeTradeState.partnerId) {
+            activeTradeState.partnerOffer = {
+                gold: Math.max(0, Math.floor(Number(msg.gold) || 0)),
+                item: msg.item || null
+            };
+            activeTradeState.myConfirmed = false;
+            activeTradeState.partnerConfirmed = false;
+            renderActiveTradeUI();
+        } else if (msg.type === 'trade_confirm' && activeTradeState && msg.sender === activeTradeState.partnerId) {
+            activeTradeState.partnerConfirmed = Boolean(msg.confirmed);
+            renderActiveTradeUI();
+            if (activeTradeState.myConfirmed && activeTradeState.partnerConfirmed) {
+                executeCompletedTrade();
+            }
+        } else if (msg.type === 'trade_cancel' && activeTradeState && msg.sender === activeTradeState.partnerId) {
+            cancelActiveTrade(false, 'Karşı oyuncu ticareti iptal etti.');
         } else if (msg.type === 'core_collected' && cores[msg.index] && !cores[msg.index].collected) {
             cores[msg.index].collected = true;
             cores[msg.index].mesh.visible = false;
@@ -9550,7 +9970,7 @@
                 } else if (gameMode === 'parkour') {
                     triggerGameOver('DAĞ PARKURUNDA DÜŞTÜN!', 'Dikenli kenarlara ve düşen kayalara dikkat et!');
                 } else {
-                    triggerGameOver('SAVAŞ ARENASINDA YENİLDİN!', '15 saniye içinde savaş alanında otomatik yeniden dirileceksin!');
+                    triggerGameOver('SAVAŞ ARENASINDA YENİLDİN!', '7 saniye içinde savaş alanında otomatik yeniden dirileceksin!');
                 }
             }
         } else {
@@ -9603,7 +10023,7 @@
                 retryBtn.textContent = `BAŞTAN BAŞLA (BÖLÜM ${parkourLevel})`;
             }
         } else if (gameMode === 'battle' || gameMode === 'parkour') {
-            respawnSecondsLeft = 15;
+            respawnSecondsLeft = 7;
             if (respawnLabel) {
                 respawnLabel.textContent = gameMode === 'parkour'
                     ? 'Dağ Parkurunda Yeniden Doğuş'
@@ -9614,7 +10034,7 @@
             if (retryBtn) {
                 retryBtn.disabled = true;
                 retryBtn.classList.add('opacity-50', 'cursor-not-allowed');
-                retryBtn.textContent = '⏳ YENİDEN DOĞUŞ BEKLENİYOR (15s)';
+                retryBtn.textContent = '⏳ YENİDEN DOĞUŞ BEKLENİYOR (7s)';
             }
             respawnInterval = setInterval(() => {
                 respawnSecondsLeft -= 1;
@@ -10111,7 +10531,7 @@
             if (fallingInPitTimer <= 0) {
                 fallingInPitTimer = 0;
                 playerMesh.rotation.x = 0;
-                triggerGameOver('🕳️ GÖRÜNMEZ ÇUKURA DÜŞTÜN!', '15 saniye içinde dağ parkurunda yeniden doğacaksın!');
+                triggerGameOver('🕳️ GÖRÜNMEZ ÇUKURA DÜŞTÜN!', '7 saniye içinde dağ parkurunda yeniden doğacaksın!');
             }
             return;
         }
@@ -10304,7 +10724,7 @@
                         activePitObj = pit;
                         fallingInPitTimer = 0.55;
                         playTone(240, 0.5, 'sawtooth', 0.25, 65);
-                        setBanner('🕳️ GÖRÜNMEZ ÇUKURA DÜŞTÜN! 15 saniye sonra yeniden doğacaksın!', 'bg-rose-500');
+                        setBanner('🕳️ GÖRÜNMEZ ÇUKURA DÜŞTÜN! 7 saniye sonra yeniden doğacaksın!', 'bg-rose-500');
                         return;
                     }
                 }
@@ -10426,11 +10846,11 @@
                     hitMsg = '🏛️ Yuvarlanan antik altıgen sütun çarptı!';
                     playRollingLogSound();
                 } else {
-                    hMesh = createHexRockMesh(0.74, 0x64748b, 0x000000, 0);
+                    hMesh = createParkourMossyRockMesh(0.76, 0x57534e, 0x15803d, 0x000000, 0);
                     hRadius = 0.88;
                     hGroundOffset = 0.68;
                     hDmg = 24;
-                    hitMsg = '🪨 Yukarıdan düşen altıgen kaya çarptı!';
+                    hitMsg = '🪨 Yukarıdan düşen yosunlu kaya çarptı!';
                     playRockfallSound();
                 }
 
@@ -11224,7 +11644,8 @@
                     z: player.z,
                     yaw: player.yaw,
                     hp: playerHP,
-                    maxHp: playerMaxHP
+                    maxHp: playerMaxHP,
+                    username: (currentUser && currentUser.username) || selectedChar.name || 'Oyuncu'
                 });
             }
             if (isRoomHost) {
@@ -11246,6 +11667,330 @@
             renderer.render(scene, camera);
         }
     }
+
+    // --- OYUNCULAR ARASI TİCARET (ALTIN & EKİPMAN TAKASI) SİSTEMİ ---
+    let incomingTradeReq = null;
+    let activeTradeState = null;
+
+    function getMyTradeableEquipments() {
+        const list = [];
+        const allOutfits = [...(OUTFITS.female || []), ...(OUTFITS.male || [])];
+        ownedOutfits.forEach((oid) => {
+            const obj = allOutfits.find((o) => o.id === oid);
+            if (obj && obj.price > 0) {
+                list.push({ category: 'outfit', id: obj.id, name: `🛡️ ${obj.name}` });
+            }
+        });
+        ownedArenaWeapons.forEach((wid) => {
+            const obj = WEAPON_TYPES[wid];
+            if (obj) list.push({ category: 'arena', id: obj.id, name: `⚔️ ${obj.name}` });
+        });
+        ownedZombieGuns.forEach((gid) => {
+            const obj = WEAPON_TYPES[gid];
+            if (obj) list.push({ category: 'zombie', id: obj.id, name: `🔫 ${obj.name}` });
+        });
+        ownedCars.forEach((cid) => {
+            const obj = CARS.find((c) => c.id === cid);
+            if (obj && obj.price > 0) {
+                list.push({ category: 'car', id: obj.id, name: `🏎️ ${obj.name}` });
+            }
+        });
+        return list;
+    }
+
+    function removeTradeItemFromInventory(item) {
+        if (!item) return;
+        if (item.category === 'outfit') {
+            const idx = ownedOutfits.indexOf(item.id);
+            if (idx !== -1) ownedOutfits.splice(idx, 1);
+            if (equippedOutfit.female === item.id) equippedOutfit.female = 'f_starter';
+            if (equippedOutfit.male === item.id) equippedOutfit.male = 'm_starter';
+            const active = getActiveOutfit(selectedGender);
+            shieldCharges = active ? (active.shieldCharges || 0) : 0;
+            updateShieldUI();
+            refreshPlayerOutfitMesh();
+        } else if (item.category === 'arena') {
+            const idx = ownedArenaWeapons.indexOf(item.id);
+            if (idx !== -1) ownedArenaWeapons.splice(idx, 1);
+            if (equippedArenaWeapon === item.id) equippedArenaWeapon = null;
+            if (gameMode === 'battle' && equippedWeapon === item.id) attachWeaponToPlayer(null);
+        } else if (item.category === 'zombie') {
+            const idx = ownedZombieGuns.indexOf(item.id);
+            if (idx !== -1) ownedZombieGuns.splice(idx, 1);
+            if (equippedZombieGun === item.id) equippedZombieGun = null;
+            if (gameMode === 'zombie' && equippedWeapon === item.id) attachWeaponToPlayer('pistol');
+        } else if (item.category === 'car') {
+            const idx = ownedCars.indexOf(item.id);
+            if (idx !== -1) ownedCars.splice(idx, 1);
+            if (equippedCar === item.id) {
+                equippedCar = 'car_buggy';
+                if (gameMode === 'bumper') {
+                    const c = getActiveCar();
+                    playerMaxHP = c.maxHp;
+                    playerHP = Math.min(playerHP, c.maxHp);
+                    refreshPlayerOutfitMesh();
+                }
+            }
+        }
+    }
+
+    function grantTradeItemToInventory(item) {
+        if (!item) return;
+        if (item.category === 'outfit') {
+            if (!ownedOutfits.includes(item.id)) ownedOutfits.push(item.id);
+        } else if (item.category === 'arena') {
+            if (!ownedArenaWeapons.includes(item.id)) ownedArenaWeapons.push(item.id);
+        } else if (item.category === 'zombie') {
+            if (!ownedZombieGuns.includes(item.id)) ownedZombieGuns.push(item.id);
+        } else if (item.category === 'car') {
+            if (!ownedCars.includes(item.id)) ownedCars.push(item.id);
+        }
+    }
+
+    window.openTradeModal = function () {
+        const badge = document.getElementById('trade-unread-badge');
+        if (badge) badge.classList.add('hidden');
+        const goldDisp = document.getElementById('trade-my-gold-display');
+        if (goldDisp) goldDisp.textContent = String(getCurrentGold());
+        const fb = document.getElementById('trade-feedback');
+        if (fb) fb.textContent = '';
+
+        const incBanner = document.getElementById('trade-incoming-banner');
+        const incText = document.getElementById('trade-incoming-text');
+        if (incomingTradeReq && incBanner && incText) {
+            incText.textContent = `🤝 ${incomingTradeReq.senderName} seninle ticaret yapmak istiyor!`;
+            incBanner.classList.remove('hidden');
+        } else if (incBanner) {
+            incBanner.classList.add('hidden');
+        }
+
+        if (activeTradeState) {
+            document.getElementById('trade-lobby-view').classList.add('hidden');
+            document.getElementById('trade-session-view').classList.remove('hidden');
+            renderActiveTradeUI();
+        } else {
+            document.getElementById('trade-session-view').classList.add('hidden');
+            document.getElementById('trade-lobby-view').classList.remove('hidden');
+            renderTradePlayersList();
+        }
+        document.getElementById('trade-modal').classList.remove('hidden');
+    };
+
+    window.closeTradeModal = function () {
+        document.getElementById('trade-modal').classList.add('hidden');
+    };
+
+    function renderTradePlayersList() {
+        const listEl = document.getElementById('trade-players-list');
+        if (!listEl) return;
+        const peers = Object.entries(remotePlayers);
+        if (!isMultiplayer || peers.length === 0) {
+            listEl.innerHTML = `<div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 text-xs text-slate-400 text-center">Şu anda odada başka çevrimiçi oyuncu yok. Ticaret yapmak için arkadaşınla aynı Online Odaya gir!</div>`;
+            return;
+        }
+        listEl.innerHTML = peers.map(([pid, rp]) => `
+            <div class="rounded-xl p-2.5 bg-slate-900/85 border border-slate-700 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                    <span class="text-xs font-extrabold text-white">${escapeChatHtml(rp.name || 'Oyuncu')}</span>
+                </div>
+                <button type="button" onclick="sendTradeInvite('${pid}')" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-[11px] shadow transition active:scale-95">
+                    🤝 Ticaret İsteği Gönder
+                </button>
+            </div>
+        `).join('');
+    }
+
+    window.sendTradeInvite = function (targetPeerId) {
+        if (!isMultiplayer) return;
+        const myName = (currentUser && currentUser.username) || selectedChar.name || 'Oyuncu';
+        broadcastMpMessage({
+            type: 'trade_invite',
+            sender: myPlayerId,
+            senderName: myName,
+            target: targetPeerId
+        });
+        const fb = document.getElementById('trade-feedback');
+        if (fb) fb.textContent = '⏳ Ticaret isteği gönderildi, karşı oyuncunun kabul etmesi bekleniyor...';
+        playTone(580, 0.15, 'sine', 0.18, 760);
+    };
+
+    window.acceptIncomingTrade = function () {
+        if (!incomingTradeReq) return;
+        const req = incomingTradeReq;
+        incomingTradeReq = null;
+        const incBanner = document.getElementById('trade-incoming-banner');
+        if (incBanner) incBanner.classList.add('hidden');
+        const myName = (currentUser && currentUser.username) || selectedChar.name || 'Oyuncu';
+        broadcastMpMessage({
+            type: 'trade_accept',
+            sender: myPlayerId,
+            senderName: myName,
+            target: req.sender
+        });
+        startTradeSessionWith(req.sender, req.senderName);
+    };
+
+    window.declineIncomingTrade = function () {
+        if (!incomingTradeReq) return;
+        const req = incomingTradeReq;
+        incomingTradeReq = null;
+        const incBanner = document.getElementById('trade-incoming-banner');
+        if (incBanner) incBanner.classList.add('hidden');
+        const myName = (currentUser && currentUser.username) || selectedChar.name || 'Oyuncu';
+        broadcastMpMessage({
+            type: 'trade_decline',
+            sender: myPlayerId,
+            senderName: myName,
+            target: req.sender
+        });
+    };
+
+    function startTradeSessionWith(partnerId, partnerName) {
+        activeTradeState = {
+            partnerId,
+            partnerName,
+            myOffer: { gold: 0, item: null },
+            partnerOffer: { gold: 0, item: null },
+            myConfirmed: false,
+            partnerConfirmed: false
+        };
+        const sel = document.getElementById('trade-my-item-select');
+        const goldInp = document.getElementById('trade-my-gold-input');
+        if (goldInp) {
+            goldInp.max = String(getCurrentGold());
+            goldInp.value = '0';
+        }
+        if (sel) {
+            const eqs = getMyTradeableEquipments();
+            sel.innerHTML = `<option value="">-- Ekipman Yok (Sadece Altın) --</option>` +
+                eqs.map((it) => `<option value="${it.category}:${it.id}">${escapeChatHtml(it.name)}</option>`).join('');
+        }
+        document.getElementById('trade-lobby-view').classList.add('hidden');
+        document.getElementById('trade-session-view').classList.remove('hidden');
+        renderActiveTradeUI();
+        playTone(640, 0.2, 'triangle', 0.2, 920);
+    }
+
+    function renderActiveTradeUI() {
+        if (!activeTradeState) return;
+        const pNameEl = document.getElementById('trade-partner-name');
+        const myBadge = document.getElementById('trade-my-ready-badge');
+        const pBadge = document.getElementById('trade-partner-ready-badge');
+        const pGoldEl = document.getElementById('trade-partner-gold-text');
+        const pItemEl = document.getElementById('trade-partner-item-text');
+        const confBtn = document.getElementById('trade-confirm-btn');
+
+        if (pNameEl) pNameEl.textContent = activeTradeState.partnerName;
+        if (myBadge) {
+            myBadge.textContent = activeTradeState.myConfirmed ? '✓ ONAYLANDI' : 'Bekleniyor';
+            myBadge.className = activeTradeState.myConfirmed
+                ? 'px-2 py-0.5 rounded bg-emerald-500/25 border border-emerald-400 text-[9px] font-extrabold text-emerald-300'
+                : 'px-2 py-0.5 rounded bg-slate-800 text-[9px] font-bold text-slate-300';
+        }
+        if (pBadge) {
+            pBadge.textContent = activeTradeState.partnerConfirmed ? '✓ ONAYLADI' : 'Hazırlanıyor...';
+            pBadge.className = activeTradeState.partnerConfirmed
+                ? 'px-2 py-0.5 rounded bg-emerald-500/25 border border-emerald-400 text-[9px] font-extrabold text-emerald-300'
+                : 'px-2 py-0.5 rounded bg-slate-800 text-[9px] font-bold text-slate-300';
+        }
+        if (pGoldEl) pGoldEl.textContent = String(activeTradeState.partnerOffer.gold || 0);
+        if (pItemEl) pItemEl.textContent = activeTradeState.partnerOffer.item ? activeTradeState.partnerOffer.item.name : 'Ekipman Seçilmedi';
+        if (confBtn) {
+            confBtn.textContent = activeTradeState.myConfirmed ? '⏳ ONAYI GERİ ÇEK' : '✓ TEKLİFİMİ ONAYLA';
+        }
+    }
+
+    window.updateMyTradeOffer = function () {
+        if (!activeTradeState) return;
+        const goldInp = document.getElementById('trade-my-gold-input');
+        const sel = document.getElementById('trade-my-item-select');
+        const maxG = getCurrentGold();
+        let offerGold = Math.max(0, Math.min(maxG, Math.floor(Number(goldInp?.value || 0))));
+        if (goldInp) goldInp.value = String(offerGold);
+
+        let offerItem = null;
+        if (sel && sel.value) {
+            const [cat, id] = sel.value.split(':');
+            const found = getMyTradeableEquipments().find((x) => x.category === cat && x.id === id);
+            if (found) offerItem = found;
+        }
+
+        activeTradeState.myOffer = { gold: offerGold, item: offerItem };
+        activeTradeState.myConfirmed = false;
+        activeTradeState.partnerConfirmed = false;
+        renderActiveTradeUI();
+
+        broadcastMpMessage({
+            type: 'trade_offer',
+            sender: myPlayerId,
+            target: activeTradeState.partnerId,
+            gold: offerGold,
+            item: offerItem
+        });
+    };
+
+    window.toggleMyTradeConfirm = function () {
+        if (!activeTradeState) return;
+        activeTradeState.myConfirmed = !activeTradeState.myConfirmed;
+        renderActiveTradeUI();
+        broadcastMpMessage({
+            type: 'trade_confirm',
+            sender: myPlayerId,
+            target: activeTradeState.partnerId,
+            confirmed: activeTradeState.myConfirmed
+        });
+        if (activeTradeState.myConfirmed && activeTradeState.partnerConfirmed) {
+            executeCompletedTrade();
+        }
+    };
+
+    function executeCompletedTrade() {
+        if (!activeTradeState) return;
+        const myOff = activeTradeState.myOffer;
+        const pOff = activeTradeState.partnerOffer;
+
+        if (myOff.gold > getCurrentGold()) {
+            cancelActiveTrade(true, 'Yetersiz altın nedeniyle takas iptal edildi.');
+            return;
+        }
+
+        if (myOff.gold > 0) spendCurrentGold(myOff.gold);
+        if (pOff.gold > 0) addCurrentGold(pOff.gold);
+        if (myOff.item) removeTradeItemFromInventory(myOff.item);
+        if (pOff.item) grantTradeItemToInventory(pOff.item);
+
+        saveEconomyState();
+        renderInventoryPanel();
+        const goldDisp = document.getElementById('trade-my-gold-display');
+        if (goldDisp) goldDisp.textContent = String(getCurrentGold());
+
+        activeTradeState = null;
+        document.getElementById('trade-session-view').classList.add('hidden');
+        document.getElementById('trade-lobby-view').classList.remove('hidden');
+        renderTradePlayersList();
+
+        const fb = document.getElementById('trade-feedback');
+        if (fb) fb.textContent = '🎉 TİCARET BAŞARIYLA TAMAMLANDI! Altın ve ekipmanlar güncellendi.';
+        playTone(760, 0.35, 'triangle', 0.25, 1240);
+        setBanner('🤝 Oyuncular arası takas başarıyla tamamlandı!', 'bg-emerald-400');
+    }
+
+    window.cancelActiveTrade = function (notifyPartner = true, msgText = 'Ticaret iptal edildi.') {
+        if (activeTradeState && notifyPartner) {
+            broadcastMpMessage({
+                type: 'trade_cancel',
+                sender: myPlayerId,
+                target: activeTradeState.partnerId
+            });
+        }
+        activeTradeState = null;
+        document.getElementById('trade-session-view').classList.add('hidden');
+        document.getElementById('trade-lobby-view').classList.remove('hidden');
+        renderTradePlayersList();
+        const fb = document.getElementById('trade-feedback');
+        if (fb) fb.textContent = msgText;
+    };
 
     // --- BAŞLANGIÇ KURULUMU ---
     loadSlotsFromStorage();
