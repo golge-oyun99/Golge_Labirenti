@@ -1132,6 +1132,7 @@
     let enemyProjectiles = [];
     let projectiles = [];
     let terrainHills = [];
+    let terrainGridCache = null;
     let parkourSegments = [];
     let parkourSpikes = [];
     let fallingHazards = [];
@@ -2907,6 +2908,7 @@
         enemyProjectiles = [];
         projectiles = [];
         terrainHills = [];
+        terrainGridCache = null;
         parkourSegments = [];
         parkourSpikes = [];
         fallingHazards = [];
@@ -2957,6 +2959,75 @@
         if (ambientLight) ambientLight.intensity = 0.72;
         if (dirLight) dirLight.intensity = 0.72;
         if (flashLight) flashLight.intensity = 2.4;
+    }
+
+    function computeRawHillHeightAt(x, z) {
+        let h = 0;
+        for (const hill of terrainHills) {
+            const d = Math.hypot(x - hill.x, z - hill.z);
+            if (d < hill.radius) {
+                const ratio = 1 - d / hill.radius;
+                h = Math.max(h, hill.height * Math.sin(ratio * (Math.PI / 2)));
+            }
+        }
+        return h;
+    }
+
+    function getTerrainHeightAt(x, z) {
+        if (gameMode === 'zombie') {
+            let bestY = 0;
+            for (const sb of zombieStairBounds) {
+                if (x >= sb.minX && x <= sb.maxX && z >= sb.minZ && z <= sb.maxZ) {
+                    if (sb.type === 'ramp') {
+                        const t = Math.max(0, Math.min(1, (z - sb.minZ) / Math.max(0.1, sb.maxZ - sb.minZ)));
+                        const h = sb.startY + (sb.endY - sb.startY) * t;
+                        if (h > bestY) bestY = h;
+                    } else if (sb.y > bestY) {
+                        bestY = sb.y;
+                    }
+                }
+            }
+            return bestY;
+        }
+        if (gameMode === 'parkour') {
+            let bestH = 0;
+            for (const seg of parkourSegments) {
+                if (x >= seg.minX - 0.4 && x <= seg.maxX + 0.4 && z >= seg.minZ - 0.4 && z <= seg.maxZ + 0.4) {
+                    const t = Math.max(0, Math.min(1, (z - seg.minZ) / Math.max(0.1, seg.maxZ - seg.minZ)));
+                    const h = seg.startY + (seg.endY - seg.startY) * t;
+                    if (h > bestH) bestH = h;
+                }
+            }
+            return bestH;
+        }
+        if (gameMode !== 'battle' && gameMode !== 'bumper') return 0;
+
+        if (terrainGridCache) {
+            const { halfSize, segs, heights } = terrainGridCache;
+            const stride = segs + 1;
+            const cellSize = (halfSize * 2) / segs;
+            const gx = Math.max(0, Math.min(segs - 0.0001, (x + halfSize) / cellSize));
+            const gz = Math.max(0, Math.min(segs - 0.0001, (z + halfSize) / cellSize));
+            const ix = Math.floor(gx);
+            const iz = Math.floor(gz);
+            const fx = gx - ix;
+            const fz = gz - iz;
+
+            const h00 = heights[iz * stride + ix] || 0;
+            const h10 = heights[iz * stride + (ix + 1)] || 0;
+            const h01 = heights[(iz + 1) * stride + ix] || 0;
+            const h11 = heights[(iz + 1) * stride + (ix + 1)] || 0;
+
+            let triH;
+            if (fx + fz <= 1) {
+                triH = h00 + fx * (h10 - h00) + fz * (h01 - h00);
+            } else {
+                triH = h11 + (1 - fx) * (h01 - h11) + (1 - fz) * (h10 - h11);
+            }
+            return Math.max(triH, computeRawHillHeightAt(x, z)) + 0.04;
+        }
+
+        return computeRawHillHeightAt(x, z) + 0.04;
     }
 
     function createAnimeCharacterMesh(char, gender, customOutfit = undefined) {
@@ -5338,7 +5409,8 @@
         document.getElementById('mobile-sprint-label').textContent = 'KOŞ';
 
         const floorSize = worldHalfSize * 2;
-        const floorGeo = new THREE.PlaneGeometry(floorSize, floorSize, 64, 64);
+        const floorSegs = 96;
+        const floorGeo = new THREE.PlaneGeometry(floorSize, floorSize, floorSegs, floorSegs);
         floorGeo.rotateX(-Math.PI / 2);
 
         for (let h = 0; h < (isStage2 ? 26 : 18); h++) {
@@ -5354,11 +5426,15 @@
         }
 
         const posAttr = floorGeo.attributes.position;
+        const gridHeights = new Float32Array(posAttr.count);
         for (let i = 0; i < posAttr.count; i++) {
             const vx = posAttr.getX(i);
             const vz = posAttr.getZ(i);
-            posAttr.setY(i, getTerrainHeightAt(vx, vz));
+            const vy = computeRawHillHeightAt(vx, vz);
+            posAttr.setY(i, vy);
+            gridHeights[i] = vy;
         }
+        terrainGridCache = { halfSize: worldHalfSize, segs: floorSegs, heights: gridHeights };
         floorGeo.computeVertexNormals();
 
         const floorMat = new THREE.MeshStandardMaterial({
@@ -9193,7 +9269,7 @@
     };
 
     window.retryCurrentLevel = function () {
-        if ((gameMode === 'battle' || gameMode === 'parkour') && respawnSecondsLeft > 0) {
+        if ((gameMode === 'battle' || gameMode === 'parkour' || (gameMode === 'bumper' && !bumperRaceFinished)) && respawnSecondsLeft > 0) {
             playTone(180, 0.16, 'sawtooth', 0.16, 110);
             return;
         }
@@ -9209,8 +9285,12 @@
             generateMountainParkour(parkourLevel);
             gameActive = true;
         } else if (gameMode === 'bumper') {
-            generateBumperCarsArena();
-            gameActive = true;
+            if (!bumperRaceFinished) {
+                resumeBumperCarInPlace();
+            } else {
+                generateBumperCarsArena();
+                gameActive = true;
+            }
         } else if (gameMode === 'zombie') {
             generateZombieSurvivalHouse(zombieStage);
             gameActive = true;
@@ -9220,6 +9300,31 @@
             gameActive = true;
         }
     };
+
+    function resumeBumperCarInPlace() {
+        clearRespawnTimer();
+        document.getElementById('gameover-modal').classList.add('hidden');
+        document.getElementById('mobile-controls').classList.remove('hidden');
+        const myCar = getActiveCar();
+        playerMaxHP = myCar.maxHp;
+        playerHP = myCar.maxHp;
+        stamina = 100;
+        playerCarSpeed = 0;
+        playerCarVelX = 0;
+        playerCarVelZ = 0;
+        bumperHitCooldown = 2.0;
+        if (playerMesh) {
+            playerMesh.position.set(player.x, getTerrainHeightAt(player.x, player.z), player.z);
+            if (playerMesh.userData.hpFill) {
+                playerMesh.userData.hpFill.scale.x = 1;
+                playerMesh.userData.hpFill.position.x = 0;
+            }
+        }
+        updatePlayerHpUI();
+        gameActive = true;
+        playTone(620, 0.3, 'triangle', 0.24, 1040);
+        setBanner('🔧 ARACIN TAMİR EDİLDİ! Kaldığın yerden devam ediyorsun!', 'bg-emerald-400');
+    }
 
     function reviveInBattleArena() {
         clearRespawnTimer();
@@ -10181,15 +10286,37 @@
         const respawnLabel = respawnBox ? respawnBox.querySelector('div') : null;
         const retryBtn = document.getElementById('btn-retry-level');
 
-        if (gameMode === 'bumper' || gameMode === 'zombie') {
+        if ((gameMode === 'bumper' && bumperRaceFinished) || gameMode === 'zombie') {
             if (respawnBox) respawnBox.classList.add('hidden');
             if (retryBtn) {
                 retryBtn.disabled = false;
                 retryBtn.classList.remove('opacity-50', 'cursor-not-allowed');
                 retryBtn.textContent = gameMode === 'zombie'
                     ? `🧟 BÖLÜM ${zombieStage}'DEN YENİDEN BAŞLA`
-                    : '🏎️ YENİDEN DENE';
+                    : `🔄 TEKRAR YARIŞ (BÖLÜM ${bumperStage})`;
             }
+        } else if (gameMode === 'bumper' && !bumperRaceFinished) {
+            respawnSecondsLeft = 7;
+            if (respawnLabel) {
+                respawnLabel.textContent = 'Kaldığın Yerden Devam Ediliyor';
+            }
+            if (respawnBox) respawnBox.classList.remove('hidden');
+            if (respawnText) respawnText.textContent = `${respawnSecondsLeft} sn`;
+            if (retryBtn) {
+                retryBtn.disabled = true;
+                retryBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                retryBtn.textContent = '⏳ KALDIĞIN YERDEN DEVAM (7s)';
+            }
+            respawnInterval = setInterval(() => {
+                respawnSecondsLeft -= 1;
+                if (respawnText) respawnText.textContent = `${Math.max(0, respawnSecondsLeft)} sn`;
+                if (retryBtn) {
+                    retryBtn.textContent = `⏳ KALDIĞIN YERDEN DEVAM (${Math.max(0, respawnSecondsLeft)}s)`;
+                }
+                if (respawnSecondsLeft <= 0) {
+                    resumeBumperCarInPlace();
+                }
+            }, 1000);
         } else if (gameMode === 'parkour' && parkourResumeBags > 0) {
             if (respawnBox) {
                 respawnBox.classList.remove('hidden');
@@ -10716,7 +10843,8 @@
             }
             return;
         }
-        playerMesh.position.set(player.x, py, player.z);
+        const safeGroundY = Math.max(0, py);
+        playerMesh.position.set(player.x, safeGroundY, player.z);
         playerMesh.rotation.y = player.yaw;
 
         if (playerMesh.userData.hpBg) {
@@ -11733,50 +11861,143 @@
                     }
                 }
                 if (h.alertTimer > 0) h.alertTimer -= dt;
+                if (h.bypassTimer > 0) h.bypassTimer -= dt;
 
                 const distToPlayer = Math.hypot(player.x - h.x, player.z - h.z);
                 nearestHunterDist = Math.min(nearestHunterDist, distToPlayer);
 
                 let targetX = h.patrolTarget.x;
                 let targetZ = h.patrolTarget.z;
-                let currentSpeed = h.speed * 0.72;
+                let currentSpeed = h.speed * 0.85;
 
-                if (player.inSafeZone) {
-                    const nearestSafe = safeZones.reduce((best, s) =>
-                        Math.hypot(h.x - s.x, h.z - s.z) < Math.hypot(h.x - best.x, h.z - best.z) ? s : best
-                    , safeZones[0]);
-                    if (nearestSafe && Math.hypot(h.x - nearestSafe.x, h.z - nearestSafe.z) < 16) {
-                        const awayAngle = Math.atan2(h.x - nearestSafe.x, h.z - nearestSafe.z);
-                        targetX = nearestSafe.x + Math.sin(awayAngle) * 20;
-                        targetZ = nearestSafe.z + Math.cos(awayAngle) * 20;
-                        currentSpeed = h.speed * 0.95;
-                    }
-                } else if (invisibilityTimer <= 0 && (distToPlayer < 15 || h.alertTimer > 0)) {
+                const activeSafeZones = tempSafeZone ? [...safeZones, tempSafeZone] : safeZones;
+                const insideAnySafe = activeSafeZones.find((s) => Math.hypot(h.x - s.x, h.z - s.z) < s.radius + 7);
+                const isChasing = !insideAnySafe && !player.inSafeZone && invisibilityTimer <= 0;
+
+                if (insideAnySafe) {
+                    const awayAngle = Math.atan2(h.x - insideAnySafe.x, h.z - insideAnySafe.z) + (idx % 2 === 0 ? 0.35 : -0.35);
+                    targetX = insideAnySafe.x + Math.sin(awayAngle) * 20;
+                    targetZ = insideAnySafe.z + Math.cos(awayAngle) * 20;
+                    currentSpeed = h.speed * 1.15;
+                    h.alertTimer = 0;
+                    h.patrolTarget = { x: targetX, z: targetZ };
+                } else if (isChasing) {
                     targetX = player.x;
                     targetZ = player.z;
-                    currentSpeed = h.speed;
+                    currentSpeed = h.speed * 1.12;
                 }
 
                 const dx = targetX - h.x;
                 const dz = targetZ - h.z;
                 const d = Math.hypot(dx, dz);
-                if (d < 1.5 && !player.inSafeZone && (distToPlayer >= 15 || invisibilityTimer > 0)) {
-                    h.patrolTarget = findOpenSpot(8, 6, []);
-                } else if (d > 0.1) {
+                if (d < 1.5 && !insideAnySafe && !isChasing) {
+                    for (let attempt = 0; attempt < 25; attempt++) {
+                        const cand = findOpenSpot(6, 5, []);
+                        if (!activeSafeZones.some((s) => Math.hypot(cand.x - s.x, cand.z - s.z) < s.radius + 10)) {
+                            h.patrolTarget = cand;
+                            break;
+                        }
+                    }
+                } else if (d > 0.05) {
                     const step = currentSpeed * dt;
-                    const nx = h.x + (dx / d) * step;
-                    const nz = h.z + (dz / d) * step;
-                    if (canMoveTo(nx, h.z, 0.5)) h.x = nx;
-                    else h.patrolTarget = findOpenSpot(8, 6, []);
-                    if (canMoveTo(h.x, nz, 0.5)) h.z = nz;
-                    else h.patrolTarget = findOpenSpot(8, 6, []);
-                    h.mesh.rotation.y = Math.atan2(dx, dz);
+                    const baseAngle = Math.atan2(dx, dz);
+                    const hRadius = 0.2;
+                    const prevX = h.x;
+                    const prevZ = h.z;
+
+                    if (!h.bypassSide) {
+                        h.bypassSide = idx % 2 === 0 ? 1 : -1;
+                    }
+                    const sgn = h.bypassSide;
+
+                    if (isChasing && distToPlayer < 9.5) {
+                        // Yakın takip ve saldırı menzilinde duvar engeline takılmadan doğrudan hedefe atıl
+                        const nx = h.x + (dx / d) * step;
+                        const nz = h.z + (dz / d) * step;
+                        const hitSafe = activeSafeZones.some((s) => Math.hypot(nx - s.x, nz - s.z) < s.radius + 1.2);
+                        if (!hitSafe && Math.abs(nx) < worldHalfSize - 0.5 && Math.abs(nz) < worldHalfSize - 0.5) {
+                            h.x = nx;
+                            h.z = nz;
+                        }
+                    } else {
+                        const steerOffsets = (h.bypassTimer || 0) > 0
+                            ? [
+                                sgn * Math.PI * 0.45,
+                                sgn * Math.PI * 0.65,
+                                sgn * Math.PI * 0.3,
+                                sgn * Math.PI * 0.85,
+                                0,
+                                -sgn * Math.PI * 0.5
+                            ]
+                            : [
+                                0,
+                                sgn * Math.PI * 0.22,
+                                -sgn * Math.PI * 0.22,
+                                sgn * Math.PI * 0.45,
+                                -sgn * Math.PI * 0.45,
+                                sgn * Math.PI * 0.72,
+                                -sgn * Math.PI * 0.72,
+                                Math.PI
+                            ];
+
+                        for (let aIdx = 0; aIdx < steerOffsets.length; aIdx++) {
+                            const off = steerOffsets[aIdx];
+                            const testAng = baseAngle + off;
+                            const tx = h.x + Math.sin(testAng) * step;
+                            const tz = h.z + Math.cos(testAng) * step;
+
+                            const safeOkX = !insideAnySafe || Math.hypot(tx - insideAnySafe.x, h.z - insideAnySafe.z) >= Math.hypot(h.x - insideAnySafe.x, h.z - insideAnySafe.z) - 0.1;
+                            const safeOkZ = !insideAnySafe || Math.hypot(h.x - insideAnySafe.x, tz - insideAnySafe.z) >= Math.hypot(h.x - insideAnySafe.x, h.z - insideAnySafe.z) - 0.1;
+
+                            const okX = canMoveTo(tx, h.z, hRadius) && safeOkX;
+                            const okZ = canMoveTo(h.x, tz, hRadius) && safeOkZ;
+
+                            if (okX && okZ) {
+                                h.x = tx;
+                                h.z = tz;
+                                if (Math.abs(off) >= Math.PI * 0.4) {
+                                    h.bypassTimer = 0.65;
+                                }
+                                break;
+                            } else if (okX) {
+                                h.x = tx;
+                                break;
+                            } else if (okZ) {
+                                h.z = tz;
+                                break;
+                            }
+                        }
+                    }
+
+                    const movedDist = Math.hypot(h.x - prevX, h.z - prevZ);
+                    if (movedDist < step * 0.2) {
+                        h.stuckFrames = (h.stuckFrames || 0) + 1;
+                        if (h.stuckFrames >= 5) {
+                            h.stuckFrames = 0;
+                            h.bypassSide = -sgn;
+                            h.bypassTimer = 0.95;
+                            if (!isChasing) {
+                                h.patrolTarget = findOpenSpot(6, 5, activeSafeZones);
+                            }
+                        }
+                    } else {
+                        h.stuckFrames = 0;
+                    }
+
+                    const actualDx = h.x - prevX;
+                    const actualDz = h.z - prevZ;
+                    if (Math.hypot(actualDx, actualDz) > 0.002) {
+                        h.mesh.rotation.y = Math.atan2(actualDx, actualDz);
+                    } else {
+                        h.mesh.rotation.y = baseAngle;
+                    }
                 }
 
                 h.mesh.position.x = h.x;
                 h.mesh.position.z = h.z;
 
-                if (!player.inSafeZone && invisibilityTimer <= 0 && distToPlayer < 1.15) {
+                const finalDistToPlayer = Math.hypot(player.x - h.x, player.z - h.z);
+                if (!player.inSafeZone && invisibilityTimer <= 0 && finalDistToPlayer < 2.2) {
                     if (outfitShieldActiveTimer > 0) {
                         h.x -= Math.sin(h.mesh.rotation.y) * 5;
                         h.z -= Math.cos(h.mesh.rotation.y) * 5;
@@ -11789,6 +12010,7 @@
                         playTone(520, 0.25, 'sine', 0.24, 280);
                         setBanner(`🛡️ KOSTÜM KALKANI İBLİSİ GERİ İTTİ! (Kalan: ${shieldCharges})`, 'bg-sky-400');
                     } else {
+                        playMonsterRarrRuRR(1.0);
                         triggerGameOver();
                     }
                 }
