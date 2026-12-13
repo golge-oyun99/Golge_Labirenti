@@ -427,7 +427,7 @@
                             <span class="text-[11px] font-extrabold text-amber-300 uppercase tracking-wider">⚔️ Altın Savaş Mapı</span>
                             <span class="px-1.5 py-0.5 rounded bg-rose-600/40 text-[9px] font-black text-rose-200">4 BÖLÜM</span>
                         </div>
-                        <p class="text-[10px] text-slate-300">Boss ölünce geçit kapısından 2., 3. (Firavun 3000 HP) ve 4. Bölüme (5000 HP) geç!</p>
+                        <p class="text-[10px] text-slate-300">Boss ölünce geçit kapısından 2., 3. (Firavun 7500 HP) ve 4. Bölüme (12000 HP) geç!</p>
                     </div>
                     <button type="button" onclick="startBattleMap()" class="w-full py-2 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-white font-extrabold text-xs shadow-lg shadow-amber-500/25 transition active:scale-95">
                         ⚔️ SAVAŞ MAPINA GİR
@@ -1616,6 +1616,7 @@
     let isRoomHost = false;
     let bossSyncTimer = 0;
     let monstersSyncTimer = 0;
+    let guestReconnectTimer = null;
     let activeRoomsDirectory = {};
     let pendingPinRoom = null;
     const ROOMS_DIRECTORY_KEY = 'golge_labirenti_rooms_dir_v1';
@@ -2988,7 +2989,7 @@
                     }
                 }
             }
-            return bestY;
+            return Math.max(0, bestY);
         }
         if (gameMode === 'parkour') {
             let bestH = 0;
@@ -2999,7 +3000,7 @@
                     if (h > bestH) bestH = h;
                 }
             }
-            return bestH;
+            return Math.max(0, bestH);
         }
         if (gameMode !== 'battle' && gameMode !== 'bumper') return 0;
 
@@ -5071,45 +5072,6 @@
         return true;
     }
 
-    function getTerrainHeightAt(x, z) {
-        if (gameMode === 'zombie') {
-            let bestY = 0;
-            for (const sb of zombieStairBounds) {
-                if (x >= sb.minX && x <= sb.maxX && z >= sb.minZ && z <= sb.maxZ) {
-                    if (sb.type === 'ramp') {
-                        const t = Math.max(0, Math.min(1, (z - sb.minZ) / Math.max(0.1, sb.maxZ - sb.minZ)));
-                        const h = sb.startY + (sb.endY - sb.startY) * t;
-                        if (h > bestY) bestY = h;
-                    } else if (sb.y > bestY) {
-                        bestY = sb.y;
-                    }
-                }
-            }
-            return bestY;
-        }
-        if (gameMode === 'parkour') {
-            let bestH = 0;
-            for (const seg of parkourSegments) {
-                if (x >= seg.minX - 0.4 && x <= seg.maxX + 0.4 && z >= seg.minZ - 0.4 && z <= seg.maxZ + 0.4) {
-                    const t = Math.max(0, Math.min(1, (z - seg.minZ) / Math.max(0.1, seg.maxZ - seg.minZ)));
-                    const h = seg.startY + (seg.endY - seg.startY) * t;
-                    if (h > bestH) bestH = h;
-                }
-            }
-            return bestH;
-        }
-        if (gameMode !== 'battle' && gameMode !== 'bumper') return 0;
-        let h = 0;
-        for (const hill of terrainHills) {
-            const d = Math.hypot(x - hill.x, z - hill.z);
-            if (d < hill.radius) {
-                const ratio = 1 - d / hill.radius;
-                h = Math.max(h, hill.height * Math.sin(ratio * (Math.PI / 2)));
-            }
-        }
-        return h;
-    }
-
     function findOpenSpot(minDistFromCenter = 6, minDistFromOthers = 4, existingList = []) {
         for (let attempt = 0; attempt < 250; attempt++) {
             const rx = (Math.random() * 2 - 1) * (worldHalfSize - 4.5);
@@ -5587,7 +5549,6 @@
         const primaryColor = isStage4 ? '#38bdf8' : isStage3 ? '#fde047' : isStage2 ? '#fb923c' : '#fbbf24';
         const dangerColor = isStage4 ? '#c084fc' : isStage3 ? '#f59e0b' : '#ef4444';
 
-        // Kuzey & Güney Surları (İngilizce Yazılar & İmzalar)
         createBattleWallGraffiti('FIGHT FOR GOLD !', '- Shadow Blade', 0, 2.35, wallEdge, Math.PI, primaryColor);
         createBattleWallGraffiti('SLAY THE BOSS !', '- Arena King #01', -24, 2.25, wallEdge, Math.PI, dangerColor);
         createBattleWallGraffiti('NO MERCY HERE !', '- Valkyrie Squad', 24, 2.25, wallEdge, Math.PI, '#f87171');
@@ -5596,7 +5557,6 @@
         createBattleWallGraffiti('BEWARE THE LORD !', '- Lost Warrior', -24, 2.25, -wallEdge, 0, dangerColor);
         createBattleWallGraffiti('GLORY TO HEROES', '- A.K. 2026', 24, 2.25, -wallEdge, 0, '#34d399');
 
-        // Doğu & Batı Surları (İngilizce Yazılar & İmzalar)
         createBattleWallGraffiti('NEVER GIVE UP !', '- Storm Rider', wallEdge, 2.35, -14, -Math.PI / 2, primaryColor);
         createBattleWallGraffiti('VICTORY OR DEATH', '- Iron Wolf', wallEdge, 2.25, 16, -Math.PI / 2, dangerColor);
 
@@ -5719,7 +5679,6 @@
 
                 walls.push({ minX: px - 1.05, maxX: px + 1.05, minZ: pz - 1.05, maxZ: pz + 1.05 });
             } else {
-                // Yosunlu & Kristalli Doğal Kaya Kümesi (Sadece 6 adet)
                 const rockMat = new THREE.MeshStandardMaterial({
                     color: isStage4 ? 0x1e3a8a : isStage3 ? 0xb45309 : isStage2 ? 0x44403c : 0x57534e,
                     roughness: 0.88,
@@ -8267,6 +8226,7 @@
                 sender: myPlayerId,
                 stage: battleStage,
                 name: arenaBoss.name,
+                provoked: arenaBoss.provoked,
                 x: arenaBoss.x,
                 z: arenaBoss.z,
                 yaw: arenaBoss.mesh ? arenaBoss.mesh.rotation.y : 0,
@@ -8899,6 +8859,35 @@
 
     function handleIncomingMpMessage(msg) {
         if (!msg || msg.sender === myPlayerId) return;
+        if (msg.type === 'request_full_sync' && isRoomHost) {
+            broadcastMpMessage({
+                type: 'room_mode',
+                sender: myPlayerId,
+                mode: gameMode,
+                bumperStage,
+                parkourLevel,
+                battleStage,
+                terrainHills
+            });
+            if (gameMode === 'battle') {
+                broadcastBattleMonstersState();
+                if (arenaBoss) {
+                    broadcastMpMessage({
+                        type: 'boss_state',
+                        sender: myPlayerId,
+                        stage: battleStage,
+                        name: arenaBoss.name,
+                        provoked: arenaBoss.provoked,
+                        x: arenaBoss.x,
+                        z: arenaBoss.z,
+                        yaw: arenaBoss.mesh ? arenaBoss.mesh.rotation.y : 0,
+                        hp: arenaBoss.hp,
+                        maxHp: arenaBoss.maxHp
+                    });
+                }
+            }
+            return;
+        }
         if (msg.type === 'room_mode' && msg.mode) {
             if (msg.mode === 'bumper' && msg.bumperStage) {
                 bumperStage = msg.bumperStage;
@@ -8963,6 +8952,73 @@
             rp.mesh.position.z += (msg.z - rp.mesh.position.z) * 0.55;
             rp.mesh.rotation.y = msg.yaw;
             rp.hp = msg.hp !== undefined ? msg.hp : 100;
+
+            const movedDist = Math.hypot(msg.x - (rp.prevX || msg.x), msg.z - (rp.prevZ || msg.z));
+            rp.prevX = msg.x;
+            rp.prevZ = msg.z;
+            if (rp.mesh.userData && rp.mesh.userData.leftLeg && rp.mesh.userData.rightLeg) {
+                if (movedDist > 0.02) {
+                    rp.animTime = (rp.animTime || 0) + 0.35;
+                    const swing = Math.sin(rp.animTime) * 0.52;
+                    rp.mesh.userData.leftLeg.rotation.x = swing;
+                    rp.mesh.userData.rightLeg.rotation.x = -swing;
+                } else {
+                    rp.mesh.userData.leftLeg.rotation.x = 0;
+                    rp.mesh.userData.rightLeg.rotation.x = 0;
+                }
+            } else if (rp.mesh.userData && rp.mesh.userData.wheels && movedDist > 0.02) {
+                rp.mesh.userData.wheels.forEach((w) => { w.rotation.x += movedDist * 0.9; });
+            }
+
+            if (rp.mesh.userData.hpBg) {
+                rp.mesh.userData.hpBg.visible = gameMode === 'battle' || gameMode === 'bumper' || gameMode === 'zombie';
+                rp.mesh.userData.hpFill.visible = gameMode === 'battle' || gameMode === 'bumper' || gameMode === 'zombie';
+                rp.mesh.userData.hpBg.lookAt(camera.position);
+                rp.mesh.userData.hpFill.lookAt(camera.position);
+                const rHp = Math.max(0.01, (msg.hp || 100) / (msg.maxHp || 100));
+                rp.mesh.userData.hpFill.scale.x = rHp;
+            }
+            rp.lastSeen = Date.now();
+            rp.name = msg.username || rp.name || 'Oyuncu';
+            const nowMs = Date.now();
+            Object.keys(remotePlayers).forEach((pid) => {
+                if (nowMs - (remotePlayers[pid].lastSeen || 0) > 12000) {
+                    if (remotePlayers[pid].mesh && scene) scene.remove(remotePlayers[pid].mesh);
+                    delete remotePlayers[pid];
+                }
+            });
+            document.getElementById('hud-players').textContent = `${Object.keys(remotePlayers).length + 1}`;
+        } else if (msg.type === 'trade_invite' && msg.target === myPlayerId) {
+            incomingTradeReq = { sender: msg.sender, senderName: msg.senderName || 'Oyuncu' };
+            const badge = document.getElementById('trade-unread-badge');
+            if (badge) badge.classList.remove('hidden');
+            const incBanner = document.getElementById('trade-incoming-banner');
+            const incText = document.getElementById('trade-incoming-text');
+            if (incText) incText.textContent = `🤝 ${incomingTradeReq.senderName} seninle ticaret yapmak istiyor!`;
+            if (incBanner) incBanner.classList.remove('hidden');
+            playTone(680, 0.18, 'triangle', 0.2, 980);
+            setBanner(`🤝 ${incomingTradeReq.senderName} ticaret isteği gönderdi! Üstten Ticaret'e tıkla.`, 'bg-emerald-400');
+        } else if (msg.type === 'trade_accept' && msg.target === myPlayerId) {
+            startTradeSessionWith(msg.sender, msg.senderName || 'Oyuncu');
+        } else if (msg.type === 'trade_decline' && msg.target === myPlayerId) {
+            const fb = document.getElementById('trade-feedback');
+            if (fb) fb.textContent = `❌ ${msg.senderName || 'Oyuncu'} ticaret isteğini reddetti.`;
+        } else if (msg.type === 'trade_offer' && activeTradeState && msg.sender === activeTradeState.partnerId) {
+            activeTradeState.partnerOffer = {
+                gold: Math.max(0, Math.floor(Number(msg.gold) || 0)),
+                item: msg.item || null
+            };
+            activeTradeState.myConfirmed = false;
+            activeTradeState.partnerConfirmed = false;
+            renderActiveTradeUI();
+        } else if (msg.type === 'trade_confirm' && activeTradeState && msg.sender === activeTradeState.partnerId) {
+            activeTradeState.partnerConfirmed = Boolean(msg.confirmed);
+            renderActiveTradeUI();
+            if (activeTradeState.myConfirmed && activeTradeState.partnerConfirmed) {
+                executeCompletedTrade();
+            }
+        } else if (msg.type === 'trade_cancel' && activeTradeState && msg.sender === activeTradeState.partnerId) {
+            cancelActiveTrade(false, 'Karşı oyuncu ticareti iptal etti.');
         } else if (msg.type === 'core_collected' && cores[msg.index] && !cores[msg.index].collected) {
             cores[msg.index].collected = true;
             cores[msg.index].mesh.visible = false;
@@ -9093,6 +9149,10 @@
 
     function cleanupMultiplayerListeners() {
         announceHostedRoom(true);
+        if (guestReconnectTimer) {
+            clearInterval(guestReconnectTimer);
+            guestReconnectTimer = null;
+        }
         if (mpChannel) {
             mpChannel.close();
             mpChannel = null;
@@ -9164,35 +9224,56 @@
                     battleStage,
                     terrainHills
                 });
+            } else {
+                mpChannel.postMessage({ type: 'request_full_sync', sender: myPlayerId });
             }
         }
 
         if (canUsePeerWebSocket()) {
             try {
                 const hostPeerId = 'golge-room-' + code;
+                const connectToHost = () => {
+                    if (!peerInstance || peerInstance.destroyed || !peerInstance.open || isHost) return;
+                    const existingConn = peerConnections[hostPeerId];
+                    if (existingConn && existingConn.open) return;
+
+                    const conn = peerInstance.connect(hostPeerId, { reliable: true });
+                    conn.on('open', () => {
+                        peerConnections[hostPeerId] = conn;
+                        setBanner(`${code} odasına bağlanıldı!`, 'bg-emerald-400');
+                        conn.send({ type: 'request_full_sync', sender: myPlayerId });
+                        conn.send({
+                            type: 'state',
+                            sender: myPlayerId,
+                            gender: selectedGender,
+                            charId: selectedChar.id,
+                            outfitId: equippedOutfit[selectedGender] || null,
+                            carId: equippedCar,
+                            x: player.x,
+                            y: getTerrainHeightAt(player.x, player.z),
+                            z: player.z,
+                            yaw: player.yaw,
+                            hp: playerHP,
+                            maxHp: playerMaxHP,
+                            username: (currentUser && currentUser.username) || selectedChar.name || 'Oyuncu'
+                        });
+                    });
+                    conn.on('data', (data) => handleIncomingMpMessage(data));
+                    conn.on('close', () => {
+                        delete peerConnections[hostPeerId];
+                    });
+                };
+
                 peerInstance = isHost ? new Peer(hostPeerId) : new Peer();
                 peerInstance.on('open', () => {
                     if (!isHost) {
-                        const conn = peerInstance.connect(hostPeerId, { reliable: true });
-                        conn.on('open', () => {
-                            peerConnections[hostPeerId] = conn;
-                            setBanner(`${code} odasına bağlanıldı!`, 'bg-emerald-400');
-                            conn.send({
-                                type: 'state',
-                                sender: myPlayerId,
-                                gender: selectedGender,
-                                charId: selectedChar.id,
-                                outfitId: equippedOutfit[selectedGender] || null,
-                                carId: equippedCar,
-                                x: player.x,
-                                y: getTerrainHeightAt(player.x, player.z),
-                                z: player.z,
-                                yaw: player.yaw,
-                                hp: playerHP,
-                                maxHp: playerMaxHP
-                            });
-                        });
-                        conn.on('data', (data) => handleIncomingMpMessage(data));
+                        connectToHost();
+                        if (!guestReconnectTimer) {
+                            guestReconnectTimer = setInterval(() => {
+                                if (!isMultiplayer || isRoomHost || !gameActive) return;
+                                connectToHost();
+                            }, 2500);
+                        }
                     }
                 });
                 peerInstance.on('connection', (conn) => {
@@ -9213,6 +9294,9 @@
                         announceHostedRoom(false);
                     });
                     conn.on('data', (data) => handleIncomingMpMessage(data));
+                    conn.on('close', () => {
+                        delete peerConnections[conn.peer];
+                    });
                 });
                 peerInstance.on('error', () => {});
             } catch (e) {
@@ -10905,7 +10989,8 @@
                         z: player.z,
                         yaw: player.yaw,
                         hp: playerHP,
-                        maxHp: playerMaxHP
+                        maxHp: playerMaxHP,
+                        username: (currentUser && currentUser.username) || selectedChar.name || 'Oyuncu'
                     });
                 }
                 if (isRoomHost) {
@@ -11903,7 +11988,7 @@
                         } else {
                             m.patrolTarget = findOpenSpot(10, 6, []);
                         }
-                    } else if (d > 1.15) {
+                    } else if (d > 1.05) {
                         const nx = m.x + (dx / d) * spd * dt;
                         const nz = m.z + (dz / d) * spd * dt;
                         if (canMoveTo(nx, m.z, 0.5)) m.x = nx;
@@ -11914,7 +11999,8 @@
 
                 m.mesh.position.set(m.x, getTerrainHeightAt(m.x, m.z), m.z);
 
-                if (!player.inSafeZone && invisibilityTimer <= 0 && distToLocal < 1.5 && m.attackCd <= 0) {
+                const attackReach = Math.max(1.85, (m.scale || 1) * 1.55);
+                if (!player.inSafeZone && invisibilityTimer <= 0 && distToLocal < attackReach && m.attackCd <= 0) {
                     m.attackCd = 1.15;
                     playMonsterRarrRuRR(1.0);
                     applyDamageToPlayer(m.damage, `${m.name} saldırdı!`);
@@ -11926,6 +12012,59 @@
                 if (monstersSyncTimer >= 0.14) {
                     monstersSyncTimer = 0;
                     broadcastBattleMonstersState();
+                }
+            }
+
+            if (nearestMonsterDist < 19 && freezeMonstersTimer <= 0) {
+                const intensity = Math.max(0.25, Math.min(1.0, (19 - nearestMonsterDist) / 16));
+                monsterGrowlTimer -= dt;
+                if (monsterGrowlTimer <= 0) {
+                    playMonsterRarrRuRR(intensity);
+                    monsterGrowlTimer = Math.max(1.35, 3.2 - intensity * 1.6);
+                }
+            } else {
+                monsterGrowlTimer = 0.4;
+            }
+        } else {
+            illusionWalls.forEach((iw) => {
+                const cycle = Math.sin(nowSec * 1.3 + iw.phase);
+                iw.solid = cycle > -0.25;
+                iw.mesh.visible = iw.solid;
+            });
+
+            cores.forEach((c, idx) => {
+                if (c.collected) return;
+                c.mesh.children[0].rotation.y += dt * 2.2;
+                c.mesh.children[0].position.y = 1.15 + Math.sin(nowSec * 3 + idx) * 0.14;
+                if (Math.hypot(player.x - c.x, player.z - c.z) < 1.35) {
+                    c.collected = true;
+                    c.mesh.visible = false;
+                    playTone(620, 0.22, 'triangle', 0.22, 960);
+                    checkAllCoresCollected();
+                    if (isMultiplayer) {
+                        broadcastMpMessage({ type: 'core_collected', sender: myPlayerId, index: idx });
+                    }
+                }
+            });
+
+            if (exitDoor) {
+                exitDoor.mesh.userData.portalDisc.rotation.z += dt * 1.8;
+                const distToExit = Math.hypot(player.x - exitDoor.x, player.z - exitDoor.z);
+                if (exitDoor.unlocked) {
+                    const compass = document.getElementById('exit-compass');
+                    compass.textContent = `GEÇİŞ KAPISI: ${Math.round(distToExit)}m`;
+                    if (distToExit < 2.2) {
+                        level += 1;
+                        if (!isMultiplayer && level > savedLevel) {
+                            savedLevel = level;
+                            saveEconomyState();
+                        }
+                        playTone(440, 0.45, 'triangle', 0.25, 1100);
+                        generateLevel(level);
+                        return;
+                    }
+                } else if (distToExit < 2.0) {
+                    setBanner('Kapı kilitli! Önce tüm kristalleri toplamalısın.', 'bg-amber-400');
                 }
             }
 
