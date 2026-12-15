@@ -427,7 +427,7 @@
                             <span class="text-[11px] font-extrabold text-amber-300 uppercase tracking-wider">⚔️ Altın Savaş Mapı</span>
                             <span class="px-1.5 py-0.5 rounded bg-rose-600/40 text-[9px] font-black text-rose-200">4 BÖLÜM</span>
                         </div>
-                        <p class="text-[10px] text-slate-300">Boss ölünce geçit kapısından 2., 3. (Firavun 3000 HP) ve 4. Bölüme (5000 HP) geç!</p>
+                        <p class="text-[10px] text-slate-300">Boss ölünce geçit kapısından 2., 3. (Firavun 7500 HP) ve 4. Bölüme (12000 HP) geç!</p>
                     </div>
                     <button type="button" onclick="startBattleMap()" class="w-full py-2 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-white font-extrabold text-xs shadow-lg shadow-amber-500/25 transition active:scale-95">
                         ⚔️ SAVAŞ MAPINA GİR
@@ -1117,6 +1117,94 @@
     let zombieWaveSpawnQueue = 0;
     let zombieSpawnTimer = 0;
     let zombieWavePauseTimer = 0;
+const ZOMBIE_STAGE_CONFIGS = [
+    {
+        stage: 1,
+        name: 'Bölüm 1 — Eski Ahşap Kulübe',
+        floorColor: 0x291d14,
+        wallColor: 0x4a3525,
+        fogColor: 0x090d0a,
+        windowCount: 4,
+        sideRoomCount: 1,
+        hpMult: 1.0,
+        speedMult: 1.0,
+        dmgMult: 1.0,
+        spawnCount: 6
+    },
+    {
+        stage: 2,
+        name: 'Bölüm 2 — Taş Sığınak & Malikaneler',
+        floorColor: 0x1a2228,
+        wallColor: 0x334155,
+        fogColor: 0x070d12,
+        windowCount: 6,
+        sideRoomCount: 2,
+        hpMult: 1.35,
+        speedMult: 1.15,
+        dmgMult: 1.25,
+        spawnCount: 9
+    },
+    {
+        stage: 3,
+        name: 'Bölüm 3 — Kızıl Kanlı Köşk',
+        floorColor: 0x261016,
+        wallColor: 0x4c1d24,
+        fogColor: 0x120508,
+        windowCount: 8,
+        sideRoomCount: 2,
+        hpMult: 1.75,
+        speedMult: 1.28,
+        dmgMult: 1.45,
+        spawnCount: 12
+    },
+    {
+        stage: 4,
+        name: 'Bölüm 4 — Gece Yarısı Kalesi',
+        floorColor: 0x131124,
+        wallColor: 0x2e1065,
+        fogColor: 0x070512,
+        windowCount: 10,
+        sideRoomCount: 3,
+        hpMult: 2.2,
+        speedMult: 1.4,
+        dmgMult: 1.7,
+        spawnCount: 16
+    }
+];
+
+function getZombieStageConfig(stNum = zombieStage) {
+    const idx = Math.max(0, Math.min(ZOMBIE_STAGE_CONFIGS.length - 1, (stNum || 1) - 1));
+    const baseCfg = ZOMBIE_STAGE_CONFIGS[idx];
+    if (stNum > ZOMBIE_STAGE_CONFIGS.length) {
+        const extra = stNum - ZOMBIE_STAGE_CONFIGS.length;
+        return {
+            ...baseCfg,
+            stage: stNum,
+            name: `Bölüm ${stNum} — Kabus Kalesi`,
+            windowCount: Math.min(12, baseCfg.windowCount + extra),
+            sideRoomCount: Math.min(4, baseCfg.sideRoomCount + 1),
+            hpMult: +(baseCfg.hpMult + extra * 0.45).toFixed(2),
+            speedMult: +(baseCfg.speedMult + extra * 0.1).toFixed(2),
+            dmgMult: +(baseCfg.dmgMult + extra * 0.25).toFixed(2),
+            spawnCount: baseCfg.spawnCount + extra * 4
+        };
+    }
+    return baseCfg;
+}
+
+function applyZombieStageTheme(stNum = zombieStage) {
+    const cfg = getZombieStageConfig(stNum);
+    if (scene) {
+        scene.background = new THREE.Color(cfg.fogColor);
+        scene.fog = new THREE.FogExp2(cfg.fogColor, 0.026);
+    }
+    const themeEl = document.getElementById('hud-theme');
+    if (themeEl) themeEl.textContent = cfg.name;
+    const lvlEl = document.getElementById('hud-level');
+    if (lvlEl) lvlEl.textContent = `ZOMBİ BÖLÜM ${stNum}`;
+    return cfg;
+}
+
     let gameActive = false;
     let stamina = 100;
     let worldHalfSize = 26;
@@ -1362,6 +1450,7 @@
         const fb = document.getElementById('auth-feedback');
         const uname = (uInp.value || '').trim();
         const pwd = (pInp.value || '').trim();
+
         if (uname.length < 2) {
             fb.className = 'text-[11px] font-bold text-rose-400';
             fb.textContent = 'Lütfen en az 2 karakterli bir kullanıcı adı girin!';
@@ -1383,7 +1472,14 @@
             fb.textContent = 'Tüm 6 kayıt yuvası dolu! Mevcut yuvalardan birinin üzerine kaydedebilirsin.';
             return;
         }
+
+        // Önceki aktif hesaptan kalan tüm verileri tamamen sıfırla
+        currentUser = null;
+        try { localStorage.removeItem(ACTIVE_ACCOUNT_KEY); } catch (e) {}
+
         savedLevel = 1;
+        parkourLevel = 1;
+        level = 1;
         mapGold = { maze: 0, battle: 0, parkour: 0, bumper: 0, zombie: 0 };
         ownedCharacters = ['yuki', 'hana', 'akira', 'ren'];
         ownedOutfits = ['f_starter', 'm_starter'];
@@ -1397,15 +1493,19 @@
         parkourResumeBags = 0;
         ownedSkills = [];
         timedItemExpiries = {};
+        selectedGender = 'female';
+        selectedChar = CHARACTERS.female[0];
+
         const snap = buildAccountSnapshot(uname, pwd);
         saveSlots[emptyIdx] = snap;
         persistSlots();
         renderSaveSlots();
         applyAccountSnapshot(snap);
-        fb.className = 'text-[11px] font-bold text-emerald-400';
-        fb.textContent = `Kayıt başarılı (Yuva ${emptyIdx + 1})! Hoş geldin ${uname}, şimdi Oyuna Gir butonuna bas.`;
-    };
 
+        fb.className = 'text-[11px] font-bold text-emerald-400';
+        fb.textContent = `Yeni hesap oluşturuldu (Yuva ${emptyIdx + 1})! Hoş geldin ${uname}, şimdi Oyuna Gir butonuna bas.`;
+    };
+    
     window.loginWithCredentials = function () {
         const uInp = document.getElementById('auth-username');
         const pInp = document.getElementById('auth-password');
@@ -1615,6 +1715,8 @@
     let roomHeartbeatTimer = 0;
     let isRoomHost = false;
     let bossSyncTimer = 0;
+    let monstersSyncTimer = 0;
+    let guestReconnectTimer = null;
     let activeRoomsDirectory = {};
     let pendingPinRoom = null;
     const ROOMS_DIRECTORY_KEY = 'golge_labirenti_rooms_dir_v1';
@@ -2987,7 +3089,7 @@
                     }
                 }
             }
-            return bestY;
+            return Math.max(0, bestY);
         }
         if (gameMode === 'parkour') {
             let bestH = 0;
@@ -2998,7 +3100,7 @@
                     if (h > bestH) bestH = h;
                 }
             }
-            return bestH;
+            return Math.max(0, bestH);
         }
         if (gameMode !== 'battle' && gameMode !== 'bumper') return 0;
 
@@ -3024,10 +3126,34 @@
             } else {
                 triH = h11 + (1 - fx) * (h01 - h11) + (1 - fz) * (h10 - h11);
             }
-            return Math.max(triH, computeRawHillHeightAt(x, z)) + 0.04;
+            return Math.max(0, triH, computeRawHillHeightAt(x, z)) + 0.06;
         }
 
-        return computeRawHillHeightAt(x, z) + 0.04;
+        return Math.max(0, computeRawHillHeightAt(x, z)) + 0.06;
+    }
+
+    function rebuildTerrainGridFromHills() {
+        if (!terrainGridCache) return;
+        const { halfSize, segs, heights } = terrainGridCache;
+        const stride = segs + 1;
+        const cellSize = (halfSize * 2) / segs;
+        for (let iz = 0; iz <= segs; iz++) {
+            const vz = -halfSize + iz * cellSize;
+            for (let ix = 0; ix <= segs; ix++) {
+                const vx = -halfSize + ix * cellSize;
+                heights[iz * stride + ix] = computeRawHillHeightAt(vx, vz);
+            }
+        }
+        if (terrainGridCache.geo && terrainGridCache.geo.attributes && terrainGridCache.geo.attributes.position) {
+            const posAttr = terrainGridCache.geo.attributes.position;
+            for (let i = 0; i < posAttr.count; i++) {
+                const vx = posAttr.getX(i);
+                const vz = posAttr.getZ(i);
+                posAttr.setY(i, computeRawHillHeightAt(vx, vz));
+            }
+            posAttr.needsUpdate = true;
+            terrainGridCache.geo.computeVertexNormals();
+        }
     }
 
     function createAnimeCharacterMesh(char, gender, customOutfit = undefined) {
@@ -5046,45 +5172,6 @@
         return true;
     }
 
-    function getTerrainHeightAt(x, z) {
-        if (gameMode === 'zombie') {
-            let bestY = 0;
-            for (const sb of zombieStairBounds) {
-                if (x >= sb.minX && x <= sb.maxX && z >= sb.minZ && z <= sb.maxZ) {
-                    if (sb.type === 'ramp') {
-                        const t = Math.max(0, Math.min(1, (z - sb.minZ) / Math.max(0.1, sb.maxZ - sb.minZ)));
-                        const h = sb.startY + (sb.endY - sb.startY) * t;
-                        if (h > bestY) bestY = h;
-                    } else if (sb.y > bestY) {
-                        bestY = sb.y;
-                    }
-                }
-            }
-            return bestY;
-        }
-        if (gameMode === 'parkour') {
-            let bestH = 0;
-            for (const seg of parkourSegments) {
-                if (x >= seg.minX - 0.4 && x <= seg.maxX + 0.4 && z >= seg.minZ - 0.4 && z <= seg.maxZ + 0.4) {
-                    const t = Math.max(0, Math.min(1, (z - seg.minZ) / Math.max(0.1, seg.maxZ - seg.minZ)));
-                    const h = seg.startY + (seg.endY - seg.startY) * t;
-                    if (h > bestH) bestH = h;
-                }
-            }
-            return bestH;
-        }
-        if (gameMode !== 'battle' && gameMode !== 'bumper') return 0;
-        let h = 0;
-        for (const hill of terrainHills) {
-            const d = Math.hypot(x - hill.x, z - hill.z);
-            if (d < hill.radius) {
-                const ratio = 1 - d / hill.radius;
-                h = Math.max(h, hill.height * Math.sin(ratio * (Math.PI / 2)));
-            }
-        }
-        return h;
-    }
-
     function findOpenSpot(minDistFromCenter = 6, minDistFromOthers = 4, existingList = []) {
         for (let attempt = 0; attempt < 250; attempt++) {
             const rx = (Math.random() * 2 - 1) * (worldHalfSize - 4.5);
@@ -5434,7 +5521,7 @@
             posAttr.setY(i, vy);
             gridHeights[i] = vy;
         }
-        terrainGridCache = { halfSize: worldHalfSize, segs: floorSegs, heights: gridHeights };
+        terrainGridCache = { halfSize: worldHalfSize, segs: floorSegs, heights: gridHeights, geo: floorGeo };
         floorGeo.computeVertexNormals();
 
         const floorMat = new THREE.MeshStandardMaterial({
@@ -5562,7 +5649,6 @@
         const primaryColor = isStage4 ? '#38bdf8' : isStage3 ? '#fde047' : isStage2 ? '#fb923c' : '#fbbf24';
         const dangerColor = isStage4 ? '#c084fc' : isStage3 ? '#f59e0b' : '#ef4444';
 
-        // Kuzey & Güney Surları (İngilizce Yazılar & İmzalar)
         createBattleWallGraffiti('FIGHT FOR GOLD !', '- Shadow Blade', 0, 2.35, wallEdge, Math.PI, primaryColor);
         createBattleWallGraffiti('SLAY THE BOSS !', '- Arena King #01', -24, 2.25, wallEdge, Math.PI, dangerColor);
         createBattleWallGraffiti('NO MERCY HERE !', '- Valkyrie Squad', 24, 2.25, wallEdge, Math.PI, '#f87171');
@@ -5571,7 +5657,6 @@
         createBattleWallGraffiti('BEWARE THE LORD !', '- Lost Warrior', -24, 2.25, -wallEdge, 0, dangerColor);
         createBattleWallGraffiti('GLORY TO HEROES', '- A.K. 2026', 24, 2.25, -wallEdge, 0, '#34d399');
 
-        // Doğu & Batı Surları (İngilizce Yazılar & İmzalar)
         createBattleWallGraffiti('NEVER GIVE UP !', '- Storm Rider', wallEdge, 2.35, -14, -Math.PI / 2, primaryColor);
         createBattleWallGraffiti('VICTORY OR DEATH', '- Iron Wolf', wallEdge, 2.25, 16, -Math.PI / 2, dangerColor);
 
@@ -5694,7 +5779,6 @@
 
                 walls.push({ minX: px - 1.05, maxX: px + 1.05, minZ: pz - 1.05, maxZ: pz + 1.05 });
             } else {
-                // Yosunlu & Kristalli Doğal Kaya Kümesi (Sadece 6 adet)
                 const rockMat = new THREE.MeshStandardMaterial({
                     color: isStage4 ? 0x1e3a8a : isStage3 ? 0xb45309 : isStage2 ? 0x44403c : 0x57534e,
                     roughness: 0.88,
@@ -5898,8 +5982,8 @@
             nextBossSpawn = Number(localStorage.getItem(BOSS_RESPAWN_STORAGE_KEY) || 0);
         } catch (e) {}
 
-        if (stageNum >= 2 || Date.now() >= nextBossSpawn) {
-            const bossSpot = findOpenSpot(24, 8, battleMonsters);
+        if (isMultiplayer || stageNum >= 2 || Date.now() >= nextBossSpawn) {
+            const bossSpot = findOpenSpot(22, 8, battleMonsters);
             const bossMesh = createGiantBossMesh(stageNum);
             if (isStage4) bossMesh.scale.setScalar(1.38);
             else if (isStage3) bossMesh.scale.setScalar(1.3);
@@ -5919,14 +6003,14 @@
                 hp: bossHp,
                 maxHp: bossHp,
                 regenRate: isStage4 ? 65 : isStage3 ? 48 : isStage2 ? 32 : 22,
-                speed: isStage4 ? 2.05 : isStage3 ? 1.95 : isStage2 ? 1.85 : 1.65,
+                speed: isStage4 ? 2.15 : isStage3 ? 2.05 : isStage2 ? 1.95 : 1.8,
                 x: bossSpot.x,
                 z: bossSpot.z,
                 provoked: false,
-                fireballCd: 2.5,
-                aoeCd: 6.0,
+                fireballCd: 2.2,
+                aoeCd: 5.5,
                 aoeChargeTimer: 0,
-                dashCd: 8.5,
+                dashCd: 8.0,
                 summonCd: 14.0,
                 meleeCd: 0,
                 patrolTarget: findOpenSpot(18, 8, []),
@@ -7171,7 +7255,6 @@
             const propKind = r % 3;
 
             if (propKind === 0) {
-                // Çöl Çalısı (Kuru yeşil dallı & çöl çiçekli çalı kümesi)
                 const desertBush = new THREE.Group();
                 const lobes = [
                     [0, 0.72, 0, 1.05, desertBushOliveMat],
@@ -7195,7 +7278,6 @@
                 addWorldMesh(desertBush);
                 walls.push({ minX: spot.x - 1.15, maxX: spot.x + 1.15, minZ: spot.z - 1.15, maxZ: spot.z + 1.15 });
             } else if (propKind === 1) {
-                // Antik Çöl Taş Sütunu & Yıkık Sütun Parçası
                 const pillarGroup = new THREE.Group();
                 const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.45, 1.65), desertPillarMat);
                 plinth.position.y = 0.22;
@@ -7220,7 +7302,6 @@
                 addWorldMesh(pillarGroup);
                 walls.push({ minX: spot.x - 1.15, maxX: spot.x + 1.15, minZ: spot.z - 1.15, maxZ: spot.z + 1.15 });
             } else {
-                // Çöl Kaktüsü
                 const cactus = new THREE.Group();
                 const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.44, 3.2, 8), cactusMat);
                 trunk.position.y = 1.6;
@@ -7963,7 +8044,6 @@
             ctx.fillStyle = colorHex;
             ctx.fillText(text, 0, 0);
 
-            // Kan/boya damla izleri
             for (let d = -140; d <= 140; d += 38) {
                 const dripLen = 14 + Math.abs(Math.sin(d * 0.13)) * 28;
                 ctx.fillRect(d, 24, 4, dripLen);
@@ -7999,7 +8079,6 @@
 
             createAdjacentSideRoom(false, wallMat, winCounter++);
 
-            // Ev içi duvar yazıları & imzalar
             createZombieWallGraffiti('RUNNNNN !', '- Survivor #07', 5.8, 3.1, worldHalfSize - 0.62, Math.PI, '#ef4444');
             createZombieWallGraffiti('HELP ME !', '- Alex was here', -5.8, 3.0, -worldHalfSize + 0.62, 0, '#dc2626');
             createZombieWallGraffiti("DON'T OPEN !", '- J.K. 2026', worldHalfSize - 0.62, 3.2, 4.5, -Math.PI / 2, '#f87171');
@@ -8035,7 +8114,6 @@
 
             createAdjacentSideRoom(true, wallMat, winCounter++);
 
-            // Geniş Malikane duvar yazıları & imzalar
             createZombieWallGraffiti('RUNNNNN !', '- Survivor #07', 11.5, 3.3, worldHalfSize - 0.62, Math.PI, '#ef4444');
             createZombieWallGraffiti('HELP ME !', '- Sarah M.', -11.5, 3.1, -worldHalfSize + 0.62, 0, '#dc2626');
             createZombieWallGraffiti('NO ESCAPE !', '- Shadow Squad', worldHalfSize - 0.62, 3.4, 8.0, -Math.PI / 2, '#f87171');
@@ -8248,6 +8326,7 @@
                 sender: myPlayerId,
                 stage: battleStage,
                 name: arenaBoss.name,
+                provoked: arenaBoss.provoked,
                 x: arenaBoss.x,
                 z: arenaBoss.z,
                 yaw: arenaBoss.mesh ? arenaBoss.mesh.rotation.y : 0,
@@ -8343,9 +8422,14 @@
         }
     }
 
-    function damageArenaMonster(idx, dmg) {
+    function damageArenaMonster(idx, dmg, fromNetwork = false) {
         const m = battleMonsters[idx];
         if (!m) return;
+        if (isMultiplayer && !fromNetwork && !isRoomHost) {
+            broadcastMpMessage({ type: 'monster_hit', sender: myPlayerId, id: m.id, damage: dmg });
+            playTone(320, 0.14, 'square', 0.2, 160);
+            return;
+        }
         if (m.packId !== undefined) {
             battleMonsters.forEach((ally) => {
                 if (ally.packId === m.packId) ally.packAggro = true;
@@ -8361,10 +8445,15 @@
 
         if (m.hp <= 0) {
             scene.remove(m.mesh);
+            const deadId = m.id;
             const ox = m.x;
             const oz = m.z;
             const gainAmount = m.goldReward || 3;
             battleMonsters.splice(idx, 1);
+
+            if (isMultiplayer && isRoomHost && gameMode === 'battle') {
+                broadcastMpMessage({ type: 'monster_dead', sender: myPlayerId, id: deadId, x: ox, z: oz, reward: gainAmount });
+            }
 
             if (gameMode === 'zombie') {
                 addCurrentGold(3);
@@ -8430,9 +8519,14 @@
                             });
                         }
                         document.getElementById('hud-cores').textContent = `${battleMonsters.length} / 34`;
+                        if (isMultiplayer && isRoomHost) {
+                            broadcastBattleMonstersState();
+                        }
                     }
                 }, 5000);
             }
+        } else if (isMultiplayer && isRoomHost && gameMode === 'battle') {
+            broadcastBattleMonstersState();
         }
     }
 
@@ -8808,8 +8902,93 @@
         });
     }
 
+    function broadcastBattleMonstersState() {
+        if (!isMultiplayer || !isRoomHost || gameMode !== 'battle') return;
+        const list = battleMonsters.map((m) => ({
+            id: m.id,
+            type: m.type,
+            name: m.name,
+            x: Math.round(m.x * 100) / 100,
+            z: Math.round(m.z * 100) / 100,
+            yaw: m.mesh ? Math.round(m.mesh.rotation.y * 100) / 100 : 0,
+            hp: m.hp,
+            maxHp: m.maxHp,
+            damage: m.damage,
+            speed: m.speed,
+            bodyColor: m.bodyColor,
+            eyeColor: m.eyeColor,
+            scale: m.scale,
+            goldReward: m.goldReward || 3
+        }));
+        broadcastMpMessage({
+            type: 'monsters_state',
+            sender: myPlayerId,
+            stage: battleStage,
+            aliveCount: list.length,
+            monsters: list
+        });
+    }
+
+    function getNearestBattlePlayerTarget(fromX, fromZ, maxDetectDist = 999) {
+        let bestX = player.x;
+        let bestZ = player.z;
+        let bestDist = (!player.inSafeZone && invisibilityTimer <= 0 && playerHP > 0)
+            ? Math.hypot(player.x - fromX, player.z - fromZ)
+            : 99999;
+
+        if (isMultiplayer) {
+            Object.values(remotePlayers).forEach((rp) => {
+                if (!rp || !rp.mesh || (Date.now() - (rp.lastSeen || 0) > 6000)) return;
+                if ((rp.hp !== undefined && rp.hp <= 0)) return;
+                const rx = rp.mesh.position.x;
+                const rz = rp.mesh.position.z;
+                if (Math.hypot(rx, rz) < 3.2) return;
+                const d = Math.hypot(rx - fromX, rz - fromZ);
+                if (d < bestDist) {
+                    bestDist = d;
+                    bestX = rx;
+                    bestZ = rz;
+                }
+            });
+        }
+
+        if (bestDist <= maxDetectDist) {
+            return { found: true, x: bestX, z: bestZ, dist: bestDist };
+        }
+        return { found: false, x: bestX, z: bestZ, dist: bestDist };
+    }
+
     function handleIncomingMpMessage(msg) {
         if (!msg || msg.sender === myPlayerId) return;
+        if (msg.type === 'request_full_sync' && isRoomHost) {
+            broadcastMpMessage({
+                type: 'room_mode',
+                sender: myPlayerId,
+                mode: gameMode,
+                bumperStage,
+                parkourLevel,
+                battleStage,
+                terrainHills
+            });
+            if (gameMode === 'battle') {
+                broadcastBattleMonstersState();
+                if (arenaBoss) {
+                    broadcastMpMessage({
+                        type: 'boss_state',
+                        sender: myPlayerId,
+                        stage: battleStage,
+                        name: arenaBoss.name,
+                        provoked: arenaBoss.provoked,
+                        x: arenaBoss.x,
+                        z: arenaBoss.z,
+                        yaw: arenaBoss.mesh ? arenaBoss.mesh.rotation.y : 0,
+                        hp: arenaBoss.hp,
+                        maxHp: arenaBoss.maxHp
+                    });
+                }
+            }
+            return;
+        }
         if (msg.type === 'room_mode' && msg.mode) {
             if (msg.mode === 'bumper' && msg.bumperStage) {
                 bumperStage = msg.bumperStage;
@@ -8826,6 +9005,10 @@
             }
             if (Array.isArray(msg.terrainHills) && msg.terrainHills.length > 0 && (gameMode === 'battle' || gameMode === 'bumper')) {
                 terrainHills = msg.terrainHills;
+                rebuildTerrainGridFromHills();
+            }
+            if (isRoomHost && gameMode === 'battle') {
+                broadcastBattleMonstersState();
             }
         } else if (msg.type === 'state') {
             if (isRoomHost) {
@@ -8863,12 +9046,13 @@
             const localGroundY = getTerrainHeightAt(msg.x, msg.z);
             const targetY = (gameMode === 'bumper' && bumperCityRoadSegments.length > 0)
                 ? 0.12
-                : Math.max(localGroundY, (msg.y || 0));
+                : Math.max(0, localGroundY);
 
             rp.mesh.position.x += (msg.x - rp.mesh.position.x) * 0.55;
             rp.mesh.position.y += (targetY - rp.mesh.position.y) * 0.55;
             rp.mesh.position.z += (msg.z - rp.mesh.position.z) * 0.55;
             rp.mesh.rotation.y = msg.yaw;
+            rp.hp = msg.hp !== undefined ? msg.hp : 100;
 
             const movedDist = Math.hypot(msg.x - (rp.prevX || msg.x), msg.z - (rp.prevZ || msg.z));
             rp.prevX = msg.x;
@@ -8897,6 +9081,13 @@
             }
             rp.lastSeen = Date.now();
             rp.name = msg.username || rp.name || 'Oyuncu';
+            const nowMs = Date.now();
+            Object.keys(remotePlayers).forEach((pid) => {
+                if (nowMs - (remotePlayers[pid].lastSeen || 0) > 12000) {
+                    if (remotePlayers[pid].mesh && scene) scene.remove(remotePlayers[pid].mesh);
+                    delete remotePlayers[pid];
+                }
+            });
             document.getElementById('hud-players').textContent = `${Object.keys(remotePlayers).length + 1}`;
         } else if (msg.type === 'trade_invite' && msg.target === myPlayerId) {
             incomingTradeReq = { sender: msg.sender, senderName: msg.senderName || 'Oyuncu' };
@@ -8948,6 +9139,73 @@
             }
         } else if (msg.type === 'boss_hit' && gameMode === 'battle' && isRoomHost && arenaBoss) {
             damageArenaBoss(msg.damage || 20, true);
+        } else if (msg.type === 'monster_hit' && gameMode === 'battle' && isRoomHost && msg.id) {
+            const idx = battleMonsters.findIndex((m) => m.id === msg.id);
+            if (idx !== -1) {
+                damageArenaMonster(idx, msg.damage || 20, true);
+            }
+        } else if (msg.type === 'monster_dead' && gameMode === 'battle' && !isRoomHost && msg.id) {
+            const idx = battleMonsters.findIndex((m) => m.id === msg.id);
+            if (idx !== -1) {
+                if (battleMonsters[idx].mesh) scene.remove(battleMonsters[idx].mesh);
+                battleMonsters.splice(idx, 1);
+            }
+            if (msg.x !== undefined && msg.z !== undefined) {
+                const bagMesh = createGoldBagMesh(msg.x, msg.z, getTerrainHeightAt(msg.x, msg.z));
+                goldBags.push({ x: msg.x, z: msg.z, mesh: bagMesh, collected: false, reward: msg.reward || 3 });
+            }
+            document.getElementById('hud-cores').textContent = `${battleMonsters.length} / 34`;
+        } else if (msg.type === 'monsters_state' && gameMode === 'battle' && !isRoomHost && Array.isArray(msg.monsters)) {
+            const incomingIds = new Set(msg.monsters.map((im) => im.id));
+            for (let i = battleMonsters.length - 1; i >= 0; i--) {
+                if (!incomingIds.has(battleMonsters[i].id)) {
+                    if (battleMonsters[i].mesh && scene) scene.remove(battleMonsters[i].mesh);
+                    battleMonsters.splice(i, 1);
+                }
+            }
+            msg.monsters.forEach((im) => {
+                let existing = battleMonsters.find((m) => m.id === im.id);
+                if (!existing) {
+                    const mSpec = {
+                        type: im.type || 'skeleton',
+                        name: im.name || 'Yaratık',
+                        maxHp: im.maxHp || 100,
+                        damage: im.damage || 15,
+                        speed: im.speed || 1.7,
+                        bodyColor: im.bodyColor || 0xe2e8f0,
+                        eyeColor: im.eyeColor || 0x38bdf8,
+                        scale: im.scale || 1.0,
+                        goldReward: im.goldReward || 3
+                    };
+                    const mMesh = createArenaMonsterMesh(mSpec);
+                    mMesh.position.set(im.x, getTerrainHeightAt(im.x, im.z), im.z);
+                    addWorldMesh(mMesh);
+                    existing = {
+                        id: im.id,
+                        ...mSpec,
+                        hp: im.hp,
+                        x: im.x,
+                        z: im.z,
+                        mesh: mMesh,
+                        attackCd: 0,
+                        patrolTarget: { x: im.x, z: im.z }
+                    };
+                    battleMonsters.push(existing);
+                }
+                existing.x = im.x;
+                existing.z = im.z;
+                existing.hp = im.hp;
+                existing.maxHp = im.maxHp || existing.maxHp;
+                existing.mesh.position.set(im.x, getTerrainHeightAt(im.x, im.z), im.z);
+                existing.mesh.rotation.y = im.yaw || 0;
+                const ratio = Math.max(0.01, existing.hp / existing.maxHp);
+                if (existing.mesh.userData.hpFill) {
+                    existing.mesh.userData.hpFill.scale.x = ratio;
+                    existing.mesh.userData.hpFill.position.x = -(1 - ratio) * 0.54;
+                }
+            });
+            const coresEl = document.getElementById('hud-cores');
+            if (coresEl) coresEl.textContent = `${battleMonsters.length} / 34`;
         } else if (msg.type === 'boss_state' && gameMode === 'battle' && !isRoomHost) {
             if (msg.hp <= 0) {
                 if (arenaBoss && arenaBoss.mesh) {
@@ -8966,7 +9224,7 @@
                         speed: 1.65,
                         x: msg.x,
                         z: msg.z,
-                        provoked: true,
+                        provoked: Boolean(msg.provoked),
                         fireballCd: 2.5,
                         aoeCd: 6.0,
                         aoeChargeTimer: 0,
@@ -8975,6 +9233,7 @@
                         mesh: bMesh
                     };
                 }
+                arenaBoss.provoked = Boolean(msg.provoked);
                 arenaBoss.hp = msg.hp;
                 arenaBoss.maxHp = msg.maxHp || arenaBoss.maxHp;
                 arenaBoss.x = msg.x;
@@ -8992,6 +9251,10 @@
 
     function cleanupMultiplayerListeners() {
         announceHostedRoom(true);
+        if (guestReconnectTimer) {
+            clearInterval(guestReconnectTimer);
+            guestReconnectTimer = null;
+        }
         if (mpChannel) {
             mpChannel.close();
             mpChannel = null;
@@ -9063,35 +9326,56 @@
                     battleStage,
                     terrainHills
                 });
+            } else {
+                mpChannel.postMessage({ type: 'request_full_sync', sender: myPlayerId });
             }
         }
 
         if (canUsePeerWebSocket()) {
             try {
                 const hostPeerId = 'golge-room-' + code;
+                const connectToHost = () => {
+                    if (!peerInstance || peerInstance.destroyed || !peerInstance.open || isHost) return;
+                    const existingConn = peerConnections[hostPeerId];
+                    if (existingConn && existingConn.open) return;
+
+                    const conn = peerInstance.connect(hostPeerId, { reliable: true });
+                    conn.on('open', () => {
+                        peerConnections[hostPeerId] = conn;
+                        setBanner(`${code} odasına bağlanıldı!`, 'bg-emerald-400');
+                        conn.send({ type: 'request_full_sync', sender: myPlayerId });
+                        conn.send({
+                            type: 'state',
+                            sender: myPlayerId,
+                            gender: selectedGender,
+                            charId: selectedChar.id,
+                            outfitId: equippedOutfit[selectedGender] || null,
+                            carId: equippedCar,
+                            x: player.x,
+                            y: getTerrainHeightAt(player.x, player.z),
+                            z: player.z,
+                            yaw: player.yaw,
+                            hp: playerHP,
+                            maxHp: playerMaxHP,
+                            username: (currentUser && currentUser.username) || selectedChar.name || 'Oyuncu'
+                        });
+                    });
+                    conn.on('data', (data) => handleIncomingMpMessage(data));
+                    conn.on('close', () => {
+                        delete peerConnections[hostPeerId];
+                    });
+                };
+
                 peerInstance = isHost ? new Peer(hostPeerId) : new Peer();
                 peerInstance.on('open', () => {
                     if (!isHost) {
-                        const conn = peerInstance.connect(hostPeerId, { reliable: true });
-                        conn.on('open', () => {
-                            peerConnections[hostPeerId] = conn;
-                            setBanner(`${code} odasına bağlanıldı!`, 'bg-emerald-400');
-                            conn.send({
-                                type: 'state',
-                                sender: myPlayerId,
-                                gender: selectedGender,
-                                charId: selectedChar.id,
-                                outfitId: equippedOutfit[selectedGender] || null,
-                                carId: equippedCar,
-                                x: player.x,
-                                y: getTerrainHeightAt(player.x, player.z),
-                                z: player.z,
-                                yaw: player.yaw,
-                                hp: playerHP,
-                                maxHp: playerMaxHP
-                            });
-                        });
-                        conn.on('data', (data) => handleIncomingMpMessage(data));
+                        connectToHost();
+                        if (!guestReconnectTimer) {
+                            guestReconnectTimer = setInterval(() => {
+                                if (!isMultiplayer || isRoomHost || !gameActive) return;
+                                connectToHost();
+                            }, 2500);
+                        }
                     }
                 });
                 peerInstance.on('connection', (conn) => {
@@ -9106,9 +9390,15 @@
                             battleStage,
                             terrainHills
                         });
+                        if (gameMode === 'battle') {
+                            broadcastBattleMonstersState();
+                        }
                         announceHostedRoom(false);
                     });
                     conn.on('data', (data) => handleIncomingMpMessage(data));
+                    conn.on('close', () => {
+                        delete peerConnections[conn.peer];
+                    });
                 });
                 peerInstance.on('error', () => {});
             } catch (e) {
@@ -9269,7 +9559,7 @@
     };
 
     window.retryCurrentLevel = function () {
-        if ((gameMode === 'battle' || gameMode === 'parkour') && respawnSecondsLeft > 0) {
+        if ((gameMode === 'battle' || gameMode === 'parkour' || (gameMode === 'bumper' && !bumperRaceFinished)) && respawnSecondsLeft > 0) {
             playTone(180, 0.16, 'sawtooth', 0.16, 110);
             return;
         }
@@ -9285,8 +9575,12 @@
             generateMountainParkour(parkourLevel);
             gameActive = true;
         } else if (gameMode === 'bumper') {
-            generateBumperCarsArena();
-            gameActive = true;
+            if (!bumperRaceFinished) {
+                resumeBumperCarInPlace();
+            } else {
+                generateBumperCarsArena();
+                gameActive = true;
+            }
         } else if (gameMode === 'zombie') {
             generateZombieSurvivalHouse(zombieStage);
             gameActive = true;
@@ -9296,6 +9590,31 @@
             gameActive = true;
         }
     };
+
+    function resumeBumperCarInPlace() {
+        clearRespawnTimer();
+        document.getElementById('gameover-modal').classList.add('hidden');
+        document.getElementById('mobile-controls').classList.remove('hidden');
+        const myCar = getActiveCar();
+        playerMaxHP = myCar.maxHp;
+        playerHP = myCar.maxHp;
+        stamina = 100;
+        playerCarSpeed = 0;
+        playerCarVelX = 0;
+        playerCarVelZ = 0;
+        bumperHitCooldown = 2.0;
+        if (playerMesh) {
+            playerMesh.position.set(player.x, getTerrainHeightAt(player.x, player.z), player.z);
+            if (playerMesh.userData.hpFill) {
+                playerMesh.userData.hpFill.scale.x = 1;
+                playerMesh.userData.hpFill.position.x = 0;
+            }
+        }
+        updatePlayerHpUI();
+        gameActive = true;
+        playTone(620, 0.3, 'triangle', 0.24, 1040);
+        setBanner('🔧 ARACIN TAMİR EDİLDİ! Kaldığın yerden devam ediyorsun!', 'bg-emerald-400');
+    }
 
     function reviveInBattleArena() {
         clearRespawnTimer();
@@ -10257,15 +10576,37 @@
         const respawnLabel = respawnBox ? respawnBox.querySelector('div') : null;
         const retryBtn = document.getElementById('btn-retry-level');
 
-        if (gameMode === 'bumper' || gameMode === 'zombie') {
+        if ((gameMode === 'bumper' && bumperRaceFinished) || gameMode === 'zombie') {
             if (respawnBox) respawnBox.classList.add('hidden');
             if (retryBtn) {
                 retryBtn.disabled = false;
                 retryBtn.classList.remove('opacity-50', 'cursor-not-allowed');
                 retryBtn.textContent = gameMode === 'zombie'
                     ? `🧟 BÖLÜM ${zombieStage}'DEN YENİDEN BAŞLA`
-                    : '🏎️ YENİDEN DENE';
+                    : `🔄 TEKRAR YARIŞ (BÖLÜM ${bumperStage})`;
             }
+        } else if (gameMode === 'bumper' && !bumperRaceFinished) {
+            respawnSecondsLeft = 7;
+            if (respawnLabel) {
+                respawnLabel.textContent = 'Kaldığın Yerden Devam Ediliyor';
+            }
+            if (respawnBox) respawnBox.classList.remove('hidden');
+            if (respawnText) respawnText.textContent = `${respawnSecondsLeft} sn`;
+            if (retryBtn) {
+                retryBtn.disabled = true;
+                retryBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                retryBtn.textContent = '⏳ KALDIĞIN YERDEN DEVAM (7s)';
+            }
+            respawnInterval = setInterval(() => {
+                respawnSecondsLeft -= 1;
+                if (respawnText) respawnText.textContent = `${Math.max(0, respawnSecondsLeft)} sn`;
+                if (retryBtn) {
+                    retryBtn.textContent = `⏳ KALDIĞIN YERDEN DEVAM (${Math.max(0, respawnSecondsLeft)}s)`;
+                }
+                if (respawnSecondsLeft <= 0) {
+                    resumeBumperCarInPlace();
+                }
+            }, 1000);
         } else if (gameMode === 'parkour' && parkourResumeBags > 0) {
             if (respawnBox) {
                 respawnBox.classList.remove('hidden');
@@ -10750,7 +11091,8 @@
                         z: player.z,
                         yaw: player.yaw,
                         hp: playerHP,
-                        maxHp: playerMaxHP
+                        maxHp: playerMaxHP,
+                        username: (currentUser && currentUser.username) || selectedChar.name || 'Oyuncu'
                     });
                 }
                 if (isRoomHost) {
@@ -11521,8 +11863,10 @@
                     arenaBoss.mesh.userData.hpBg.lookAt(camera.position);
                     arenaBoss.mesh.userData.hpFill.lookAt(camera.position);
                 }
-                const distToBoss = Math.hypot(player.x - arenaBoss.x, player.z - arenaBoss.z);
-                nearestMonsterDist = Math.min(nearestMonsterDist, distToBoss);
+                const distToLocalPlayer = Math.hypot(player.x - arenaBoss.x, player.z - arenaBoss.z);
+                const bossTarget = arenaBoss.provoked ? getNearestBattlePlayerTarget(arenaBoss.x, arenaBoss.z, 55) : { found: false, dist: 99999 };
+                const distToBoss = bossTarget.found ? bossTarget.dist : distToLocalPlayer;
+                nearestMonsterDist = Math.min(nearestMonsterDist, distToLocalPlayer);
 
                 if (arenaBoss.meleeCd > 0) arenaBoss.meleeCd -= dt;
                 if (arenaBoss.fireballCd > 0) arenaBoss.fireballCd -= dt;
@@ -11530,7 +11874,7 @@
                 if (arenaBoss.dashCd > 0) arenaBoss.dashCd -= dt;
                 if (arenaBoss.summonCd > 0) arenaBoss.summonCd -= dt;
 
-                if (arenaBoss.hp > 0 && arenaBoss.hp < arenaBoss.maxHp) {
+                if (arenaBoss.hp > 0 && arenaBoss.hp < arenaBoss.maxHp && !bossTarget.found) {
                     const regen = (arenaBoss.regenRate || 14) * dt;
                     arenaBoss.hp = Math.min(arenaBoss.maxHp, arenaBoss.hp + regen);
                     const regenRatio = Math.max(0.01, arenaBoss.hp / arenaBoss.maxHp);
@@ -11540,32 +11884,43 @@
                     }
                 }
 
-                if (!arenaBoss.provoked) {
+                if (!arenaBoss.provoked || !bossTarget.found) {
+                    if (arenaBoss.mesh.userData.aoeRing) arenaBoss.mesh.userData.aoeRing.visible = false;
+                    arenaBoss.aoeChargeTimer = 0;
                     const pdx = arenaBoss.patrolTarget.x - arenaBoss.x;
                     const pdz = arenaBoss.patrolTarget.z - arenaBoss.z;
                     const pd = Math.hypot(pdx, pdz);
                     if (pd < 2.0) {
                         arenaBoss.patrolTarget = findOpenSpot(16, 8, []);
                     } else {
-                        const nx = arenaBoss.x + (pdx / pd) * (arenaBoss.speed * 0.65) * dt;
-                        const nz = arenaBoss.z + (pdz / pd) * (arenaBoss.speed * 0.65) * dt;
-                        if (canMoveTo(nx, arenaBoss.z, 1.1)) arenaBoss.x = nx;
-                        if (canMoveTo(arenaBoss.x, nz, 1.1)) arenaBoss.z = nz;
+                        const nx = arenaBoss.x + (pdx / pd) * (arenaBoss.speed * 0.75) * dt;
+                        const nz = arenaBoss.z + (pdz / pd) * (arenaBoss.speed * 0.75) * dt;
+                        if (canMoveTo(nx, arenaBoss.z, 0.95)) arenaBoss.x = nx;
+                        if (canMoveTo(arenaBoss.x, nz, 0.95)) arenaBoss.z = nz;
                         arenaBoss.mesh.rotation.y = Math.atan2(pdx, pdz);
                     }
-                } else if (!player.inSafeZone && invisibilityTimer <= 0) {
-                    const bdx = player.x - arenaBoss.x;
-                    const bdz = player.z - arenaBoss.z;
-                    if (distToBoss > 2.4) {
-                        const nx = arenaBoss.x + (bdx / distToBoss) * arenaBoss.speed * dt;
-                        const nz = arenaBoss.z + (bdz / distToBoss) * arenaBoss.speed * dt;
-                        if (canMoveTo(nx, arenaBoss.z, 1.1)) arenaBoss.x = nx;
-                        if (canMoveTo(arenaBoss.x, nz, 1.1)) arenaBoss.z = nz;
+                } else {
+                    const bdx = bossTarget.x - arenaBoss.x;
+                    const bdz = bossTarget.z - arenaBoss.z;
+                    if (distToBoss > 2.3) {
+                        const stepX = (bdx / distToBoss) * arenaBoss.speed * dt;
+                        const stepZ = (bdz / distToBoss) * arenaBoss.speed * dt;
+                        const prevBx = arenaBoss.x;
+                        const prevBz = arenaBoss.z;
+                        if (canMoveTo(arenaBoss.x + stepX, arenaBoss.z, 0.85)) arenaBoss.x += stepX;
+                        if (canMoveTo(arenaBoss.x, arenaBoss.z + stepZ, 0.85)) arenaBoss.z += stepZ;
+                        if (Math.hypot(arenaBoss.x - prevBx, arenaBoss.z - prevBz) < 0.005) {
+                            const sideAngle = Math.atan2(bdx, bdz) + Math.PI * 0.45;
+                            const altX = arenaBoss.x + Math.sin(sideAngle) * arenaBoss.speed * dt;
+                            const altZ = arenaBoss.z + Math.cos(sideAngle) * arenaBoss.speed * dt;
+                            if (canMoveTo(altX, arenaBoss.z, 0.85)) arenaBoss.x = altX;
+                            if (canMoveTo(arenaBoss.x, altZ, 0.85)) arenaBoss.z = altZ;
+                        }
                     }
                     arenaBoss.mesh.rotation.y = Math.atan2(bdx, bdz);
 
-                    if (arenaBoss.fireballCd <= 0 && distToBoss < 30) {
-                        arenaBoss.fireballCd = 3.4;
+                    if (arenaBoss.fireballCd <= 0 && distToBoss < 38) {
+                        arenaBoss.fireballCd = 3.0;
                         const baseAngle = Math.atan2(bdx, bdz);
                         const orbColor = battleStage >= 4 ? 0x38bdf8 : battleStage === 3 ? 0xfbbf24 : 0xf97316;
                         const by = getTerrainHeightAt(arenaBoss.x, arenaBoss.z) + 2.4;
@@ -11580,25 +11935,25 @@
                             enemyProjectiles.push({
                                 x: arenaBoss.x,
                                 z: arenaBoss.z,
-                                vx: Math.sin(ang) * 14.0,
-                                vz: Math.cos(ang) * 14.0,
+                                vx: Math.sin(ang) * 14.5,
+                                vz: Math.cos(ang) * 14.5,
                                 damage: 22,
-                                life: 2.3,
+                                life: 2.5,
                                 mesh: fOrb
                             });
                         });
                         playMonsterRarrRuRR(1.0);
                     }
 
-                    if (arenaBoss.dashCd <= 0 && distToBoss > 11 && distToBoss < 34) {
-                        arenaBoss.dashCd = 9.5;
-                        const targetDashX = player.x - (bdx / (distToBoss || 1)) * 4.2;
-                        const targetDashZ = player.z - (bdz / (distToBoss || 1)) * 4.2;
-                        if (canMoveTo(targetDashX, targetDashZ, 1.2)) {
+                    if (arenaBoss.dashCd <= 0 && distToBoss > 10 && distToBoss < 36) {
+                        arenaBoss.dashCd = 9.0;
+                        const targetDashX = bossTarget.x - (bdx / (distToBoss || 1)) * 3.8;
+                        const targetDashZ = bossTarget.z - (bdz / (distToBoss || 1)) * 3.8;
+                        if (canMoveTo(targetDashX, targetDashZ, 1.0)) {
                             arenaBoss.x = targetDashX;
                             arenaBoss.z = targetDashZ;
                             playTone(280, 0.32, 'sawtooth', 0.26, 620);
-                            setBanner(`⚡ ${arenaBoss.name} GÖLGE ATILIMI İLE YANINA IŞINLANDI!`, 'bg-amber-400');
+                            setBanner(`⚡ ${arenaBoss.name} GÖLGE ATILIMI İLE ATILDI!`, 'bg-amber-400');
                         }
                     }
 
@@ -11625,17 +11980,20 @@
                                     z: sz,
                                     mesh: sMesh,
                                     attackCd: 0,
-                                    patrolTarget: { x: player.x, z: player.z }
+                                    patrolTarget: { x: bossTarget.x, z: bossTarget.z }
                                 });
                             }
+                        }
+                        if (isMultiplayer && isRoomHost) {
+                            broadcastBattleMonstersState();
                         }
                         playTone(460, 0.35, 'triangle', 0.24, 220);
                         setBanner(`🌀 ${arenaBoss.name} YARDIMCI MUHAFIZLAR ÇAĞIRDI!`, 'bg-purple-400');
                     }
 
-                    if (arenaBoss.aoeCd <= 0 && distToBoss < 9.5 && arenaBoss.aoeChargeTimer <= 0) {
+                    if (arenaBoss.aoeCd <= 0 && distToBoss < 10.5 && arenaBoss.aoeChargeTimer <= 0) {
                         arenaBoss.aoeChargeTimer = 1.4;
-                        arenaBoss.aoeCd = 7.5;
+                        arenaBoss.aoeCd = 7.0;
                         if (arenaBoss.mesh.userData.aoeRing) arenaBoss.mesh.userData.aoeRing.visible = true;
                         setBanner('⚠️ DEV BOSS ALAN YETENEĞİ HAZIRLIYOR! Uzaklaş!', 'bg-orange-500');
                     }
@@ -11644,14 +12002,14 @@
                         if (arenaBoss.aoeChargeTimer <= 0) {
                             if (arenaBoss.mesh.userData.aoeRing) arenaBoss.mesh.userData.aoeRing.visible = false;
                             playMonsterRarrRuRR(1.0);
-                            if (Math.hypot(player.x - arenaBoss.x, player.z - arenaBoss.z) <= 7.2) {
+                            if (!player.inSafeZone && invisibilityTimer <= 0 && Math.hypot(player.x - arenaBoss.x, player.z - arenaBoss.z) <= 7.5) {
                                 applyDamageToPlayer(34, '💥 Dev Boss Alan Patlaması vurdu!');
                             }
                         }
                     }
 
-                    if (distToBoss <= 2.6 && arenaBoss.meleeCd <= 0) {
-                        arenaBoss.meleeCd = 1.5;
+                    if (!player.inSafeZone && invisibilityTimer <= 0 && distToLocalPlayer <= 3.0 && arenaBoss.meleeCd <= 0) {
+                        arenaBoss.meleeCd = 1.35;
                         applyDamageToPlayer(26, '🔥 Dev Boss darbesi!');
                     }
                 }
@@ -11666,6 +12024,7 @@
                             sender: myPlayerId,
                             stage: battleStage,
                             name: arenaBoss.name,
+                            provoked: arenaBoss.provoked,
                             x: arenaBoss.x,
                             z: arenaBoss.z,
                             yaw: arenaBoss.mesh.rotation.y,
@@ -11674,9 +12033,18 @@
                         });
                     }
                 }
-            } else if (arenaBoss && arenaBoss.mesh && arenaBoss.mesh.userData.hpBg) {
-                arenaBoss.mesh.userData.hpBg.lookAt(camera.position);
-                arenaBoss.mesh.userData.hpFill.lookAt(camera.position);
+            } else if (arenaBoss && arenaBoss.mesh) {
+                if (arenaBoss.mesh.userData.hpBg) {
+                    arenaBoss.mesh.userData.hpBg.lookAt(camera.position);
+                    arenaBoss.mesh.userData.hpFill.lookAt(camera.position);
+                }
+                const distToLocalPlayer = Math.hypot(player.x - arenaBoss.x, player.z - arenaBoss.z);
+                nearestMonsterDist = Math.min(nearestMonsterDist, distToLocalPlayer);
+                if (arenaBoss.meleeCd > 0) arenaBoss.meleeCd -= dt;
+                if (arenaBoss.provoked && !player.inSafeZone && invisibilityTimer <= 0 && distToLocalPlayer <= 3.0 && arenaBoss.meleeCd <= 0) {
+                    arenaBoss.meleeCd = 1.35;
+                    applyDamageToPlayer(26, '🔥 Dev Boss darbesi!');
+                }
             }
 
             battleMonsters.forEach((m) => {
@@ -11687,52 +12055,67 @@
                     m.mesh.userData.hpFill.lookAt(camera.position);
                 }
 
-                const distToPlayer = Math.hypot(player.x - m.x, player.z - m.z);
-                nearestMonsterDist = Math.min(nearestMonsterDist, distToPlayer);
-                let tx = m.patrolTarget.x;
-                let tz = m.patrolTarget.z;
-                let spd = m.speed * 0.65;
+                const distToLocal = Math.hypot(player.x - m.x, player.z - m.z);
+                nearestMonsterDist = Math.min(nearestMonsterDist, distToLocal);
 
-                const isWolf = m.packId !== undefined;
-                if (!player.inSafeZone && invisibilityTimer <= 0 && (distToPlayer < 16 || (isWolf && m.packAggro && distToPlayer < 26))) {
-                    if (isWolf && !m.packAggro && distToPlayer < 12) {
-                        battleMonsters.forEach((ally) => {
-                            if (ally.packId === m.packId) ally.packAggro = true;
-                        });
-                    }
-                    tx = player.x;
-                    tz = player.z;
-                    spd = m.speed;
-                }
+                if (!isMultiplayer || isRoomHost) {
+                    const isWolf = m.packId !== undefined;
+                    const detectRange = (isWolf && m.packAggro) ? 28 : 18;
+                    const mTarget = getNearestBattlePlayerTarget(m.x, m.z, detectRange);
 
-                const dx = tx - m.x;
-                const dz = tz - m.z;
-                const d = Math.hypot(dx, dz);
-                if (d < 1.3 && distToPlayer >= 16) {
-                    if (isWolf && m.packCenter) {
-                        m.patrolTarget = {
-                            x: m.packCenter.x + (Math.random() * 2 - 1) * 5.5,
-                            z: m.packCenter.z + (Math.random() * 2 - 1) * 5.5
-                        };
-                    } else {
-                        m.patrolTarget = findOpenSpot(10, 6, []);
+                    let tx = m.patrolTarget.x;
+                    let tz = m.patrolTarget.z;
+                    let spd = m.speed * 0.65;
+
+                    if (mTarget.found) {
+                        if (isWolf && !m.packAggro && mTarget.dist < 13) {
+                            battleMonsters.forEach((ally) => {
+                                if (ally.packId === m.packId) ally.packAggro = true;
+                            });
+                        }
+                        tx = mTarget.x;
+                        tz = mTarget.z;
+                        spd = m.speed;
                     }
-                } else if (d > 1.15) {
-                    const nx = m.x + (dx / d) * spd * dt;
-                    const nz = m.z + (dz / d) * spd * dt;
-                    if (canMoveTo(nx, m.z, 0.5)) m.x = nx;
-                    if (canMoveTo(m.x, nz, 0.5)) m.z = nz;
-                    m.mesh.rotation.y = Math.atan2(dx, dz);
+
+                    const dx = tx - m.x;
+                    const dz = tz - m.z;
+                    const d = Math.hypot(dx, dz);
+                    if (d < 1.3 && !mTarget.found) {
+                        if (isWolf && m.packCenter) {
+                            m.patrolTarget = {
+                                x: m.packCenter.x + (Math.random() * 2 - 1) * 5.5,
+                                z: m.packCenter.z + (Math.random() * 2 - 1) * 5.5
+                            };
+                        } else {
+                            m.patrolTarget = findOpenSpot(10, 6, []);
+                        }
+                    } else if (d > 1.05) {
+                        const nx = m.x + (dx / d) * spd * dt;
+                        const nz = m.z + (dz / d) * spd * dt;
+                        if (canMoveTo(nx, m.z, 0.5)) m.x = nx;
+                        if (canMoveTo(m.x, nz, 0.5)) m.z = nz;
+                        m.mesh.rotation.y = Math.atan2(dx, dz);
+                    }
                 }
 
                 m.mesh.position.set(m.x, getTerrainHeightAt(m.x, m.z), m.z);
 
-                if (!player.inSafeZone && invisibilityTimer <= 0 && distToPlayer < 1.45 && m.attackCd <= 0) {
+                const attackReach = Math.max(1.85, (m.scale || 1) * 1.55);
+                if (!player.inSafeZone && invisibilityTimer <= 0 && distToLocal < attackReach && m.attackCd <= 0) {
                     m.attackCd = 1.15;
                     playMonsterRarrRuRR(1.0);
                     applyDamageToPlayer(m.damage, `${m.name} saldırdı!`);
                 }
             });
+
+            if (isMultiplayer && isRoomHost) {
+                monstersSyncTimer += dt;
+                if (monstersSyncTimer >= 0.14) {
+                    monstersSyncTimer = 0;
+                    broadcastBattleMonstersState();
+                }
+            }
 
             if (nearestMonsterDist < 19 && freezeMonstersTimer <= 0) {
                 const intensity = Math.max(0.25, Math.min(1.0, (19 - nearestMonsterDist) / 16));
@@ -11810,50 +12193,142 @@
                     }
                 }
                 if (h.alertTimer > 0) h.alertTimer -= dt;
+                if (h.bypassTimer > 0) h.bypassTimer -= dt;
 
                 const distToPlayer = Math.hypot(player.x - h.x, player.z - h.z);
                 nearestHunterDist = Math.min(nearestHunterDist, distToPlayer);
 
                 let targetX = h.patrolTarget.x;
                 let targetZ = h.patrolTarget.z;
-                let currentSpeed = h.speed * 0.72;
+                let currentSpeed = h.speed * 0.85;
 
-                if (player.inSafeZone) {
-                    const nearestSafe = safeZones.reduce((best, s) =>
-                        Math.hypot(h.x - s.x, h.z - s.z) < Math.hypot(h.x - best.x, h.z - best.z) ? s : best
-                    , safeZones[0]);
-                    if (nearestSafe && Math.hypot(h.x - nearestSafe.x, h.z - nearestSafe.z) < 16) {
-                        const awayAngle = Math.atan2(h.x - nearestSafe.x, h.z - nearestSafe.z);
-                        targetX = nearestSafe.x + Math.sin(awayAngle) * 20;
-                        targetZ = nearestSafe.z + Math.cos(awayAngle) * 20;
-                        currentSpeed = h.speed * 0.95;
-                    }
-                } else if (invisibilityTimer <= 0 && (distToPlayer < 15 || h.alertTimer > 0)) {
+                const activeSafeZones = tempSafeZone ? [...safeZones, tempSafeZone] : safeZones;
+                const insideAnySafe = activeSafeZones.find((s) => Math.hypot(h.x - s.x, h.z - s.z) < s.radius + 7);
+                const isChasing = !insideAnySafe && !player.inSafeZone && invisibilityTimer <= 0;
+
+                if (insideAnySafe) {
+                    const awayAngle = Math.atan2(h.x - insideAnySafe.x, h.z - insideAnySafe.z) + (idx % 2 === 0 ? 0.35 : -0.35);
+                    targetX = insideAnySafe.x + Math.sin(awayAngle) * 20;
+                    targetZ = insideAnySafe.z + Math.cos(awayAngle) * 20;
+                    currentSpeed = h.speed * 1.15;
+                    h.alertTimer = 0;
+                    h.patrolTarget = { x: targetX, z: targetZ };
+                } else if (isChasing) {
                     targetX = player.x;
                     targetZ = player.z;
-                    currentSpeed = h.speed;
+                    currentSpeed = h.speed * 1.12;
                 }
 
                 const dx = targetX - h.x;
                 const dz = targetZ - h.z;
                 const d = Math.hypot(dx, dz);
-                if (d < 1.5 && !player.inSafeZone && (distToPlayer >= 15 || invisibilityTimer > 0)) {
-                    h.patrolTarget = findOpenSpot(8, 6, []);
-                } else if (d > 0.1) {
+                if (d < 1.5 && !insideAnySafe && !isChasing) {
+                    for (let attempt = 0; attempt < 25; attempt++) {
+                        const cand = findOpenSpot(6, 5, []);
+                        if (!activeSafeZones.some((s) => Math.hypot(cand.x - s.x, cand.z - s.z) < s.radius + 10)) {
+                            h.patrolTarget = cand;
+                            break;
+                        }
+                    }
+                } else if (d > 0.05) {
                     const step = currentSpeed * dt;
-                    const nx = h.x + (dx / d) * step;
-                    const nz = h.z + (dz / d) * step;
-                    if (canMoveTo(nx, h.z, 0.5)) h.x = nx;
-                    else h.patrolTarget = findOpenSpot(8, 6, []);
-                    if (canMoveTo(h.x, nz, 0.5)) h.z = nz;
-                    else h.patrolTarget = findOpenSpot(8, 6, []);
-                    h.mesh.rotation.y = Math.atan2(dx, dz);
+                    const baseAngle = Math.atan2(dx, dz);
+                    const hRadius = 0.2;
+                    const prevX = h.x;
+                    const prevZ = h.z;
+
+                    if (!h.bypassSide) {
+                        h.bypassSide = idx % 2 === 0 ? 1 : -1;
+                    }
+                    const sgn = h.bypassSide;
+
+                    if (isChasing && distToPlayer < 9.5) {
+                        const nx = h.x + (dx / d) * step;
+                        const nz = h.z + (dz / d) * step;
+                        const hitSafe = activeSafeZones.some((s) => Math.hypot(nx - s.x, nz - s.z) < s.radius + 1.2);
+                        if (!hitSafe && Math.abs(nx) < worldHalfSize - 0.5 && Math.abs(nz) < worldHalfSize - 0.5) {
+                            h.x = nx;
+                            h.z = nz;
+                        }
+                    } else {
+                        const steerOffsets = (h.bypassTimer || 0) > 0
+                            ? [
+                                sgn * Math.PI * 0.45,
+                                sgn * Math.PI * 0.65,
+                                sgn * Math.PI * 0.3,
+                                sgn * Math.PI * 0.85,
+                                0,
+                                -sgn * Math.PI * 0.5
+                            ]
+                            : [
+                                0,
+                                sgn * Math.PI * 0.22,
+                                -sgn * Math.PI * 0.22,
+                                sgn * Math.PI * 0.45,
+                                -sgn * Math.PI * 0.45,
+                                sgn * Math.PI * 0.72,
+                                -sgn * Math.PI * 0.72,
+                                Math.PI
+                            ];
+
+                        for (let aIdx = 0; aIdx < steerOffsets.length; aIdx++) {
+                            const off = steerOffsets[aIdx];
+                            const testAng = baseAngle + off;
+                            const tx = h.x + Math.sin(testAng) * step;
+                            const tz = h.z + Math.cos(testAng) * step;
+
+                            const safeOkX = !insideAnySafe || Math.hypot(tx - insideAnySafe.x, h.z - insideAnySafe.z) >= Math.hypot(h.x - insideAnySafe.x, h.z - insideAnySafe.z) - 0.1;
+                            const safeOkZ = !insideAnySafe || Math.hypot(h.x - insideAnySafe.x, tz - insideAnySafe.z) >= Math.hypot(h.x - insideAnySafe.x, h.z - insideAnySafe.z) - 0.1;
+
+                            const okX = canMoveTo(tx, h.z, hRadius) && safeOkX;
+                            const okZ = canMoveTo(h.x, tz, hRadius) && safeOkZ;
+
+                            if (okX && okZ) {
+                                h.x = tx;
+                                h.z = tz;
+                                if (Math.abs(off) >= Math.PI * 0.4) {
+                                    h.bypassTimer = 0.65;
+                                }
+                                break;
+                            } else if (okX) {
+                                h.x = tx;
+                                break;
+                            } else if (okZ) {
+                                h.z = tz;
+                                break;
+                            }
+                        }
+                    }
+
+                    const movedDist = Math.hypot(h.x - prevX, h.z - prevZ);
+                    if (movedDist < step * 0.2) {
+                        h.stuckFrames = (h.stuckFrames || 0) + 1;
+                        if (h.stuckFrames >= 5) {
+                            h.stuckFrames = 0;
+                            h.bypassSide = -sgn;
+                            h.bypassTimer = 0.95;
+                            if (!isChasing) {
+                                h.patrolTarget = findOpenSpot(6, 5, activeSafeZones);
+                            }
+                        }
+                    } else {
+                        h.stuckFrames = 0;
+                    }
+
+                    const actualDx = h.x - prevX;
+                    const actualDz = h.z - prevZ;
+                    if (Math.hypot(actualDx, actualDz) > 0.002) {
+                        h.mesh.rotation.y = Math.atan2(actualDx, actualDz);
+                    } else {
+                        h.mesh.rotation.y = baseAngle;
+                    }
                 }
 
                 h.mesh.position.x = h.x;
                 h.mesh.position.z = h.z;
 
-                if (!player.inSafeZone && invisibilityTimer <= 0 && distToPlayer < 1.15) {
+                const finalDistToPlayer = Math.hypot(player.x - h.x, player.z - h.z);
+                if (!player.inSafeZone && invisibilityTimer <= 0 && finalDistToPlayer < 2.2) {
                     if (outfitShieldActiveTimer > 0) {
                         h.x -= Math.sin(h.mesh.rotation.y) * 5;
                         h.z -= Math.cos(h.mesh.rotation.y) * 5;
@@ -11866,6 +12341,7 @@
                         playTone(520, 0.25, 'sine', 0.24, 280);
                         setBanner(`🛡️ KOSTÜM KALKANI İBLİSİ GERİ İTTİ! (Kalan: ${shieldCharges})`, 'bg-sky-400');
                     } else {
+                        playMonsterRarrRuRR(1.0);
                         triggerGameOver();
                     }
                 }
