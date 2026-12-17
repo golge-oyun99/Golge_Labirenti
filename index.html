@@ -1117,94 +1117,6 @@
     let zombieWaveSpawnQueue = 0;
     let zombieSpawnTimer = 0;
     let zombieWavePauseTimer = 0;
-const ZOMBIE_STAGE_CONFIGS = [
-    {
-        stage: 1,
-        name: 'Bölüm 1 — Eski Ahşap Kulübe',
-        floorColor: 0x291d14,
-        wallColor: 0x4a3525,
-        fogColor: 0x090d0a,
-        windowCount: 4,
-        sideRoomCount: 1,
-        hpMult: 1.0,
-        speedMult: 1.0,
-        dmgMult: 1.0,
-        spawnCount: 6
-    },
-    {
-        stage: 2,
-        name: 'Bölüm 2 — Taş Sığınak & Malikaneler',
-        floorColor: 0x1a2228,
-        wallColor: 0x334155,
-        fogColor: 0x070d12,
-        windowCount: 6,
-        sideRoomCount: 2,
-        hpMult: 1.35,
-        speedMult: 1.15,
-        dmgMult: 1.25,
-        spawnCount: 9
-    },
-    {
-        stage: 3,
-        name: 'Bölüm 3 — Kızıl Kanlı Köşk',
-        floorColor: 0x261016,
-        wallColor: 0x4c1d24,
-        fogColor: 0x120508,
-        windowCount: 8,
-        sideRoomCount: 2,
-        hpMult: 1.75,
-        speedMult: 1.28,
-        dmgMult: 1.45,
-        spawnCount: 12
-    },
-    {
-        stage: 4,
-        name: 'Bölüm 4 — Gece Yarısı Kalesi',
-        floorColor: 0x131124,
-        wallColor: 0x2e1065,
-        fogColor: 0x070512,
-        windowCount: 10,
-        sideRoomCount: 3,
-        hpMult: 2.2,
-        speedMult: 1.4,
-        dmgMult: 1.7,
-        spawnCount: 16
-    }
-];
-
-function getZombieStageConfig(stNum = zombieStage) {
-    const idx = Math.max(0, Math.min(ZOMBIE_STAGE_CONFIGS.length - 1, (stNum || 1) - 1));
-    const baseCfg = ZOMBIE_STAGE_CONFIGS[idx];
-    if (stNum > ZOMBIE_STAGE_CONFIGS.length) {
-        const extra = stNum - ZOMBIE_STAGE_CONFIGS.length;
-        return {
-            ...baseCfg,
-            stage: stNum,
-            name: `Bölüm ${stNum} — Kabus Kalesi`,
-            windowCount: Math.min(12, baseCfg.windowCount + extra),
-            sideRoomCount: Math.min(4, baseCfg.sideRoomCount + 1),
-            hpMult: +(baseCfg.hpMult + extra * 0.45).toFixed(2),
-            speedMult: +(baseCfg.speedMult + extra * 0.1).toFixed(2),
-            dmgMult: +(baseCfg.dmgMult + extra * 0.25).toFixed(2),
-            spawnCount: baseCfg.spawnCount + extra * 4
-        };
-    }
-    return baseCfg;
-}
-
-function applyZombieStageTheme(stNum = zombieStage) {
-    const cfg = getZombieStageConfig(stNum);
-    if (scene) {
-        scene.background = new THREE.Color(cfg.fogColor);
-        scene.fog = new THREE.FogExp2(cfg.fogColor, 0.026);
-    }
-    const themeEl = document.getElementById('hud-theme');
-    if (themeEl) themeEl.textContent = cfg.name;
-    const lvlEl = document.getElementById('hud-level');
-    if (lvlEl) lvlEl.textContent = `ZOMBİ BÖLÜM ${stNum}`;
-    return cfg;
-}
-
     let gameActive = false;
     let stamina = 100;
     let worldHalfSize = 26;
@@ -7939,7 +7851,13 @@ function applyZombieStageTheme(stNum = zombieStage) {
             }
         }
     }
-
+const ZOMBIE_HOUSE_THEMES = [
+        { name: 'Sisli Gece Köşkü', floor: 0x1e293b, wall: 0x334155, roof: 0x0f172a, beam: 0x090d16, rug: 0x991b1b, fog: 0x0a1426, yard: 0x0c1926 },
+        { name: 'Karanlık Taş Malikane', floor: 0x292524, wall: 0x3f3f46, roof: 0x1e293b, beam: 0x18181b, rug: 0x581c87, fog: 0x090612, yard: 0x0c1117 },
+        { name: 'Kızıl Lanetli Köşk', floor: 0x2b1115, wall: 0x4c1d24, roof: 0x2a080c, beam: 0x1f090d, rug: 0x991b1b, fog: 0x140407, yard: 0x12090a },
+        { name: 'Terk Edilmiş Hastane', floor: 0x334155, wall: 0x64748b, roof: 0x1e293b, beam: 0x0f172a, rug: 0x0f766e, fog: 0x061014, yard: 0x081312 },
+        { name: 'Buzul Dağ Evi', floor: 0x1e293b, wall: 0x475569, roof: 0x94a3b8, beam: 0x0f172a, rug: 0x0284c7, fog: 0x05101a, yard: 0x0c1926 }
+    ];
     function generateZombieSurvivalHouse(stageNum, keepHp = false) {
         gameMode = 'zombie';
         clearWorld();
@@ -7953,6 +7871,7 @@ function applyZombieStageTheme(stNum = zombieStage) {
             };
         }
         const isMansion = stageNum >= 2;
+        const zTheme = ZOMBIE_HOUSE_THEMES[(stageNum - 1) % ZOMBIE_HOUSE_THEMES.length];
         worldHalfSize = isMansion ? 18 : 12;
 
         scene.background = new THREE.Color(0x070b12);
@@ -7970,7 +7889,7 @@ function applyZombieStageTheme(stNum = zombieStage) {
 
         document.getElementById('hud-mode-label').textContent = 'Zombi Evi';
         document.getElementById('hud-level').textContent = isMansion ? `BÖLÜM ${stageNum} (2 KATLI MALİKANE)` : `BÖLÜM 1 (2 KATLI EV)`;
-        document.getElementById('hud-theme').textContent = isMansion ? 'Geniş Çok Odalı 2 Katlı Malikane' : 'Yan Odalı, Çatılı 2 Katlı Güvenli Ev';
+        document.getElementById('hud-theme').textContent = zTheme.name;
         document.getElementById('hud-obj-label').textContent = 'Hayatta Kalma';
         document.getElementById('hud-cores').textContent = 'Dalga 1 / 4';
         document.getElementById('hud-enemy-label').textContent = 'Zombiler';
@@ -8014,13 +7933,13 @@ function applyZombieStageTheme(stNum = zombieStage) {
 
         const mainRoof = new THREE.Mesh(
             new THREE.ConeGeometry((houseFloorSize + 3.2) * 0.72, isMansion ? 5.8 : 4.4, 4),
-            new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.82 })
+            new THREE.MeshStandardMaterial({ color: zTheme.roof, roughness: 0.82 })
         );
         mainRoof.rotation.y = Math.PI / 4;
         mainRoof.position.set(0, wallH + (isMansion ? 3.1 : 2.4), 0);
         addWorldMesh(mainRoof);
 
-        const wallMat = new THREE.MeshStandardMaterial({ color: isMansion ? 0x3f3f46 : 0x5c3a21, roughness: 0.8 });
+        const wallMat = new THREE.MeshStandardMaterial({ color: zTheme.wall, roughness: 0.8 });
         let winCounter = 0;
 
         function createZombieWallGraffiti(text, subSign, wx, wy, wz, rotY, colorHex = '#dc2626') {
@@ -11168,7 +11087,7 @@ function applyZombieStageTheme(stNum = zombieStage) {
         flashLight.position.set(player.x, py + 1.85, player.z);
         flashLight.target.position.set(player.x + sinY * 10, py + 1.1 - player.pitch * 4, player.z + cosY * 10);
 
-        let camBackDist = 4.25;
+        let camBackDist = 5.8;
         const sideOffset = 0.65;
         const camHeight = py + 2.65 + player.pitch * 1.4;
         while (camBackDist > 1.35) {
@@ -12233,7 +12152,49 @@ function applyZombieStageTheme(stNum = zombieStage) {
                 } else if (d > 0.05) {
                     const step = currentSpeed * dt;
                     const baseAngle = Math.atan2(dx, dz);
-                    const hRadius = 0.2;
+                    const hRadius = 0.52;
+                    const pushDemonOutOfWalls = () => {
+    const lim = worldHalfSize - (hRadius + 0.65);
+    if (Math.abs(h.x) > lim) h.x = Math.sign(h.x) * lim;
+    if (Math.abs(h.z) > lim) h.z = Math.sign(h.z) * lim;
+    for (const w of walls) {
+        const minX = w.minX - hRadius, maxX = w.maxX + hRadius;
+        const minZ = w.minZ - hRadius, maxZ = w.maxZ + hRadius;
+        if (h.x > minX && h.x < maxX && h.z > minZ && h.z < maxZ) {
+            const pL = Math.abs(h.x - minX), pR = Math.abs(maxX - h.x);
+            const pT = Math.abs(h.z - minZ), pB = Math.abs(maxZ - h.z);
+            const mP = Math.min(pL, pR, pT, pB);
+            if (mP === pL) h.x = minX;
+            else if (mP === pR) h.x = maxX;
+            else if (mP === pT) h.z = minZ;
+            else h.z = maxZ;
+        }
+    }
+    for (const iw of illusionWalls) {
+        if (!iw.solid) continue;
+        const minX = iw.minX - hRadius, maxX = iw.maxX + hRadius;
+        const minZ = iw.minZ - hRadius, maxZ = iw.maxZ + hRadius;
+        if (h.x > minX && h.x < maxX && h.z > minZ && h.z < maxZ) {
+            const pL = Math.abs(h.x - minX), pR = Math.abs(maxX - h.x);
+            const pT = Math.abs(h.z - minZ), pB = Math.abs(maxZ - h.z);
+            const mP = Math.min(pL, pR, pT, pB);
+            if (mP === pL) h.x = minX;
+            else if (mP === pR) h.x = maxX;
+            else if (mP === pT) h.z = minZ;
+            else h.z = maxZ;
+        }
+    }
+    for (const sz of activeSafeZones) {
+        const sdx = h.x - sz.x, sdz = h.z - sz.z;
+        const sdist = Math.hypot(sdx, sdz);
+        const smin = (sz.radius || 2.5) + hRadius + 0.25;
+        if (sdist < smin) {
+            const sang = sdist > 0.001 ? Math.atan2(sdx, sdz) : 0;
+            h.x = sz.x + Math.sin(sang) * smin;
+            h.z = sz.z + Math.cos(sang) * smin;
+        }
+    }
+};
                     const prevX = h.x;
                     const prevZ = h.z;
 
@@ -12328,7 +12289,7 @@ function applyZombieStageTheme(stNum = zombieStage) {
                 h.mesh.position.z = h.z;
 
                 const finalDistToPlayer = Math.hypot(player.x - h.x, player.z - h.z);
-                if (!player.inSafeZone && invisibilityTimer <= 0 && finalDistToPlayer < 2.2) {
+                if (!player.inSafeZone && invisibilityTimer <= 0 && finalDistToPlayer < 1.2) {
                     if (outfitShieldActiveTimer > 0) {
                         h.x -= Math.sin(h.mesh.rotation.y) * 5;
                         h.z -= Math.cos(h.mesh.rotation.y) * 5;
