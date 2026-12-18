@@ -1673,7 +1673,7 @@
         const now = Date.now();
         let changed = false;
         Object.keys(activeRoomsDirectory).forEach((c) => {
-            if (!activeRoomsDirectory[c] || now - (activeRoomsDirectory[c].updatedAt || 0) > 40000) {
+            if (!activeRoomsDirectory[c] || now - (activeRoomsDirectory[c].updatedAt || 0) > 300000) {
                 delete activeRoomsDirectory[c];
                 changed = true;
             }
@@ -1692,7 +1692,7 @@
         const now = Date.now();
         Object.keys(incomingRooms).forEach((code) => {
             const r = incomingRooms[code];
-            if (r && r.code && now - (r.updatedAt || now) <= 40000) {
+            if (r && r.code && now - (r.updatedAt || now) <= 300000) {
                 const cur = activeRoomsDirectory[code];
                 if (!cur || (r.updatedAt || 0) >= (cur.updatedAt || 0)) {
                     activeRoomsDirectory[code] = r;
@@ -2872,7 +2872,7 @@
         camera = new THREE.PerspectiveCamera(vp.width < vp.height ? 82 : 72, vp.width / vp.height, 0.1, 240);
         renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setSize(vp.width, vp.height);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1));
         container.innerHTML = '';
         container.appendChild(renderer.domElement);
 
@@ -5344,7 +5344,7 @@
                 x: hSpot.x,
                 z: hSpot.z,
                 mesh: hMesh,
-                speed: 5.5 + lvl * 0.38,
+                speed: 3.6 + lvl * 0.22,
                 patrolTarget: findOpenSpot(8, 6, []),
                 alertTimer: 0
             });
@@ -7595,6 +7595,7 @@
     }
 
     function spawnZombieAtWindow() {
+        if (typeof isRoomHost !== 'undefined' && !isRoomHost && gameMode === 'zombie' && mpChannel) return;
         if (zombieWindows.length === 0) return;
         let bestWin = zombieWindows[0];
         let minCount = 999;
@@ -8822,7 +8823,7 @@ const ZOMBIE_HOUSE_THEMES = [
     }
 
     function broadcastBattleMonstersState() {
-        if (!isMultiplayer || !isRoomHost || gameMode !== 'battle') return;
+        if (!isMultiplayer || !isRoomHost || (gameMode !== 'battle' && gameMode !== 'zombie')) return;
         const list = battleMonsters.map((m) => ({
             id: m.id,
             type: m.type,
@@ -8889,7 +8890,7 @@ const ZOMBIE_HOUSE_THEMES = [
                 battleStage,
                 terrainHills
             });
-            if (gameMode === 'battle') {
+            if (gameMode === 'battle' || gameMode === 'zombie') {
                 broadcastBattleMonstersState();
                 if (arenaBoss) {
                     broadcastMpMessage({
@@ -8923,8 +8924,8 @@ const ZOMBIE_HOUSE_THEMES = [
                 else generateLevel(1);
             }
             if (Array.isArray(msg.terrainHills) && msg.terrainHills.length > 0 && (gameMode === 'battle' || gameMode === 'bumper')) {
-                terrainHills = msg.terrainHills;
-                rebuildTerrainGridFromHills();
+               // terrainHills = msg.terrainHills;
+               // rebuildTerrainGridFromHills();
             }
             if (isRoomHost && gameMode === 'battle') {
                 broadcastBattleMonstersState();
@@ -9058,12 +9059,12 @@ const ZOMBIE_HOUSE_THEMES = [
             }
         } else if (msg.type === 'boss_hit' && gameMode === 'battle' && isRoomHost && arenaBoss) {
             damageArenaBoss(msg.damage || 20, true);
-        } else if (msg.type === 'monster_hit' && gameMode === 'battle' && isRoomHost && msg.id) {
+        } else if (msg.type === 'monster_hit' && (gameMode === 'battle' || gameMode === 'zombie') && isRoomHost && msg.id) {
             const idx = battleMonsters.findIndex((m) => m.id === msg.id);
             if (idx !== -1) {
                 damageArenaMonster(idx, msg.damage || 20, true);
             }
-        } else if (msg.type === 'monster_dead' && gameMode === 'battle' && !isRoomHost && msg.id) {
+        } else if (msg.type === 'monster_dead' && (gameMode === 'battle' || gameMode === 'zombie') && !isRoomHost && msg.id) {
             const idx = battleMonsters.findIndex((m) => m.id === msg.id);
             if (idx !== -1) {
                 if (battleMonsters[idx].mesh) scene.remove(battleMonsters[idx].mesh);
@@ -9074,7 +9075,7 @@ const ZOMBIE_HOUSE_THEMES = [
                 goldBags.push({ x: msg.x, z: msg.z, mesh: bagMesh, collected: false, reward: msg.reward || 3 });
             }
             document.getElementById('hud-cores').textContent = `${battleMonsters.length} / 34`;
-        } else if (msg.type === 'monsters_state' && gameMode === 'battle' && !isRoomHost && Array.isArray(msg.monsters)) {
+        } else if (msg.type === 'monsters_state' && (gameMode === 'battle' || gameMode === 'zombie') && !isRoomHost && Array.isArray(msg.monsters)) {
             const incomingIds = new Set(msg.monsters.map((im) => im.id));
             for (let i = battleMonsters.length - 1; i >= 0; i--) {
                 if (!incomingIds.has(battleMonsters[i].id)) {
@@ -10999,7 +11000,7 @@ const ZOMBIE_HOUSE_THEMES = [
 
             if (isMultiplayer) {
                 mpSyncTimer += dt;
-                if (mpSyncTimer >= 0.05) {
+                if (mpSyncTimer >= 0.1) {
                     mpSyncTimer = 0;
                     broadcastMpMessage({
                         type: 'state',
@@ -12097,196 +12098,30 @@ const ZOMBIE_HOUSE_THEMES = [
             });
 
             let nearestHunterDist = 999;
-            hunters.forEach((h, idx) => {
-                if (freezeMonstersTimer > 0) return;
-                if (h.mesh.userData && h.mesh.userData.leftLeg && h.mesh.userData.rightLeg) {
-                    const stride = Math.sin(nowSec * 7.5 + idx) * 0.55;
-                    h.mesh.userData.leftLeg.rotation.x = stride;
-                    h.mesh.userData.rightLeg.rotation.x = -stride;
-                    if (h.mesh.userData.leftArm && h.mesh.userData.rightArm) {
-                        h.mesh.userData.leftArm.rotation.x = -stride * 0.65;
-                        h.mesh.userData.rightArm.rotation.x = stride * 0.65;
-                    }
-                    if (h.mesh.userData.cape) {
-                        h.mesh.userData.cape.rotation.x = 0.22 + Math.sin(nowSec * 6 + idx) * 0.08;
-                    }
-                }
-                if (h.alertTimer > 0) h.alertTimer -= dt;
-                if (h.bypassTimer > 0) h.bypassTimer -= dt;
+hunters.forEach((h, idx) => {
+    const distToPlayer = Math.hypot(player.x - h.x, player.z - h.z);
+    nearestHunterDist = Math.min(nearestHunterDist, distToPlayer);
+    const isChasing = !player.inSafeZone && distToPlayer < 16;
 
-                const distToPlayer = Math.hypot(player.x - h.x, player.z - h.z);
-                nearestHunterDist = Math.min(nearestHunterDist, distToPlayer);
-
-                let targetX = h.patrolTarget.x;
-                let targetZ = h.patrolTarget.z;
-                let currentSpeed = h.speed * 0.85;
-
-                const activeSafeZones = tempSafeZone ? [...safeZones, tempSafeZone] : safeZones;
-                const insideAnySafe = activeSafeZones.find((s) => Math.hypot(h.x - s.x, h.z - s.z) < s.radius + 7);
-                const isChasing = !insideAnySafe && !player.inSafeZone && invisibilityTimer <= 0;
-
-                if (insideAnySafe) {
-                    const awayAngle = Math.atan2(h.x - insideAnySafe.x, h.z - insideAnySafe.z) + (idx % 2 === 0 ? 0.35 : -0.35);
-                    targetX = insideAnySafe.x + Math.sin(awayAngle) * 20;
-                    targetZ = insideAnySafe.z + Math.cos(awayAngle) * 20;
-                    currentSpeed = h.speed * 1.15;
-                    h.alertTimer = 0;
-                    h.patrolTarget = { x: targetX, z: targetZ };
-                } else if (isChasing) {
-                    targetX = player.x;
-                    targetZ = player.z;
-                    currentSpeed = h.speed * 1.12;
-                }
-
-                const dx = targetX - h.x;
-                const dz = targetZ - h.z;
-                const d = Math.hypot(dx, dz);
-                if (d < 1.5 && !insideAnySafe && !isChasing) {
-                    for (let attempt = 0; attempt < 25; attempt++) {
-                        const cand = findOpenSpot(6, 5, []);
-                        if (!activeSafeZones.some((s) => Math.hypot(cand.x - s.x, cand.z - s.z) < s.radius + 10)) {
-                            h.patrolTarget = cand;
-                            break;
-                        }
-                    }
-                } else if (d > 0.05) {
-                    const step = currentSpeed * dt;
-                    const baseAngle = Math.atan2(dx, dz);
-                    const hRadius = 0.52;
-                    const pushDemonOutOfWalls = () => {
-    const lim = worldHalfSize - (hRadius + 0.65);
-    if (Math.abs(h.x) > lim) h.x = Math.sign(h.x) * lim;
-    if (Math.abs(h.z) > lim) h.z = Math.sign(h.z) * lim;
-    for (const w of walls) {
-        const minX = w.minX - hRadius, maxX = w.maxX + hRadius;
-        const minZ = w.minZ - hRadius, maxZ = w.maxZ + hRadius;
-        if (h.x > minX && h.x < maxX && h.z > minZ && h.z < maxZ) {
-            const pL = Math.abs(h.x - minX), pR = Math.abs(maxX - h.x);
-            const pT = Math.abs(h.z - minZ), pB = Math.abs(maxZ - h.z);
-            const mP = Math.min(pL, pR, pT, pB);
-            if (mP === pL) h.x = minX;
-            else if (mP === pR) h.x = maxX;
-            else if (mP === pT) h.z = minZ;
-            else h.z = maxZ;
-        }
+    if (!h.patrolTarget || Math.hypot(h.patrolTarget.x - h.x, h.patrolTarget.z - h.z) < 2) {
+        h.patrolTarget = findOpenSpot(6, 5, safeZones);
     }
-    for (const iw of illusionWalls) {
-        if (!iw.solid) continue;
-        const minX = iw.minX - hRadius, maxX = iw.maxX + hRadius;
-        const minZ = iw.minZ - hRadius, maxZ = iw.maxZ + hRadius;
-        if (h.x > minX && h.x < maxX && h.z > minZ && h.z < maxZ) {
-            const pL = Math.abs(h.x - minX), pR = Math.abs(maxX - h.x);
-            const pT = Math.abs(h.z - minZ), pB = Math.abs(maxZ - h.z);
-            const mP = Math.min(pL, pR, pT, pB);
-            if (mP === pL) h.x = minX;
-            else if (mP === pR) h.x = maxX;
-            else if (mP === pT) h.z = minZ;
-            else h.z = maxZ;
-        }
-    }
-    for (const sz of activeSafeZones) {
-        const sdx = h.x - sz.x, sdz = h.z - sz.z;
-        const sdist = Math.hypot(sdx, sdz);
-        const smin = (sz.radius || 2.5) + hRadius + 0.25;
-        if (sdist < smin) {
-            const sang = sdist > 0.001 ? Math.atan2(sdx, sdz) : 0;
-            h.x = sz.x + Math.sin(sang) * smin;
-            h.z = sz.z + Math.cos(sang) * smin;
-        }
-    }
-};
-                    const prevX = h.x;
-                    const prevZ = h.z;
 
-                    if (!h.bypassSide) {
-                        h.bypassSide = idx % 2 === 0 ? 1 : -1;
-                    }
-                    const sgn = h.bypassSide;
+    const tx = isChasing ? player.x : h.patrolTarget.x;
+    const tz = isChasing ? player.z : h.patrolTarget.z;
+    const step = (isChasing ? h.speed * 1.45 : h.speed * 1.0) * dt;
+    const baseAngle = Math.atan2(tx - h.x, tz - h.z);
 
-                    if (isChasing && distToPlayer < 9.5) {
-                        const nx = h.x + (dx / d) * step;
-                        const nz = h.z + (dz / d) * step;
-                        const hitSafe = activeSafeZones.some((s) => Math.hypot(nx - s.x, nz - s.z) < s.radius + 1.2);
-                        if (!hitSafe && Math.abs(nx) < worldHalfSize - 0.5 && Math.abs(nz) < worldHalfSize - 0.5) {
-                            h.x = nx;
-                            h.z = nz;
-                        }
-                    } else {
-                        const steerOffsets = (h.bypassTimer || 0) > 0
-                            ? [
-                                sgn * Math.PI * 0.45,
-                                sgn * Math.PI * 0.65,
-                                sgn * Math.PI * 0.3,
-                                sgn * Math.PI * 0.85,
-                                0,
-                                -sgn * Math.PI * 0.5
-                            ]
-                            : [
-                                0,
-                                sgn * Math.PI * 0.22,
-                                -sgn * Math.PI * 0.22,
-                                sgn * Math.PI * 0.45,
-                                -sgn * Math.PI * 0.45,
-                                sgn * Math.PI * 0.72,
-                                -sgn * Math.PI * 0.72,
-                                Math.PI
-                            ];
+    h.x += Math.sin(baseAngle) * step;
+    h.z += Math.cos(baseAngle) * step;
 
-                        for (let aIdx = 0; aIdx < steerOffsets.length; aIdx++) {
-                            const off = steerOffsets[aIdx];
-                            const testAng = baseAngle + off;
-                            const tx = h.x + Math.sin(testAng) * step;
-                            const tz = h.z + Math.cos(testAng) * step;
+    let diff = baseAngle - h.mesh.rotation.y;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    h.mesh.rotation.y += diff * Math.min(1, dt * 8);
 
-                            const safeOkX = !insideAnySafe || Math.hypot(tx - insideAnySafe.x, h.z - insideAnySafe.z) >= Math.hypot(h.x - insideAnySafe.x, h.z - insideAnySafe.z) - 0.1;
-                            const safeOkZ = !insideAnySafe || Math.hypot(h.x - insideAnySafe.x, tz - insideAnySafe.z) >= Math.hypot(h.x - insideAnySafe.x, h.z - insideAnySafe.z) - 0.1;
-
-                            const okX = canMoveTo(tx, h.z, hRadius) && safeOkX;
-                            const okZ = canMoveTo(h.x, tz, hRadius) && safeOkZ;
-
-                            if (okX && okZ) {
-                                h.x = tx;
-                                h.z = tz;
-                                if (Math.abs(off) >= Math.PI * 0.4) {
-                                    h.bypassTimer = 0.65;
-                                }
-                                break;
-                            } else if (okX) {
-                                h.x = tx;
-                                break;
-                            } else if (okZ) {
-                                h.z = tz;
-                                break;
-                            }
-                        }
-                    }
-
-                    const movedDist = Math.hypot(h.x - prevX, h.z - prevZ);
-                    if (movedDist < step * 0.2) {
-                        h.stuckFrames = (h.stuckFrames || 0) + 1;
-                        if (h.stuckFrames >= 5) {
-                            h.stuckFrames = 0;
-                            h.bypassSide = -sgn;
-                            h.bypassTimer = 0.95;
-                            if (!isChasing) {
-                                h.patrolTarget = findOpenSpot(6, 5, activeSafeZones);
-                            }
-                        }
-                    } else {
-                        h.stuckFrames = 0;
-                    }
-
-                    const actualDx = h.x - prevX;
-                    const actualDz = h.z - prevZ;
-                    if (Math.hypot(actualDx, actualDz) > 0.002) {
-                        h.mesh.rotation.y = Math.atan2(actualDx, actualDz);
-                    } else {
-                        h.mesh.rotation.y = baseAngle;
-                    }
-                }
-
-                h.mesh.position.x = h.x;
-                h.mesh.position.z = h.z;
+    h.mesh.position.x = h.x;
+    h.mesh.position.z = h.z;
 
                 const finalDistToPlayer = Math.hypot(player.x - h.x, player.z - h.z);
                 if (!player.inSafeZone && invisibilityTimer <= 0 && finalDistToPlayer < 1.2) {
