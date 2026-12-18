@@ -12173,67 +12173,75 @@ if (isMultiplayer && isRoomHost) {
         }
     }
             let nearestHunterDist = 999;
+hunters.forEach((h, idx) => {
+    // 1. HAREKET: Sadece tek kişilik oyunda veya Oda Kurucusu (Host) ise hareket ettir
     if (!isMultiplayer || isRoomHost) {
-    hunters.forEach((h, idx) => {
-    let targetX = player.x;
-let targetZ = player.z;
-let distToPlayer = player.inSafeZone ? 999 : Math.hypot(player.x - h.x, player.z - h.z);
+        let targetX = player.x;
+        let targetZ = player.z;
+        let distToTarget = player.inSafeZone ? 999 : Math.hypot(player.x - h.x, player.z - h.z);
 
-if (isMultiplayer) {
-    Object.values(remotePlayers).forEach((rp) => {
-        if (!rp || !rp.mesh) return;
-        const rDist = Math.hypot(rp.mesh.position.x - h.x, rp.mesh.position.z - h.z);
-        if (rDist < distToPlayer) {
-            distToPlayer = rDist;
-            targetX = rp.mesh.position.x;
-            targetZ = rp.mesh.position.z;
-        }
-    });
-}
-
-nearestHunterDist = Math.min(nearestHunterDist, distToPlayer);
-const isChasing = distToPlayer < 16;
-
-if (!h.patrolTarget || Math.hypot(h.patrolTarget.x - h.x, h.patrolTarget.z - h.z) < 2) {
-    h.patrolTarget = findOpenSpot(6, 5, safeZones);
-}
-
-const tx = isChasing ? targetX : h.patrolTarget.x;
-const tz = isChasing ? targetZ : h.patrolTarget.z;
-    const step = (isChasing ? h.speed * 1.45 : h.speed * 1.0) * dt;
-    const baseAngle = Math.atan2(tx - h.x, tz - h.z);
-
-    h.x += Math.sin(baseAngle) * step;
-    h.z += Math.cos(baseAngle) * step;
-
-    let diff = baseAngle - h.mesh.rotation.y;
-    while (diff > Math.PI) diff -= Math.PI * 2;
-    while (diff < -Math.PI) diff += Math.PI * 2;
-    h.mesh.rotation.y += diff * Math.min(1, dt * 8);
-
-    h.mesh.position.x = h.x;
-    h.mesh.position.z = h.z;
-
-                const finalDistToPlayer = Math.hypot(player.x - h.x, player.z - h.z);
-                if (!player.inSafeZone && invisibilityTimer <= 0 && finalDistToPlayer < 1.2) {
-                    if (outfitShieldActiveTimer > 0) {
-                        h.x -= Math.sin(h.mesh.rotation.y) * 5;
-                        h.z -= Math.cos(h.mesh.rotation.y) * 5;
-                        playTone(720, 0.16, 'sine', 0.2, 980);
-                    } else if (shieldCharges > 0) {
-                        shieldCharges -= 1;
-                        updateShieldUI();
-                        h.x -= Math.sin(h.mesh.rotation.y) * 5;
-                        h.z -= Math.cos(h.mesh.rotation.y) * 5;
-                        playTone(520, 0.25, 'sine', 0.24, 280);
-                        setBanner(`🛡️ KOSTÜM KALKANI İBLİSİ GERİ İTTİ! (Kalan: ${shieldCharges})`, 'bg-sky-400');
-                    } else {
-                        playMonsterRarrRuRR(1.0);
-                        triggerGameOver();
-                    }
+        // Online'da diğer oyunculara (telefondakilere) da bak, en yakın olanı kovala
+        if (isMultiplayer) {
+            Object.values(remotePlayers).forEach((rp) => {
+                if (!rp || !rp.mesh) return;
+                const rDist = Math.hypot(rp.mesh.position.x - h.x, rp.mesh.position.z - h.z);
+                if (rDist < distToTarget) {
+                    distToTarget = rDist;
+                    targetX = rp.mesh.position.x;
+                    targetZ = rp.mesh.position.z;
                 }
             });
-}
+        }
+
+        const isChasing = distToTarget < 16;
+
+        if (!h.patrolTarget || Math.hypot(h.patrolTarget.x - h.x, h.patrolTarget.z - h.z) < 2) {
+            h.patrolTarget = findOpenSpot(6, 5, safeZones);
+        }
+
+        const tx = isChasing ? targetX : h.patrolTarget.x;
+        const tz = isChasing ? targetZ : h.patrolTarget.z;
+        const step = (isChasing ? h.speed * 1.45 : h.speed * 1.0) * dt;
+        const baseAngle = Math.atan2(tx - h.x, tz - h.z);
+
+        // İçine girip yapışmaması / titrememesi için 0.8 mesafe sınırı
+        if (distToTarget > 0.8 || !isChasing) {
+            h.x += Math.sin(baseAngle) * step;
+            h.z += Math.cos(baseAngle) * step;
+        }
+
+        let diff = baseAngle - h.mesh.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        h.mesh.rotation.y += diff * Math.min(1, dt * 8);
+
+        h.mesh.position.x = h.x;
+        h.mesh.position.z = h.z;
+    }
+
+    // 2. YAKALAMA: Hem Host hem Telefon (Misafir) kendi ekranında değince yakalansın
+    const finalDistToPlayer = Math.hypot(player.x - h.x, player.z - h.z);
+    nearestHunterDist = Math.min(nearestHunterDist, finalDistToPlayer);
+
+    if (!player.inSafeZone && invisibilityTimer <= 0 && finalDistToPlayer < 1.35) {
+        if (outfitShieldActiveTimer > 0) {
+            h.x -= Math.sin(h.mesh.rotation.y) * 5;
+            h.z -= Math.cos(h.mesh.rotation.y) * 5;
+            playTone(720, 0.16, 'sine', 0.2, 980);
+        } else if (shieldCharges > 0) {
+            shieldCharges -= 1;
+            updateShieldUI();
+            h.x -= Math.sin(h.mesh.rotation.y) * 5;
+            h.z -= Math.cos(h.mesh.rotation.y) * 5;
+            playTone(520, 0.25, 'sine', 0.24, 280);
+            setBanner(`🛡️ KOSTÜM KALKANI İBLİSİ GERİ İTTİ! (Kalan: ${shieldCharges})`);
+        } else {
+            playMonsterRarrRuRR(1.0);
+            triggerGameOver();
+        }
+    }
+});
+
             const vignette = document.getElementById('danger-vignette');
             if (nearestHunterDist < 15 && !player.inSafeZone && invisibilityTimer <= 0 && freezeMonstersTimer <= 0) {
                 const danger = Math.max(0, Math.min(1, (15 - nearestHunterDist) / 13.5));
