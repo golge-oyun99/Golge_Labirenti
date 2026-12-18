@@ -12184,6 +12184,8 @@ hunters.forEach((h, idx) => {
         if (isMultiplayer) {
             Object.values(remotePlayers).forEach((rp) => {
                 if (!rp || !rp.mesh) return;
+                const rpInSafe = safeZones.some(sz => Math.hypot(rp.mesh.position.x - sz.x, rp.mesh.position.z - sz.z) < (sz.r || 2.8));
+                if (rpInSafe) return;
                 const rDist = Math.hypot(rp.mesh.position.x - h.x, rp.mesh.position.z - h.z);
                 if (rDist < distToTarget) {
                     distToTarget = rDist;
