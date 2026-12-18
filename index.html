@@ -8445,7 +8445,7 @@ const ZOMBIE_HOUSE_THEMES = [
                     }
                 }, 5000);
             }
-        } else if (isMultiplayer && isRoomHost && gameMode === 'battle') {
+        } else if (isMultiplayer && isRoomHost && (gameMode === 'battle' || gameMode === 'zombie')) {
             broadcastBattleMonstersState();
         }
     }
