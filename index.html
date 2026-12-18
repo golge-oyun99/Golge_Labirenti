@@ -5159,7 +5159,17 @@
     function generateLevel(lvl) {
         gameMode = 'maze';
         clearWorld();
-
+const _origMathRandom = Math.random;
+    if (isMultiplayer && typeof roomCode !== 'undefined' && roomCode) {
+        let _seed = lvl * 9973;
+        for (let i = 0; i < roomCode.length; i++) _seed = (_seed * 31 + roomCode.charCodeAt(i)) >>> 0;
+        Math.random = () => {
+            _seed = (_seed + 0x6D2B79F5) >>> 0;
+            let t = Math.imul(_seed ^ (_seed >>> 15), 1 | _seed);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
         const activeOutfit = getActiveOutfit(selectedGender);
         shieldCharges = activeOutfit ? (activeOutfit.shieldCharges || 0) : 0;
         outfitShieldActiveTimer = 0;
@@ -5369,6 +5379,7 @@
         attachWeaponToPlayer(null);
         renderSkillBubbles();
         setBanner(`Bölüm ${lvl}: ${totalCores} kristali topla ve geçiş kapısını aç!`, 'bg-amber-400');
+Math.random = _origMathRandom;
     }
 
     // --- ALTIN SAVAŞ MAPI OLUŞTURUCU (BÖLÜM 1, 2, 3 FİRAVUN TAPINAĞI & 4 GÖKYÜZÜ KALESİ) ---
@@ -8822,6 +8833,18 @@ const ZOMBIE_HOUSE_THEMES = [
             }
         });
     }
+function broadcastBumperCarsState() {
+    if (!isMultiplayer || !isRoomHost || !Array.isArray(bumperCars)) return;
+    const list = bumperCars.map((c) => ({
+        x: Math.round((c.x || (c.mesh ? c.mesh.position.x : 0)) * 100) / 100,
+        z: Math.round((c.z || (c.mesh ? c.mesh.position.z : 0)) * 100) / 100,
+        yaw: c.mesh ? Math.round(c.mesh.rotation.y * 100) / 100 : 0
+    }));
+    broadcastMpMessage({
+        type: 'bumper_cars_state',
+        cars: list
+    });
+}
 function broadcastHuntersState() {
         if (!isMultiplayer || !isRoomHost || !Array.isArray(hunters)) return;
         const list = hunters.map((h) => ({
@@ -9087,6 +9110,18 @@ function broadcastHuntersState() {
                 goldBags.push({ x: msg.x, z: msg.z, mesh: bagMesh, collected: false, reward: msg.reward || 3 });
             }
             document.getElementById('hud-cores').textContent = `${battleMonsters.length} / 34`;
+} else if (msg.type === 'bumper_cars_state' && !isRoomHost && Array.isArray(msg.cars)) {
+        msg.cars.forEach((ic, idx) => {
+            if (bumperCars && bumperCars[idx]) {
+                bumperCars[idx].x = ic.x;
+                bumperCars[idx].z = ic.z;
+                if (bumperCars[idx].mesh) {
+                    bumperCars[idx].mesh.position.x = ic.x;
+                    bumperCars[idx].mesh.position.z = ic.z;
+                    bumperCars[idx].mesh.rotation.y = ic.yaw || 0;
+                }
+            }
+        });
 } else if (msg.type === 'hunters_state' && !isRoomHost && Array.isArray(msg.hunters)) {
     msg.hunters.forEach((ih, idx) => {
         if (hunters && hunters[idx]) {
@@ -12131,6 +12166,7 @@ if (isMultiplayer && isRoomHost) {
         if (window._hSyncT >= 0.12) {
             window._hSyncT = 0;
             broadcastHuntersState();
+            broadcastBumperCarsState();
         }
     }
             let nearestHunterDist = 999;
