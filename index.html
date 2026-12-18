@@ -9127,16 +9127,11 @@ function broadcastHuntersState() {
         });
 } else if (msg.type === 'hunters_state' && !isRoomHost && Array.isArray(msg.hunters)) {
     msg.hunters.forEach((ih, idx) => {
-        if (hunters && hunters[idx]) {
-            hunters[idx].x = ih.x;
-            hunters[idx].z = ih.z;
-            if (hunters[idx].mesh) {
-                hunters[idx].mesh.position.x = ih.x;
-                hunters[idx].mesh.position.z = ih.z;
-                hunters[idx].mesh.rotation.y = ih.yaw || 0;
-            }
-        }
-    });
+       if (hunters && hunters[idx]) {
+        hunters[idx].netTargetX = ih.x;
+        hunters[idx].netTargetZ = ih.z;
+    }
+});
         } else if (msg.type === 'monsters_state' && (gameMode === 'battle' || gameMode === 'zombie') && !isRoomHost && Array.isArray(msg.monsters)) {
             const incomingIds = new Set(msg.monsters.map((im) => im.id));
             for (let i = battleMonsters.length - 1; i >= 0; i--) {
@@ -12173,19 +12168,24 @@ if (isMultiplayer && isRoomHost) {
         }
     }
             let nearestHunterDist = 999;
+if (isMultiplayer) {
+    const hudP = document.getElementById('hud-players');
+    if (hudP) hudP.textContent = String(Object.keys(remotePlayers).length + 1);
+}
 hunters.forEach((h, idx) => {
-    // 1. HAREKET: Sadece tek kişilik oyunda veya Oda Kurucusu (Host) ise hareket ettir
+    // 1. HOST (veya Tek Kişilik): Yaratığı yönetir
     if (!isMultiplayer || isRoomHost) {
         let targetX = player.x;
         let targetZ = player.z;
         let distToTarget = player.inSafeZone ? 999 : Math.hypot(player.x - h.x, player.z - h.z);
 
-        // Online'da diğer oyunculara (telefondakilere) da bak, en yakın olanı kovala
         if (isMultiplayer) {
             Object.values(remotePlayers).forEach((rp) => {
                 if (!rp || !rp.mesh) return;
+                // Saklanma yerindeyse (güvenli bölge) görme
                 const rpInSafe = safeZones.some(sz => Math.hypot(rp.mesh.position.x - sz.x, rp.mesh.position.z - sz.z) < (sz.r || 2.8));
                 if (rpInSafe) return;
+
                 const rDist = Math.hypot(rp.mesh.position.x - h.x, rp.mesh.position.z - h.z);
                 if (rDist < distToTarget) {
                     distToTarget = rDist;
@@ -12206,10 +12206,16 @@ hunters.forEach((h, idx) => {
         const step = (isChasing ? h.speed * 1.45 : h.speed * 1.0) * dt;
         const baseAngle = Math.atan2(tx - h.x, tz - h.z);
 
-        // İçine girip yapışmaması / titrememesi için 0.8 mesafe sınırı
-        if (distToTarget > 0.8 || !isChasing) {
-            h.x += Math.sin(baseAngle) * step;
-            h.z += Math.cos(baseAngle) * step;
+        // Oyuncunun içine girip titrememesi için 1.2 mesafe sınırı
+        if (distToTarget > 1.2 || !isChasing) {
+            const nextX = h.x + Math.sin(baseAngle) * step;
+            const nextZ = h.z + Math.cos(baseAngle) * step;
+            // Güvenli bölgenin (kubbenin) içine girmesini engelle
+            const wouldEnterSafe = safeZones.some(sz => Math.hypot(nextX - sz.x, nextZ - sz.z) < (sz.r || 2.8));
+            if (!wouldEnterSafe) {
+                h.x = nextX;
+                h.z = nextZ;
+            }
         }
 
         let diff = baseAngle - h.mesh.rotation.y;
@@ -12219,9 +12225,27 @@ hunters.forEach((h, idx) => {
 
         h.mesh.position.x = h.x;
         h.mesh.position.z = h.z;
+    } else {
+        // 2. MİSAFİR (Arkadaşın odasına giren): Host'tan gelen hedefe yumuşak (titremesiz) kaydır
+        if (h.netTargetX !== undefined && h.netTargetZ !== undefined) {
+            const lerpRate = Math.min(1, dt * 10);
+            const dx = h.netTargetX - h.x;
+            const dz = h.netTargetZ - h.z;
+            h.x += dx * lerpRate;
+            h.z += dz * lerpRate;
+            if (Math.hypot(dx, dz) > 0.05) {
+                const ang = Math.atan2(dx, dz);
+                let diff = ang - h.mesh.rotation.y;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                h.mesh.rotation.y += diff * Math.min(1, dt * 8);
+            }
+            h.mesh.position.x = h.x;
+            h.mesh.position.z = h.z;
+        }
     }
 
-    // 2. YAKALAMA: Hem Host hem Telefon (Misafir) kendi ekranında değince yakalansın
+    // 3. YAKALAMA (Hem Host hem Misafir kendi ekranında değince yakalansın)
     const finalDistToPlayer = Math.hypot(player.x - h.x, player.z - h.z);
     nearestHunterDist = Math.min(nearestHunterDist, finalDistToPlayer);
 
@@ -12243,7 +12267,6 @@ hunters.forEach((h, idx) => {
         }
     }
 });
-
             const vignette = document.getElementById('danger-vignette');
             if (nearestHunterDist < 15 && !player.inSafeZone && invisibilityTimer <= 0 && freezeMonstersTimer <= 0) {
                 const danger = Math.max(0, Math.min(1, (15 - nearestHunterDist) / 13.5));
