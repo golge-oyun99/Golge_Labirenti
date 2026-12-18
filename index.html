@@ -8914,6 +8914,7 @@ function broadcastHuntersState() {
     }
 
     function handleIncomingMpMessage(msg) {
+        if (msg.type === 'state') { console.log('GELDI:', msg.sender, msg.x, msg.z); }
         if (!msg || msg.sender === myPlayerId) return;
         if (msg.type === 'request_full_sync' && isRoomHost) {
             broadcastMpMessage({
