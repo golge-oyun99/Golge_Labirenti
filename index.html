@@ -11573,7 +11573,13 @@ const ZOMBIE_HOUSE_THEMES = [
                     spawnZombieAtWindow();
                 }
             }
-
+if (isMultiplayer && isRoomHost) {
+        window._zSyncT = (window._zSyncT || 0) + dt;
+        if (window._zSyncT >= 0.12) {
+            window._zSyncT = 0;
+            broadcastBattleMonstersState();
+        }
+    }
             const isMansionHouse = zombieStage >= 2;
             let nearestZombieDist = 999;
             battleMonsters.forEach((m) => {
