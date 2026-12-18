@@ -2870,9 +2870,10 @@
 
         const vp = getGameViewportSize();
         camera = new THREE.PerspectiveCamera(vp.width < vp.height ? 82 : 72, vp.width / vp.height, 0.1, 240);
-        renderer = new THREE.WebGLRenderer({ antialias: true });
+        const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+        renderer = new THREE.WebGLRenderer({ antialias: !isMobileDevice, powerPreference: 'high-performance' });
         renderer.setSize(vp.width, vp.height);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1));
+        renderer.setPixelRatio(isMobileDevice ? 0.75 : Math.min(window.devicePixelRatio, 1));
         container.innerHTML = '';
         container.appendChild(renderer.domElement);
 
@@ -8821,7 +8822,18 @@ const ZOMBIE_HOUSE_THEMES = [
             }
         });
     }
-
+function broadcastHuntersState() {
+        if (!isMultiplayer || !isRoomHost || !Array.isArray(hunters)) return;
+        const list = hunters.map((h) => ({
+            x: Math.round(h.x * 100) / 100,
+            z: Math.round(h.z * 100) / 100,
+            yaw: h.mesh ? Math.round(h.mesh.rotation.y * 100) / 100 : 0
+        }));
+        broadcastMpMessage({
+            type: 'hunters_state',
+            hunters: list
+        });
+    }
     function broadcastBattleMonstersState() {
         if (!isMultiplayer || !isRoomHost || (gameMode !== 'battle' && gameMode !== 'zombie')) return;
         const list = battleMonsters.map((m) => ({
@@ -9075,6 +9087,18 @@ const ZOMBIE_HOUSE_THEMES = [
                 goldBags.push({ x: msg.x, z: msg.z, mesh: bagMesh, collected: false, reward: msg.reward || 3 });
             }
             document.getElementById('hud-cores').textContent = `${battleMonsters.length} / 34`;
+} else if (msg.type === 'hunters_state' && !isRoomHost && Array.isArray(msg.hunters)) {
+    msg.hunters.forEach((ih, idx) => {
+        if (hunters && hunters[idx]) {
+            hunters[idx].x = ih.x;
+            hunters[idx].z = ih.z;
+            if (hunters[idx].mesh) {
+                hunters[idx].mesh.position.x = ih.x;
+                hunters[idx].mesh.position.z = ih.z;
+                hunters[idx].mesh.rotation.y = ih.yaw || 0;
+            }
+        }
+    });
         } else if (msg.type === 'monsters_state' && (gameMode === 'battle' || gameMode === 'zombie') && !isRoomHost && Array.isArray(msg.monsters)) {
             const incomingIds = new Set(msg.monsters.map((im) => im.id));
             for (let i = battleMonsters.length - 1; i >= 0; i--) {
@@ -12102,7 +12126,13 @@ if (isMultiplayer && isRoomHost) {
                     setBanner('BU SAHTE BİR KAPI! Gerçek geçiş kapısını bul!', 'bg-purple-400');
                 }
             });
-
+if (isMultiplayer && isRoomHost) {
+        window._hSyncT = (window._hSyncT || 0) + dt;
+        if (window._hSyncT >= 0.12) {
+            window._hSyncT = 0;
+            broadcastHuntersState();
+        }
+    }
             let nearestHunterDist = 999;
 hunters.forEach((h, idx) => {
     const distToPlayer = Math.hypot(player.x - h.x, player.z - h.z);
