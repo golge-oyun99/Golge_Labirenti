@@ -2871,9 +2871,11 @@
         const vp = getGameViewportSize();
         camera = new THREE.PerspectiveCamera(vp.width < vp.height ? 82 : 72, vp.width / vp.height, 0.1, 240);
         const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-        renderer = new THREE.WebGLRenderer({ antialias: !isMobileDevice, powerPreference: 'high-performance' });
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.setSize(vp.width, vp.height);
-        renderer.setPixelRatio(isMobileDevice ? 0.75 : Math.min(window.devicePixelRatio, 1));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.15;
         container.innerHTML = '';
         container.appendChild(renderer.domElement);
 
