@@ -12171,7 +12171,8 @@ if (isMultiplayer && isRoomHost) {
         }
     }
             let nearestHunterDist = 999;
-hunters.forEach((h, idx) => {
+    if (!isMultiplayer || isRoomHost) {
+    hunters.forEach((h, idx) => {
     const distToPlayer = Math.hypot(player.x - h.x, player.z - h.z);
     nearestHunterDist = Math.min(nearestHunterDist, distToPlayer);
     const isChasing = !player.inSafeZone && distToPlayer < 16;
@@ -12215,7 +12216,7 @@ hunters.forEach((h, idx) => {
                     }
                 }
             });
-
+}
             const vignette = document.getElementById('danger-vignette');
             if (nearestHunterDist < 15 && !player.inSafeZone && invisibilityTimer <= 0 && freezeMonstersTimer <= 0) {
                 const danger = Math.max(0, Math.min(1, (15 - nearestHunterDist) / 13.5));
