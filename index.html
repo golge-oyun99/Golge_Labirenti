@@ -12175,16 +12175,31 @@ if (isMultiplayer && isRoomHost) {
             let nearestHunterDist = 999;
     if (!isMultiplayer || isRoomHost) {
     hunters.forEach((h, idx) => {
-    const distToPlayer = Math.hypot(player.x - h.x, player.z - h.z);
-    nearestHunterDist = Math.min(nearestHunterDist, distToPlayer);
-    const isChasing = !player.inSafeZone && distToPlayer < 16;
+    let targetX = player.x;
+let targetZ = player.z;
+let distToPlayer = player.inSafeZone ? 999 : Math.hypot(player.x - h.x, player.z - h.z);
 
-    if (!h.patrolTarget || Math.hypot(h.patrolTarget.x - h.x, h.patrolTarget.z - h.z) < 2) {
-        h.patrolTarget = findOpenSpot(6, 5, safeZones);
-    }
+if (isMultiplayer) {
+    Object.values(remotePlayers).forEach((rp) => {
+        if (!rp || !rp.mesh) return;
+        const rDist = Math.hypot(rp.mesh.position.x - h.x, rp.mesh.position.z - h.z);
+        if (rDist < distToPlayer) {
+            distToPlayer = rDist;
+            targetX = rp.mesh.position.x;
+            targetZ = rp.mesh.position.z;
+        }
+    });
+}
 
-    const tx = isChasing ? player.x : h.patrolTarget.x;
-    const tz = isChasing ? player.z : h.patrolTarget.z;
+nearestHunterDist = Math.min(nearestHunterDist, distToPlayer);
+const isChasing = distToPlayer < 16;
+
+if (!h.patrolTarget || Math.hypot(h.patrolTarget.x - h.x, h.patrolTarget.z - h.z) < 2) {
+    h.patrolTarget = findOpenSpot(6, 5, safeZones);
+}
+
+const tx = isChasing ? targetX : h.patrolTarget.x;
+const tz = isChasing ? targetZ : h.patrolTarget.z;
     const step = (isChasing ? h.speed * 1.45 : h.speed * 1.0) * dt;
     const baseAngle = Math.atan2(tx - h.x, tz - h.z);
 
