@@ -12203,8 +12203,10 @@ const tz = isChasing ? targetZ : h.patrolTarget.z;
     const step = (isChasing ? h.speed * 1.45 : h.speed * 1.0) * dt;
     const baseAngle = Math.atan2(tx - h.x, tz - h.z);
 
+    if (distToPlayer > 0.6 || !isChasing) {
     h.x += Math.sin(baseAngle) * step;
     h.z += Math.cos(baseAngle) * step;
+}
 
     let diff = baseAngle - h.mesh.rotation.y;
     while (diff > Math.PI) diff -= Math.PI * 2;
