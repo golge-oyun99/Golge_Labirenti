@@ -12213,7 +12213,9 @@ const tz = isChasing ? targetZ : h.patrolTarget.z;
 
     h.mesh.position.x = h.x;
     h.mesh.position.z = h.z;
-
+});
+   }
+   hunters.forEach((h) => {
                 const finalDistToPlayer = Math.hypot(player.x - h.x, player.z - h.z);
                 if (!player.inSafeZone && invisibilityTimer <= 0 && finalDistToPlayer < 1.2) {
                     if (outfitShieldActiveTimer > 0) {
