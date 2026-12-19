@@ -9128,13 +9128,13 @@ function broadcastHuntersState() {
 } else if (msg.type === 'hunters_state' && !isRoomHost && Array.isArray(msg.hunters)) {
     msg.hunters.forEach((ih, idx) => {
         const h = hunters && hunters[idx];
-        if (h && typeof ih.x === 'number' && typeof ih.z === 'number') {
-            h.x = ih.x;
-            h.z = ih.z;
+        if (h) {
+            h.x += (ih.x - h.x) * 0.35;
+            h.z += (ih.z - h.z) * 0.35;
             if (h.mesh) {
                 h.mesh.position.x = h.x;
                 h.mesh.position.z = h.z;
-                if (typeof ih.yaw === 'number') h.mesh.rotation.y = ih.yaw;
+                if (ih.yaw !== undefined) h.mesh.rotation.y = ih.yaw;
             }
         }
     });
@@ -9550,7 +9550,6 @@ function broadcastHuntersState() {
         stopLobbyMusic();
         requestLandscapeFullscreen();
         clearRespawnTimer();
-        invisibilityTimer = 3.0;
         document.getElementById('gameover-modal').classList.add('hidden');
         document.getElementById('mobile-controls').classList.remove('hidden');
         if (gameMode === 'battle') {
@@ -12168,7 +12167,7 @@ if (isMultiplayer && isRoomHost) {
             });
 if (isMultiplayer && isRoomHost) {
         window._hSyncT = (window._hSyncT || 0) + dt;
-        if (window._hSyncT >= 0.05) {
+        if (window._hSyncT >= 0.12) {
             window._hSyncT = 0;
             broadcastHuntersState();
             broadcastBumperCarsState();
@@ -12233,17 +12232,25 @@ hunters.forEach((h, idx) => {
         h.mesh.position.x = h.x;
         h.mesh.position.z = h.z;
     } else {
-    // 2. MİSAFİR: Host'tan gelen konuma yumuşakça kayar
-    if (h.netTargetX !== undefined && h.netTargetZ !== undefined) {
-        const lerpRate = Math.min(1, dt * 2);
-        h.x += (h.netTargetX - h.x) * lerpRate;
-        h.z += (h.netTargetZ - h.z) * lerpRate;
+        // 2. MİSAFİR (Arkadaşın odasına giren): Host'tan gelen hedefe yumuşak (titremesiz) kaydır
+        if (h.netTargetX !== undefined && h.netTargetZ !== undefined) {
+            const lerpRate = Math.min(1, dt * 10);
+            const dx = h.netTargetX - h.x;
+            const dz = h.netTargetZ - h.z;
+            h.x += dx * lerpRate;
+            h.z += dz * lerpRate;
+            if (Math.hypot(dx, dz) > 0.05) {
+                const ang = Math.atan2(dx, dz);
+                let diff = ang - h.mesh.rotation.y;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                h.mesh.rotation.y += diff * Math.min(1, dt * 8);
+            }
+            h.mesh.position.x = h.x;
+            h.mesh.position.z = h.z;
+        }
     }
-    if (h.mesh) {
-        h.mesh.position.x = h.x;
-        h.mesh.position.z = h.z;
-    }
-}
+
     // 3. YAKALAMA (Hem Host hem Misafir kendi ekranında değince yakalansın)
     const finalDistToPlayer = Math.hypot(player.x - h.x, player.z - h.z);
     nearestHunterDist = Math.min(nearestHunterDist, finalDistToPlayer);
