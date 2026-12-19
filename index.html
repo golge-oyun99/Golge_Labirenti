@@ -12184,7 +12184,7 @@ hunters.forEach((h, idx) => {
     if (!isMultiplayer || isRoomHost) {
         let targetX = player.x;
         let targetZ = player.z;
-        let distToTarget = player.inSafeZone ? 999 : Math.hypot(player.x - h.x, player.z - h.z);
+        let distToTarget = (player.inSafeZone || invisibilityTimer > 0) ? 999 : Math.hypot(player.x - h.x, player.z - h.z);
 
         if (isMultiplayer) {
             Object.values(remotePlayers).forEach((rp) => {
@@ -12235,7 +12235,7 @@ hunters.forEach((h, idx) => {
     } else {
     // 2. MİSAFİR: Host'tan gelen konuma yumuşakça kayar
     if (h.netTargetX !== undefined && h.netTargetZ !== undefined) {
-        const lerpRate = Math.min(1, dt * 3);
+        const lerpRate = Math.min(1, dt * 5);
         h.x += (h.netTargetX - h.x) * lerpRate;
         h.z += (h.netTargetZ - h.z) * lerpRate;
     }
