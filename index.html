@@ -9128,13 +9128,13 @@ function broadcastHuntersState() {
 } else if (msg.type === 'hunters_state' && !isRoomHost && Array.isArray(msg.hunters)) {
     msg.hunters.forEach((ih, idx) => {
         const h = hunters && hunters[idx];
-        if (h) {
-            h.x += (ih.x - h.x) * 0.35;
-            h.z += (ih.z - h.z) * 0.35;
+        if (h && typeof ih.x === 'number' && typeof ih.z === 'number') {
+            h.x = ih.x;
+            h.z = ih.z;
             if (h.mesh) {
                 h.mesh.position.x = h.x;
                 h.mesh.position.z = h.z;
-                if (ih.yaw !== undefined) h.mesh.rotation.y = ih.yaw;
+                if (typeof ih.yaw === 'number') h.mesh.rotation.y = ih.yaw;
             }
         }
     });
