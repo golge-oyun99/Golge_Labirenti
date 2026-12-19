@@ -12232,8 +12232,13 @@ hunters.forEach((h, idx) => {
         h.mesh.position.x = h.x;
         h.mesh.position.z = h.z;
     } else {
-        // 2. MİSAFİR (Arkadaşın odasına giren): Host'tan gelen hedefe yumuşak (titremesiz) kaydır
-        if (h.mesh) {
+    // 2. MİSAFİR: Host'tan gelen konuma yumuşakça kayar
+    if (h.netTargetX !== undefined && h.netTargetZ !== undefined) {
+        const lerpRate = Math.min(1, dt * 15);
+        h.x += (h.netTargetX - h.x) * lerpRate;
+        h.z += (h.netTargetZ - h.z) * lerpRate;
+    }
+    if (h.mesh) {
         h.mesh.position.x = h.x;
         h.mesh.position.z = h.z;
     }
