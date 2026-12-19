@@ -9127,11 +9127,17 @@ function broadcastHuntersState() {
         });
 } else if (msg.type === 'hunters_state' && !isRoomHost && Array.isArray(msg.hunters)) {
     msg.hunters.forEach((ih, idx) => {
-       if (hunters && hunters[idx]) {
-        hunters[idx].netTargetX = ih.x;
-        hunters[idx].netTargetZ = ih.z;
-    }
-});
+        const h = hunters && hunters[idx];
+        if (h) {
+            h.x += (ih.x - h.x) * 0.35;
+            h.z += (ih.z - h.z) * 0.35;
+            if (h.mesh) {
+                h.mesh.position.x = h.x;
+                h.mesh.position.z = h.z;
+                if (ih.yaw !== undefined) h.mesh.rotation.y = ih.yaw;
+            }
+        }
+    });
         } else if (msg.type === 'monsters_state' && (gameMode === 'battle' || gameMode === 'zombie') && !isRoomHost && Array.isArray(msg.monsters)) {
             const incomingIds = new Set(msg.monsters.map((im) => im.id));
             for (let i = battleMonsters.length - 1; i >= 0; i--) {
