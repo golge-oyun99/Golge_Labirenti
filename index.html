@@ -9550,6 +9550,7 @@ function broadcastHuntersState() {
         stopLobbyMusic();
         requestLandscapeFullscreen();
         clearRespawnTimer();
+        invisibilityTimer = 3.0;
         document.getElementById('gameover-modal').classList.add('hidden');
         document.getElementById('mobile-controls').classList.remove('hidden');
         if (gameMode === 'battle') {
@@ -12234,7 +12235,7 @@ hunters.forEach((h, idx) => {
     } else {
     // 2. MİSAFİR: Host'tan gelen konuma yumuşakça kayar
     if (h.netTargetX !== undefined && h.netTargetZ !== undefined) {
-        const lerpRate = Math.min(1, dt * 15);
+        const lerpRate = Math.min(1, dt * 8);
         h.x += (h.netTargetX - h.x) * lerpRate;
         h.z += (h.netTargetZ - h.z) * lerpRate;
     }
