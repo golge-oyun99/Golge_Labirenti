@@ -9128,13 +9128,17 @@ function broadcastHuntersState() {
 } else if (msg.type === 'hunters_state' && !isRoomHost && Array.isArray(msg.hunters)) {
     msg.hunters.forEach((ih, idx) => {
         const h = hunters && hunters[idx];
-        if (h && typeof ih.x === 'number' && typeof ih.z === 'number') {
+        if (!h || typeof ih.x !== 'number' || typeof ih.z !== 'number') return;
+        h.netTargetX = ih.x;
+        h.netTargetZ = ih.z;
+        h.netTargetYaw = typeof ih.yaw === 'number' ? ih.yaw : 0;
+        if (Math.hypot(ih.x - h.x, ih.z - h.z) > 4) {
             h.x = ih.x;
             h.z = ih.z;
             if (h.mesh) {
-                h.mesh.position.x = h.x;
-                h.mesh.position.z = h.z;
-                if (typeof ih.yaw === 'number') h.mesh.rotation.y = ih.yaw;
+                h.mesh.position.x = ih.x;
+                h.mesh.position.z = ih.z;
+                h.mesh.rotation.y = h.netTargetYaw;
             }
         }
     });
@@ -12168,7 +12172,7 @@ if (isMultiplayer && isRoomHost) {
             });
 if (isMultiplayer && isRoomHost) {
         window._hSyncT = (window._hSyncT || 0) + dt;
-        if (window._hSyncT >= 0.05) {
+        if (window._hSyncT >= 0.08) {
             window._hSyncT = 0;
             broadcastHuntersState();
             broadcastBumperCarsState();
@@ -12182,9 +12186,10 @@ if (isMultiplayer) {
 hunters.forEach((h, idx) => {
     // 1. HOST (veya Tek Kişilik): Yaratığı yönetir
     if (!isMultiplayer || isRoomHost) {
+        const localInSafe = player.inSafeZone || invisibilityTimer > 0 || safeZones.some(sz => Math.hypot(player.x - sz.x, player.z - sz.z) < (sz.r || 2.8));
         let targetX = player.x;
         let targetZ = player.z;
-        let distToTarget = player.inSafeZone ? 999 : Math.hypot(player.x - h.x, player.z - h.z);
+        let distToTarget = localInSafe ? 999 : Math.hypot(player.x - h.x, player.z - h.z);
 
         if (isMultiplayer) {
             Object.values(remotePlayers).forEach((rp) => {
@@ -12194,6 +12199,7 @@ hunters.forEach((h, idx) => {
                 if (rpInSafe) return;
 
                 const rDist = Math.hypot(rp.mesh.position.x - h.x, rp.mesh.position.z - h.z);
+                if (rDist < 1.6) return;
                 if (rDist < distToTarget) {
                     distToTarget = rDist;
                     targetX = rp.mesh.position.x;
