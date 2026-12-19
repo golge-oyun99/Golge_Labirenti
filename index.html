@@ -9554,7 +9554,7 @@ function broadcastHuntersState() {
         stopLobbyMusic();
         requestLandscapeFullscreen();
         clearRespawnTimer();
-        invisibilityTimer = 3.0;
+        player.x = 0; player.z = 0; invisibilityTimer = 4.0;
         document.getElementById('gameover-modal').classList.add('hidden');
         document.getElementById('mobile-controls').classList.remove('hidden');
         if (gameMode === 'battle') {
@@ -12209,6 +12209,9 @@ hunters.forEach((h, idx) => {
         }
 
         const isChasing = distToTarget < 16;
+        if (localInSafe && Math.hypot(player.x - h.x, player.z - h.z) < 5.5) {
+        h.patrolTarget = findOpenSpot(14, 6, safeZones);
+}
 
         if (!h.patrolTarget || Math.hypot(h.patrolTarget.x - h.x, h.patrolTarget.z - h.z) < 2) {
             h.patrolTarget = findOpenSpot(6, 5, safeZones);
@@ -12241,7 +12244,7 @@ hunters.forEach((h, idx) => {
     } else {
     // 2. MİSAFİR: Host'tan gelen konuma yumuşakça kayar
     if (h.netTargetX !== undefined && h.netTargetZ !== undefined) {
-        const lerpRate = Math.min(1, dt * 3);
+        const lerpRate = Math.min(1, dt * 6);
         h.x += (h.netTargetX - h.x) * lerpRate;
         h.z += (h.netTargetZ - h.z) * lerpRate;
     }
