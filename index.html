@@ -12171,20 +12171,22 @@ if (isMultiplayer && isRoomHost) {
                 }
             });
 if (isMultiplayer && isRoomHost) {
-        window._hSyncT = (window._hSyncT || 0) + dt;
-        if (window._hSyncT >= 0.08) {
-            window._hSyncT = 0;
-            broadcastHuntersState();
-            broadcastBumperCarsState();
-        }
+    window._hSyncT = (window._hSyncT || 0) + dt;
+    if (window._hSyncT >= 0.05) {
+        window._hSyncT = 0;
+        broadcastHuntersState();
+        broadcastBumperCarsState();
     }
-            let nearestHunterDist = 999;
+}
+
+let nearestHunterDist = 999;
 if (isMultiplayer) {
     const hudP = document.getElementById('hud-players');
     if (hudP) hudP.textContent = String(Object.keys(remotePlayers).length + 1);
 }
+
 hunters.forEach((h, idx) => {
-    // 1. HOST (veya Tek Kişilik): Yaratığı yönetir
+    // 1. HOST (veya Tek Kişilik): Yaratığı yönetir ve en yakın oyuncuyu kovalar
     if (!isMultiplayer || isRoomHost) {
         const localInSafe = player.inSafeZone || invisibilityTimer > 0 || safeZones.some(sz => Math.hypot(player.x - sz.x, player.z - sz.z) < (sz.radius || 2.8));
         let targetX = player.x;
@@ -12209,7 +12211,6 @@ hunters.forEach((h, idx) => {
             });
         }
 
-        // Eğer kubbe kenarına takıldıysa 2.5 saniye boyunca oyuncuyu boşver, uzaklaş!
         if (h.avoidTimer && h.avoidTimer > 0) h.avoidTimer -= dt;
         const isChasing = (distToTarget < 16) && !(h.avoidTimer > 0);
 
@@ -12226,17 +12227,15 @@ hunters.forEach((h, idx) => {
             const nextX = h.x + Math.sin(baseAngle) * step;
             const nextZ = h.z + Math.cos(baseAngle) * step;
             const hitSafe = safeZones.find(sz => Math.hypot(nextX - sz.x, nextZ - sz.z) < (sz.radius || 2.8) + 0.6);
-
             if (!hitSafe) {
                 h.x = nextX;
                 h.z = nextZ;
             } else {
-                // Kubbeye çarptı! 2.5 sn boyunca oyuncuyu bırak, ters yöne dön ve uzaklaş
-                h.avoidTimer = 2.5;
-                h.patrolTarget = findOpenSpot(14, 6, safeZones);
+                h.avoidTimer = 3.0;
+                h.patrolTarget = findOpenSpot(14, 8, safeZones);
                 const awayAngle = Math.atan2(h.x - hitSafe.x, h.z - hitSafe.z);
-                h.x += Math.sin(awayAngle) * step * 1.5;
-                h.z += Math.cos(awayAngle) * step * 1.5;
+                h.x += Math.sin(awayAngle) * step * 2.0;
+                h.z += Math.cos(awayAngle) * step * 2.0;
             }
         }
 
@@ -12249,20 +12248,23 @@ hunters.forEach((h, idx) => {
             h.mesh.position.z = h.z;
         }
     } else {
-        // 2. MİSAFİR: Host'tan gelen konuma ve yöne yumuşakça kayar
+        // 2. MİSAFİR: Host'tan gelen konuma yağ gibi yumuşakça kayar
         if (h.netTargetX !== undefined && h.netTargetZ !== undefined) {
-            const lerpRate = Math.min(1, dt * 6);
-            h.x += (h.netTargetX - h.x) * lerpRate;
-            h.z += (h.netTargetZ - h.z) * lerpRate;
-        }
-        if (h.mesh) {
-            h.mesh.position.x = h.x;
-            h.mesh.position.z = h.z;
-            if (typeof h.netTargetYaw === 'number') {
-                let diff = h.netTargetYaw - h.mesh.rotation.y;
-                while (diff > Math.PI) diff -= Math.PI * 2;
-                while (diff < -Math.PI) diff += Math.PI * 2;
-                h.mesh.rotation.y += diff * Math.min(1, dt * 8);
+            const lerpRate = Math.min(1, dt * 15);
+            const dx = h.netTargetX - h.x;
+            const dz = h.netTargetZ - h.z;
+            h.x += dx * lerpRate;
+            h.z += dz * lerpRate;
+            if (h.mesh) {
+                h.mesh.position.x = h.x;
+                h.mesh.position.z = h.z;
+                if (Math.hypot(dx, dz) > 0.03) {
+                    const ang = Math.atan2(dx, dz);
+                    let diff = ang - h.mesh.rotation.y;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    h.mesh.rotation.y += diff * Math.min(1, dt * 12);
+                }
             }
         }
     }
