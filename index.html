@@ -12186,7 +12186,7 @@ if (isMultiplayer) {
 hunters.forEach((h, idx) => {
     // 1. HOST (veya Tek Kişilik): Yaratığı yönetir
     if (!isMultiplayer || isRoomHost) {
-        const localInSafe = player.inSafeZone || invisibilityTimer > 0 || safeZones.some(sz => Math.hypot(player.x - sz.x, player.z - sz.z) < (sz.r || 2.8));
+        const localInSafe = player.inSafeZone || invisibilityTimer > 0 || safeZones.some(sz => Math.hypot(player.x - sz.x, player.z - sz.z) < (sz.radius || 2.8));
         let targetX = player.x;
         let targetZ = player.z;
         let distToTarget = localInSafe ? 999 : Math.hypot(player.x - h.x, player.z - h.z);
@@ -12194,27 +12194,27 @@ hunters.forEach((h, idx) => {
         if (isMultiplayer) {
             Object.values(remotePlayers).forEach((rp) => {
                 if (!rp || !rp.mesh) return;
-                // Saklanma yerindeyse (güvenli bölge) görme
-                const rpInSafe = safeZones.some(sz => Math.hypot(rp.mesh.position.x - sz.x, rp.mesh.position.z - sz.z) < (sz.r || 2.8));
+                const rx = rp.mesh.position.x;
+                const rz = rp.mesh.position.z;
+                const rpInSafe = safeZones.some(sz => Math.hypot(rx - sz.x, rz - sz.z) < (sz.radius || 2.8));
                 if (rpInSafe) return;
 
-                const rDist = Math.hypot(rp.mesh.position.x - h.x, rp.mesh.position.z - h.z);
+                const rDist = Math.hypot(rx - h.x, rz - h.z);
                 if (rDist < 1.6) return;
                 if (rDist < distToTarget) {
                     distToTarget = rDist;
-                    targetX = rp.mesh.position.x;
-                    targetZ = rp.mesh.position.z;
+                    targetX = rx;
+                    targetZ = rz;
                 }
             });
         }
 
-        const isChasing = distToTarget < 16;
-        if (localInSafe && Math.hypot(player.x - h.x, player.z - h.z) < 5.5) {
-        h.patrolTarget = findOpenSpot(14, 6, safeZones);
-}
+        // Eğer kubbe kenarına takıldıysa 2.5 saniye boyunca oyuncuyu boşver, uzaklaş!
+        if (h.avoidTimer && h.avoidTimer > 0) h.avoidTimer -= dt;
+        const isChasing = (distToTarget < 16) && !(h.avoidTimer > 0);
 
         if (!h.patrolTarget || Math.hypot(h.patrolTarget.x - h.x, h.patrolTarget.z - h.z) < 2) {
-            h.patrolTarget = findOpenSpot(6, 5, safeZones);
+            h.patrolTarget = findOpenSpot(12, 6, safeZones);
         }
 
         const tx = isChasing ? targetX : h.patrolTarget.x;
@@ -12222,46 +12222,50 @@ hunters.forEach((h, idx) => {
         const step = (isChasing ? h.speed * 1.45 : h.speed * 1.0) * dt;
         const baseAngle = Math.atan2(tx - h.x, tz - h.z);
 
-        // Oyuncunun içine girip titrememesi için 1.2 mesafe sınırı
         if (distToTarget > 1.2 || !isChasing) {
             const nextX = h.x + Math.sin(baseAngle) * step;
             const nextZ = h.z + Math.cos(baseAngle) * step;
-            // Güvenli bölgenin (kubbenin) içine girmesini engelle
-            const wouldEnterSafe = safeZones.some(sz => Math.hypot(nextX - sz.x, nextZ - sz.z) < (sz.r || 2.8));
-            if (!wouldEnterSafe) {
+            const hitSafe = safeZones.find(sz => Math.hypot(nextX - sz.x, nextZ - sz.z) < (sz.radius || 2.8) + 0.6);
+
+            if (!hitSafe) {
                 h.x = nextX;
                 h.z = nextZ;
             } else {
-                h.patrolTarget = findOpenSpot(12, 6, safeZones);
+                // Kubbeye çarptı! 2.5 sn boyunca oyuncuyu bırak, ters yöne dön ve uzaklaş
+                h.avoidTimer = 2.5;
+                h.patrolTarget = findOpenSpot(14, 6, safeZones);
+                const awayAngle = Math.atan2(h.x - hitSafe.x, h.z - hitSafe.z);
+                h.x += Math.sin(awayAngle) * step * 1.5;
+                h.z += Math.cos(awayAngle) * step * 1.5;
             }
         }
 
-        let diff = baseAngle - h.mesh.rotation.y;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        h.mesh.rotation.y += diff * Math.min(1, dt * 8);
-
-        h.mesh.position.x = h.x;
-        h.mesh.position.z = h.z;
-    } else {
-    // 2. MİSAFİR: Host'tan gelen konuma ve yöne (rotation.y) yumuşakça kayar
-    if (h.netTargetX !== undefined && h.netTargetZ !== undefined) {
-        const lerpRate = Math.min(1, dt * 6);
-        h.x += (h.netTargetX - h.x) * lerpRate;
-        h.z += (h.netTargetZ - h.z) * lerpRate;
-    }
-    if (h.mesh) {
-        h.mesh.position.x = h.x;
-        h.mesh.position.z = h.z;
-        // Yaratığın yan yan gitmemesi için yönünü (yaw) da yumuşakça çevir
-        if (typeof h.netTargetYaw === 'number') {
-            let diff = h.netTargetYaw - h.mesh.rotation.y;
+        if (h.mesh) {
+            let diff = baseAngle - h.mesh.rotation.y;
             while (diff > Math.PI) diff -= Math.PI * 2;
             while (diff < -Math.PI) diff += Math.PI * 2;
             h.mesh.rotation.y += diff * Math.min(1, dt * 8);
+            h.mesh.position.x = h.x;
+            h.mesh.position.z = h.z;
+        }
+    } else {
+        // 2. MİSAFİR: Host'tan gelen konuma ve yöne yumuşakça kayar
+        if (h.netTargetX !== undefined && h.netTargetZ !== undefined) {
+            const lerpRate = Math.min(1, dt * 6);
+            h.x += (h.netTargetX - h.x) * lerpRate;
+            h.z += (h.netTargetZ - h.z) * lerpRate;
+        }
+        if (h.mesh) {
+            h.mesh.position.x = h.x;
+            h.mesh.position.z = h.z;
+            if (typeof h.netTargetYaw === 'number') {
+                let diff = h.netTargetYaw - h.mesh.rotation.y;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                h.mesh.rotation.y += diff * Math.min(1, dt * 8);
+            }
         }
     }
-}
     // 3. YAKALAMA (Hem Host hem Misafir kendi ekranında değince yakalansın)
     const finalDistToPlayer = Math.hypot(player.x - h.x, player.z - h.z);
     nearestHunterDist = Math.min(nearestHunterDist, finalDistToPlayer);
