@@ -12192,7 +12192,10 @@ hunters.forEach((h, idx) => {
         let targetX = player.x;
         let targetZ = player.z;
         let distToTarget = localInSafe ? 999 : Math.hypot(player.x - h.x, player.z - h.z);
-
+     if (h.caughtCooldown && h.caughtCooldown > 0) {
+            h.caughtCooldown -= dt;
+            if (targetX === player.x && targetZ === player.z) h.caughtCooldown = 0;
+        }
         if (isMultiplayer) {
             Object.values(remotePlayers).forEach((rp) => {
                 if (!rp || !rp.mesh) return;
@@ -12285,6 +12288,7 @@ hunters.forEach((h, idx) => {
             setBanner(`🛡️ KOSTÜM KALKANI İBLİSİ GERİ İTTİ! (Kalan: ${shieldCharges})`);
         } else {
             playMonsterRarrRuRR(1.0);
+            h.caughtCooldown = 2.0;
             triggerGameOver();
         }
     }
