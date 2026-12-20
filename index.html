@@ -12231,6 +12231,8 @@ hunters.forEach((h, idx) => {
             if (!wouldEnterSafe) {
                 h.x = nextX;
                 h.z = nextZ;
+            } else {
+                h.patrolTarget = findOpenSpot(12, 6, safeZones);
             }
         }
 
@@ -12242,7 +12244,7 @@ hunters.forEach((h, idx) => {
         h.mesh.position.x = h.x;
         h.mesh.position.z = h.z;
     } else {
-    // 2. MİSAFİR: Host'tan gelen konuma yumuşakça kayar
+    // 2. MİSAFİR: Host'tan gelen konuma ve yöne (rotation.y) yumuşakça kayar
     if (h.netTargetX !== undefined && h.netTargetZ !== undefined) {
         const lerpRate = Math.min(1, dt * 6);
         h.x += (h.netTargetX - h.x) * lerpRate;
@@ -12251,6 +12253,13 @@ hunters.forEach((h, idx) => {
     if (h.mesh) {
         h.mesh.position.x = h.x;
         h.mesh.position.z = h.z;
+        // Yaratığın yan yan gitmemesi için yönünü (yaw) da yumuşakça çevir
+        if (typeof h.netTargetYaw === 'number') {
+            let diff = h.netTargetYaw - h.mesh.rotation.y;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            h.mesh.rotation.y += diff * Math.min(1, dt * 8);
+        }
     }
 }
     // 3. YAKALAMA (Hem Host hem Misafir kendi ekranında değince yakalansın)
