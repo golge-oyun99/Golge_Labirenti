@@ -12162,7 +12162,10 @@ if (isMultiplayer && isRoomHost) {
                             saveEconomyState();
                         }
                         playTone(440, 0.45, 'triangle', 0.25, 1100);
-                        generateLevel(level);
+               if (isMultiplayer) {
+                    broadcastMpMessage({ type: 'level_change', sender: myPlayerId, level: level });
+                }
+                        generateLevel(level)
                         return;
                     }
                 } else if (distToExit < 2.0) {
