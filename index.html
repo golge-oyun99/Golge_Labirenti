@@ -8916,8 +8916,14 @@ function broadcastHuntersState() {
     }
 
     function handleIncomingMpMessage(msg) {
+
         if (msg.type === 'state') { console.log('GELDI:', msg.sender, msg.x, msg.z); }
         if (!msg || msg.sender === myPlayerId) return;
+if (msg.type === 'level_change' && !isRoomHost && typeof msg.level === 'number') {
+    level = msg.level;
+    generateLevel(level);
+    setBanner(`🚪 Host Bölüm ${level}'e geçti, sen de taşındın!`, 'bg-emerald-400');
+}
         if (msg.type === 'request_full_sync' && isRoomHost) {
             broadcastMpMessage({
                 type: 'room_mode',
@@ -12187,89 +12193,80 @@ if (isMultiplayer) {
 
 hunters.forEach((h, idx) => {
     // 1. HOST (veya Tek Kişilik): Yaratığı yönetir ve en yakın oyuncuyu kovalar
-    if (!isMultiplayer || isRoomHost) {
-        const localInSafe = player.inSafeZone || invisibilityTimer > 0 || safeZones.some(sz => Math.hypot(player.x - sz.x, player.z - sz.z) < (sz.radius || 2.8));
-        let targetX = player.x;
-        let targetZ = player.z;
-        let distToTarget = localInSafe ? 999 : Math.hypot(player.x - h.x, player.z - h.z);
-     if (h.caughtCooldown && h.caughtCooldown > 0) {
-            h.caughtCooldown -= dt;
-            if (targetX === player.x && targetZ === player.z) h.caughtCooldown = 0;
-        }
-        if (isMultiplayer) {
-            Object.values(remotePlayers).forEach((rp) => {
-                if (!rp || !rp.mesh) return;
-                const rx = rp.mesh.position.x;
-                const rz = rp.mesh.position.z;
-                const rpInSafe = safeZones.some(sz => Math.hypot(rx - sz.x, rz - sz.z) < (sz.radius || 2.8));
-                if (rpInSafe) return;
+if (!isMultiplayer || isRoomHost) {
+    const localInSafe = player.inSafeZone || (Array.isArray(safeZones) && safeZones.some(sz => Math.hypot(player.x - sz.x, player.z - sz.z) < (sz.r || 3.5)));
+    let targetX = player.x;
+    let targetZ = player.z;
+    let distToTarget = (localInSafe || (player.caughtCooldown && player.caughtCooldown > 0)) ? 999 : Math.hypot(player.x - h.x, player.z - h.z);
 
-                const rDist = Math.hypot(rx - h.x, rz - h.z);
-                if (rDist < 1.6) return;
-                if (rDist < distToTarget) {
-                    distToTarget = rDist;
-                    targetX = rx;
-                    targetZ = rz;
-                }
-            });
-        }
+    if (isMultiplayer) {
+        Object.values(remotePlayers).forEach((rp) => {
+            if (!rp || !rp.mesh) return;
+            if (rp.caughtCooldown && rp.caughtCooldown > 0) return;
+            const rx = rp.mesh.position.x;
+            const rz = rp.mesh.position.z;
+            const rpInSafe = Array.isArray(safeZones) && safeZones.some(sz => Math.hypot(rx - sz.x, rz - sz.z) < (sz.r || 3.5));
+            if (rpInSafe) return;
 
-        if (h.avoidTimer && h.avoidTimer > 0) h.avoidTimer -= dt;
-        const isChasing = (distToTarget < 28) && !(h.avoidTimer > 0);
-        if (targetX === player.x && targetZ === player.z && !localInSafe && distToTarget < 28) {
-            h.avoidTimer = 0;
-        }
-        if (!h.patrolTarget || Math.hypot(h.patrolTarget.x - h.x, h.patrolTarget.z - h.z) < 2) {
-            h.patrolTarget = findOpenSpot(12, 6, safeZones);
-        }
-        const tx = isChasing ? targetX : h.patrolTarget.x;
-        const tz = isChasing ? targetZ : h.patrolTarget.z;
-        const step = (isChasing ? h.speed * 1.45 : h.speed * 1.0) * dt;
-        const baseAngle = Math.atan2(tx - h.x, tz - h.z);
-        if (distToTarget > 1.2 || !isChasing) {
-            const nextX = h.x + Math.sin(baseAngle) * step;
-            const nextZ = h.z + Math.cos(baseAngle) * step;
-            const hitSafe = safeZones.find(sz => Math.hypot(nextX - sz.x, nextZ - sz.z) < (sz.radius || 2.8) + 0.6);
-            if (!hitSafe) {
-                h.x = nextX;
-                h.z = nextZ;
-            } else {
-                h.avoidTimer = isChasing ? 0.6 : 2.5;
-                h.patrolTarget = findOpenSpot(14, 8, safeZones);
-                const awayAngle = Math.atan2(h.x - hitSafe.x, h.z - hitSafe.z);
-                h.x += Math.sin(awayAngle) * step * 1.4;
-                h.z += Math.cos(awayAngle) * step * 1.4;
+            const rDist = Math.hypot(rx - h.x, rz - h.z);
+            if (rDist < distToTarget) {
+                distToTarget = rDist;
+                targetX = rx;
+                targetZ = rz;
             }
+        });
+    }
+
+    const isChasing = distToTarget < 18;
+
+    if (!h.patrolTarget || Math.hypot(h.patrolTarget.x - h.x, h.patrolTarget.z - h.z) < 1.2) {
+        h.patrolTarget = findOpenSpot(6, 5, safeZones);
+    }
+
+    const tx = isChasing ? targetX : h.patrolTarget.x;
+    const tz = isChasing ? targetZ : h.patrolTarget.z;
+    const step = (isChasing ? h.speed * 1.45 : h.speed * 1.0) * dt;
+    const baseAngle = Math.atan2(tx - h.x, tz - h.z);
+
+    if (distToTarget > 1.2 || !isChasing) {
+        const nextX = h.x + Math.sin(baseAngle) * step;
+        const nextZ = h.z + Math.cos(baseAngle) * step;
+        const wouldEnterSafe = Array.isArray(safeZones) && safeZones.some(sz => Math.hypot(nextX - sz.x, nextZ - sz.z) < (sz.r || 3.5));
+        if (!wouldEnterSafe) {
+            h.x = nextX;
+            h.z = nextZ;
         }
+    }
+
+    if (h.mesh) {
+        let diff = baseAngle - h.mesh.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        h.mesh.rotation.y += diff * Math.min(1, dt * 8);
+        h.mesh.position.x = h.x;
+        h.mesh.position.z = h.z;
+    }
+} else {
+    // 2. MİSAFİR: Host'tan gelen konuma akıcı kayar
+    if (h.netTargetX !== undefined && h.netTargetZ !== undefined) {
+        const lerpRate = Math.min(1, dt * 14);
+        const dx = h.netTargetX - h.x;
+        const dz = h.netTargetZ - h.z;
+        h.x += dx * lerpRate;
+        h.z += dz * lerpRate;
         if (h.mesh) {
-            let diff = baseAngle - h.mesh.rotation.y;
-            while (diff > Math.PI) diff -= Math.PI * 2;
-            while (diff < -Math.PI) diff += Math.PI * 2;
-            h.mesh.rotation.y += diff * Math.min(1, dt * 8);
             h.mesh.position.x = h.x;
             h.mesh.position.z = h.z;
-        }
-    } else {
-        // 2. MİSAFİR: Host'tan gelen konuma yağ gibi yumuşakça kayar
-        if (h.netTargetX !== undefined && h.netTargetZ !== undefined) {
-            const lerpRate = Math.min(1, dt * 15);
-            const dx = h.netTargetX - h.x;
-            const dz = h.netTargetZ - h.z;
-            h.x += dx * lerpRate;
-            h.z += dz * lerpRate;
-            if (h.mesh) {
-                h.mesh.position.x = h.x;
-                h.mesh.position.z = h.z;
-                if (Math.hypot(dx, dz) > 0.03) {
-                    const ang = Math.atan2(dx, dz);
-                    let diff = ang - h.mesh.rotation.y;
-                    while (diff > Math.PI) diff -= Math.PI * 2;
-                    while (diff < -Math.PI) diff += Math.PI * 2;
-                    h.mesh.rotation.y += diff * Math.min(1, dt * 12);
-                }
+            if (Math.hypot(dx, dz) > 0.03) {
+                const ang = Math.atan2(dx, dz);
+                let diff = ang - h.mesh.rotation.y;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                h.mesh.rotation.y += diff * Math.min(1, dt * 12);
             }
         }
     }
+}
     // 3. YAKALAMA (Hem Host hem Misafir kendi ekranında değince yakalansın)
     const finalDistToPlayer = Math.hypot(player.x - h.x, player.z - h.z);
     nearestHunterDist = Math.min(nearestHunterDist, finalDistToPlayer);
