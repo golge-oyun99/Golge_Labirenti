@@ -5161,10 +5161,6 @@
     function generateLevel(lvl) {
         gameMode = 'maze';
         clearWorld();
-// Bölüm değişince kamerayı oyuncuya geri al
-if (typeof player !== 'undefined' && typeof camera !== 'undefined') {
-    camera.position.set(player.x, player.y + 6, player.z + 9);
-}
 const _origMathRandom = Math.random;
     if (isMultiplayer && typeof roomCode !== 'undefined' && roomCode) {
         let _seed = lvl * 9973;
@@ -12166,9 +12162,6 @@ if (isMultiplayer && isRoomHost) {
                             saveEconomyState();
                         }
                         playTone(440, 0.45, 'triangle', 0.25, 1100);
-if (isMultiplayer && isRoomHost) {
-    broadcastMpMessage({ type: 'level_change', sender: myPlayerId, level: level });
-}
                         generateLevel(level);
                         return;
                     }
@@ -12238,7 +12231,7 @@ if (!isMultiplayer || isRoomHost) {
     if (distToTarget > 1.2 || !isChasing) {
         const nextX = h.x + Math.sin(baseAngle) * step;
         const nextZ = h.z + Math.cos(baseAngle) * step;
-        const wouldEnterSafe = Array.isArray(safeZones) && safeZones.some(sz => Math.hypot(nextX - sz.x, nextZ - sz.z) <
+        const wouldEnterSafe = Array.isArray(safeZones) && safeZones.some(sz => Math.hypot(nextX - sz.x, nextZ - sz.z) < (sz.r || 3.5));
         if (!wouldEnterSafe) {
             h.x = nextX;
             h.z = nextZ;
