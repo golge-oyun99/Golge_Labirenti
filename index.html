@@ -5161,6 +5161,10 @@
     function generateLevel(lvl) {
         gameMode = 'maze';
         clearWorld();
+// Bölüm değişince kamerayı oyuncuya geri al
+if (typeof player !== 'undefined' && typeof camera !== 'undefined') {
+    camera.position.set(player.x, player.y + 6, player.z + 9);
+}
 const _origMathRandom = Math.random;
     if (isMultiplayer && typeof roomCode !== 'undefined' && roomCode) {
         let _seed = lvl * 9973;
@@ -12162,10 +12166,7 @@ if (isMultiplayer && isRoomHost) {
                             saveEconomyState();
                         }
                         playTone(440, 0.45, 'triangle', 0.25, 1100);
-               if (isMultiplayer) {
-                    broadcastMpMessage({ type: 'level_change', sender: myPlayerId, level: level });
-                }
-                        generateLevel(level)
+                        generateLevel(level);
                         return;
                     }
                 } else if (distToExit < 2.0) {
