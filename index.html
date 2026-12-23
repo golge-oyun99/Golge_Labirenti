@@ -8943,6 +8943,21 @@ function handleIncomingMpMessage(msg) {
     }
 }
 
+if (msg.type === 'room_players' || msg.type === 'sync_players') {
+    if (typeof remotePlayers !== 'undefined' && Array.isArray(msg.players)) {
+        msg.players.forEach((p) => {
+            const pid = p && (p.id || p.sender || p.peerId);
+            if (!pid || pid === myPlayerId) return;
+            if (!remotePlayers[pid] && typeof ensureRemotePlayerMesh === 'function') {
+                ensureRemotePlayerMesh(pid, p.name || 'Oyuncu');
+            }
+        });
+    }
+    const hudP = document.getElementById('hud-players');
+    if (hudP && typeof remotePlayers !== 'undefined') {
+        hudP.textContent = String(Object.keys(remotePlayers).length + 1);
+    }
+}
     if (msg.type === 'state') {
         console.log('GELDI:', msg.sender, msg.x, msg.z);
         return;
