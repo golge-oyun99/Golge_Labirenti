@@ -12236,7 +12236,7 @@ if (!isMultiplayer || isRoomHost) {
     const nextZ = h.z + Math.cos(baseAngle) * step;
     const safeRad = (sz) => (sz.radius || sz.r || 2.5);
     const hitsSafe = Array.isArray(safeZones) && safeZones.some(
-        (sz) => Math.hypot(nextX - sz.x, nextZ - sz.z) < safeRad(sz) + 2.6
+        (sz) => Math.hypot(nextX - sz.x, nextZ - sz.z) < safeRad(sz) + 0.8
     );
 
     if (!hitsSafe) {
@@ -12244,7 +12244,7 @@ if (!isMultiplayer || isRoomHost) {
         h.z = nextZ;
     } else if (Array.isArray(safeZones)) {
         const nearSz = safeZones.find(
-            (sz) => Math.hypot(h.x - sz.x, h.z - sz.z) < safeRad(sz) + 3.2
+            (sz) => Math.hypot(h.x - sz.x, h.z - sz.z) < safeRad(sz) + 1.4
         );
         if (nearSz) {
             const away = Math.atan2(h.x - nearSz.x, h.z - nearSz.z);
@@ -12252,8 +12252,8 @@ if (!isMultiplayer || isRoomHost) {
             const slideB = away - Math.PI * 0.42;
             const candA = { x: h.x + Math.sin(slideA) * step, z: h.z + Math.cos(slideA) * step };
             const candB = { x: h.x + Math.sin(slideB) * step, z: h.z + Math.cos(slideB) * step };
-            const okA = canMoveTo(candA.x, candA.z, 0.55) && !safeZones.some((sz) => Math.hypot(candA.x - sz.x, candA.z - sz.z) < safeRad(sz) + 2.4);
-            const okB = canMoveTo(candB.x, candB.z, 0.55) && !safeZones.some((sz) => Math.hypot(candB.x - sz.x, candB.z - sz.z) < safeRad(sz) + 2.4);
+            const okA = canMoveTo(candA.x, candA.z, 0.55) && !safeZones.some((sz) => Math.hypot(candA.x - sz.x, candA.z - sz.z) < safeRad(sz) + 0.7);
+            const okB = canMoveTo(candB.x, candB.z, 0.55) && !safeZones.some((sz) => Math.hypot(candB.x - sz.x, candB.z - sz.z) < safeRad(sz) + 0.7);
             if (okA) {
                 h.x = candA.x;
                 h.z = candA.z;
