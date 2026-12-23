@@ -2799,32 +2799,32 @@
     };
 
     window.setMpRoomMode = function (mode) {
-        mpRoomMode = mode;
-        const btnMaze = document.getElementById('mp-btn-maze');
-        const btnBattle = document.getElementById('mp-btn-battle');
-        const btnParkour = document.getElementById('mp-btn-parkour');
-        const btnBumper = document.getElementById('mp-btn-bumper');
-        const btnZombie = document.getElementById('mp-btn-zombie');
-        if (!btnMaze || !btnBattle || !btnParkour || !btnBumper) return;
-        btnMaze.className = mode === 'maze'
-            ? 'px-1.5 py-0.5 rounded-md text-[9px] font-extrabold border border-cyan-400 bg-cyan-500/25 text-cyan-200 transition'
-            : 'px-1.5 py-0.5 rounded-md text-[9px] font-bold border border-slate-700 bg-slate-900 text-slate-300 transition';
-        btnBattle.className = mode === 'battle'
-            ? 'px-1.5 py-0.5 rounded-md text-[9px] font-extrabold border border-amber-400 bg-amber-500/25 text-amber-200 transition'
-            : 'px-1.5 py-0.5 rounded-md text-[9px] font-bold border border-slate-700 bg-slate-900 text-slate-300 transition';
-        btnParkour.className = mode === 'parkour'
-            ? 'px-1.5 py-0.5 rounded-md text-[9px] font-extrabold border border-emerald-400 bg-emerald-500/25 text-emerald-200 transition'
-            : 'px-1.5 py-0.5 rounded-md text-[9px] font-bold border border-slate-700 bg-slate-900 text-slate-300 transition';
-        btnBumper.className = mode === 'bumper'
-            ? 'px-1.5 py-0.5 rounded-md text-[9px] font-extrabold border border-yellow-400 bg-yellow-500/25 text-yellow-200 transition'
-            : 'px-1.5 py-0.5 rounded-md text-[9px] font-bold border border-slate-700 bg-slate-900 text-slate-300 transition';
-        if (btnZombie) {
-            btnZombie.className = mode === 'zombie'
-                ? 'px-1.5 py-0.5 rounded-md text-[9px] font-extrabold border border-lime-400 bg-lime-500/25 text-lime-200 transition'
-                : 'px-1.5 py-0.5 rounded-md text-[9px] font-bold border border-slate-700 bg-slate-900 text-slate-300 transition';
-        }
-    };
+    mpRoomMode = mode;
+    const btnMaze = document.getElementById('mp-btn-maze');
+    const btnBattle = document.getElementById('mp-btn-battle');
+    const btnParkour = document.getElementById('mp-btn-parkour');
+    const btnBumper = document.getElementById('mp-btn-bumper');
+    const btnZombie = document.getElementById('mp-btn-zombie');
+    if (!btnBattle || !btnParkour || !btnBumper || !btnZombie) return;
 
+    if (btnMaze) {
+        btnMaze.className = mode === 'maze'
+            ? 'px-1.5 py-0.5 rounded-md text-[9px] font-extrabold border border-cyan-400 bg-cyan-500/30 text-white'
+            : 'px-1.5 py-0.5 rounded-md text-[9px] font-bold border border-slate-700 bg-slate-900 text-slate-300';
+    }
+    btnBattle.className = mode === 'battle'
+        ? 'px-1.5 py-0.5 rounded-md text-[9px] font-extrabold border border-amber-400 bg-amber-500/30 text-white'
+        : 'px-1.5 py-0.5 rounded-md text-[9px] font-bold border border-slate-700 bg-slate-900 text-slate-300';
+    btnParkour.className = mode === 'parkour'
+        ? 'px-1.5 py-0.5 rounded-md text-[9px] font-extrabold border border-emerald-400 bg-emerald-500/30 text-white'
+        : 'px-1.5 py-0.5 rounded-md text-[9px] font-bold border border-slate-700 bg-slate-900 text-slate-300';
+    btnBumper.className = mode === 'bumper'
+        ? 'px-1.5 py-0.5 rounded-md text-[9px] font-extrabold border border-rose-400 bg-rose-500/30 text-white'
+        : 'px-1.5 py-0.5 rounded-md text-[9px] font-bold border border-slate-700 bg-slate-900 text-slate-300';
+    btnZombie.className = mode === 'zombie'
+        ? 'px-1.5 py-0.5 rounded-md text-[9px] font-extrabold border border-lime-400 bg-lime-500/30 text-white'
+        : 'px-1.5 py-0.5 rounded-md text-[9px] font-bold border border-slate-700 bg-slate-900 text-slate-300';
+};
     function updateSavedLabels() {
         const badge = document.getElementById('saved-progress-badge');
         const startBtn = document.getElementById('btn-start-single');
