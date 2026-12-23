@@ -8915,41 +8915,22 @@ function broadcastHuntersState() {
         return { found: false, x: bestX, z: bestZ, dist: bestDist };
     }
 
-function handleIncomingMpMessage(msg) {
+    function handleIncomingMpMessage(msg) {
     if (!msg || typeof msg !== 'object') return;
     if (msg.sender && typeof myPlayerId !== 'undefined' && msg.sender === myPlayerId) return;
 
-    if (msg.type === 'level_change' && typeof msg.level === 'number') {
-        const nextLvl = Math.max(1, Math.floor(msg.level));
-        if (nextLvl !== level && !window._levelSyncLock) {
-            window._levelSyncLock = true;
-            level = nextLvl;
-            if (typeof generateLevel === 'function') generateLevel(level);
-            if (typeof updateHud === 'function') updateHud();
-            if (typeof setBanner === 'function') setBanner(`🚪 Bölüm ${level}'e geçildi!`, 'bg-emerald-400');
-            setTimeout(() => { window._levelSyncLock = false; }, 350);
-        }
+    if (msg.type === 'level_change' && typeof msg.level === 'number' && msg.level !== level) {
+        level = msg.level;
+        if (typeof generateLevel === 'function') generateLevel(level);
+        if (typeof setBanner === 'function') setBanner(`🚪 Bölüm ${level}'e geçildi!`, 'bg-emerald-400');
         return;
     }
-
-    if (msg.type === 'state' || msg.type === 'player_join' || msg.type === 'hello') {
-    const pid = msg.sender || msg.id || msg.peerId;
-    if (pid && pid !== myPlayerId && typeof remotePlayers !== 'undefined') {
-        if (!remotePlayers[pid] && typeof ensureRemotePlayerMesh === 'function') {
-            ensureRemotePlayerMesh(pid, msg.name || 'Oyuncu');
-        }
-        if (typeof applyRemotePlayerState === 'function') {
-            applyRemotePlayerState({ ...msg, sender: pid });
-        }
-        const hudP = document.getElementById('hud-players');
-        if (hudP) hudP.textContent = String(Object.keys(remotePlayers).length + 1);
-    }
-}
 
     if (msg.type === 'state') {
         console.log('GELDI:', msg.sender, msg.x, msg.z);
         return;
     }
+
 if (msg.type === 'level_change' && typeof msg.level === 'number' && msg.level !== level) {
 
     setBanner(`🚪 Bölüm ${level}'e geçildi!`, 'bg-emerald-400');
