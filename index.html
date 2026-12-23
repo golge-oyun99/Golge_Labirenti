@@ -12772,6 +12772,35 @@ if (h.mesh) {
     renderSkillBubbles();
     window.addEventListener('beforeunload', () => announceHostedRoom(true));
     requestAnimationFrame(animate);
+function applyRespawnGrace(graceSec = 3.0) {
+    window._respawnGraceUntil = performance.now() + graceSec * 1000;
+    if (typeof player !== 'undefined' && player) {
+        player.invulnerableTimer = Math.max(player.invulnerableTimer || 0, graceSec);
+        player.hp = player.maxHp || 100;
+    }
+    if (Array.isArray(typeof hunters !== 'undefined' ? hunters : null)) {
+        hunters.forEach((h) => {
+            if (!h) return;
+            const dx = h.x - (player ? player.x : 0);
+            const dz = h.z - (player ? player.z : 0);
+            const dist = Math.hypot(dx, dz) || 1;
+            if (dist < 14) {
+                const push = 16 - dist;
+                h.x += (dx / dist) * push;
+                h.z += (dz / dist) * push;
+                if (h.mesh) {
+                    h.mesh.position.x = h.x;
+                    h.mesh.position.z = h.z;
+                }
+            }
+            h.attackCooldown = Math.max(h.attackCooldown || 0, 2.0);
+        });
+    }
+}
+
+function isPlayerRespawnProtected() {
+    return performance.now() < (window._respawnGraceUntil || 0);
+}
 </script>
 </body>
 </html>
