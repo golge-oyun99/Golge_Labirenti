@@ -12225,7 +12225,10 @@ if (!isMultiplayer || isRoomHost) {
     if (!h.patrolTarget || Math.hypot(h.patrolTarget.x - h.x, h.patrolTarget.z - h.z) < 1.2) {
         h.patrolTarget = findOpenSpot(6, 5, safeZones);
     }
-
+    const playerDead = (typeof isGameOver !== 'undefined' && isGameOver) || (typeof player !== 'undefined' && player.hp <= 0);
+if (playerDead && Math.hypot(player.x - h.x, player.z - h.z) < 10) {
+  h.patrolTarget = findOpenSpot(8, 6, safeZones);
+}
     const tx = isChasing ? targetX : h.patrolTarget.x;
     const tz = isChasing ? targetZ : h.patrolTarget.z;
     const step = (isChasing ? h.speed * 1.45 : h.speed * 1.0) * dt;
