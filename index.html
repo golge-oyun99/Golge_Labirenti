@@ -8919,7 +8919,7 @@ function broadcastHuntersState() {
 
         if (msg.type === 'state') { console.log('GELDI:', msg.sender, msg.x, msg.z); }
         if (!msg || msg.sender === myPlayerId) return;
-if (msg.type === 'level_change' && !isRoomHost && typeof msg.level === 'number') {
+if (msg.type === 'level_change' && !isRoomHost && typeof msg.level === 'number' && msg.level !== level) {
     level = msg.level;
     generateLevel(level);
     setBanner(`🚪 Host Bölüm ${level}'e geçti, sen de taşındın!`, 'bg-emerald-400');
@@ -12162,6 +12162,9 @@ if (isMultiplayer && isRoomHost) {
                             saveEconomyState();
                         }
                         playTone(440, 0.45, 'triangle', 0.25, 1100);
+                       if (isMultiplayer && isRoomHost) {
+                       broadcastMpMessage({ type: 'level_change', sender: myPlayerId, level: level });
+                       }
                         generateLevel(level);
                         return;
                     }
@@ -12194,7 +12197,7 @@ if (isMultiplayer) {
 hunters.forEach((h, idx) => {
     // 1. HOST (veya Tek Kişilik): Yaratığı yönetir ve en yakın oyuncuyu kovalar
 if (!isMultiplayer || isRoomHost) {
-    const localInSafe = player.inSafeZone || (Array.isArray(safeZones) && safeZones.some(sz => Math.hypot(player.x - sz.x, player.z - sz.z) < (sz.r || 3.5)));
+    const localInSafe = player.inSafeZone || (Array.isArray(safeZones) && safeZones.some(sz => Math.hypot(player.x - sz.x, player.z - sz.z) < (sz.r || 2.5)));
     let targetX = player.x;
     let targetZ = player.z;
     let distToTarget = (localInSafe || (player.caughtCooldown && player.caughtCooldown > 0)) ? 999 : Math.hypot(player.x - h.x, player.z - h.z);
@@ -12205,7 +12208,7 @@ if (!isMultiplayer || isRoomHost) {
             if (rp.caughtCooldown && rp.caughtCooldown > 0) return;
             const rx = rp.mesh.position.x;
             const rz = rp.mesh.position.z;
-            const rpInSafe = Array.isArray(safeZones) && safeZones.some(sz => Math.hypot(rx - sz.x, rz - sz.z) < (sz.r || 3.5));
+            const rpInSafe = Array.isArray(safeZones) && safeZones.some(sz => Math.hypot(rx - sz.x, rz - sz.z) < (sz.r || 2.5));
             if (rpInSafe) return;
 
             const rDist = Math.hypot(rx - h.x, rz - h.z);
@@ -12231,7 +12234,7 @@ if (!isMultiplayer || isRoomHost) {
     if (distToTarget > 1.2 || !isChasing) {
         const nextX = h.x + Math.sin(baseAngle) * step;
         const nextZ = h.z + Math.cos(baseAngle) * step;
-        const wouldEnterSafe = Array.isArray(safeZones) && safeZones.some(sz => Math.hypot(nextX - sz.x, nextZ - sz.z) < (sz.r || 3.5));
+        const wouldEnterSafe = Array.isArray(safeZones) && safeZones.some(sz => Math.hypot(nextX - sz.x, nextZ - sz.z) < Math.max(5.5, ((sz.radius || sz.r) || 2.5) + 2));
         if (!wouldEnterSafe) {
             h.x = nextX;
             h.z = nextZ;
