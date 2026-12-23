@@ -485,9 +485,6 @@
                         </button>
                     </div>
                     <div class="flex flex-wrap gap-1 mb-1.5">
-                        <button id="mp-btn-maze" type="button" onclick="setMpRoomMode('maze')" class="px-1.5 py-0.5 rounded-md text-[9px] font-bold border border-slate-700 bg-slate-900 text-slate-300 transition">
-                            🏰 Klasik
-                        </button>
                         <button id="mp-btn-battle" type="button" onclick="setMpRoomMode('battle')" class="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold border border-amber-400 bg-amber-500/25 text-amber-200 transition">
                             ⚔️ Savaş
                         </button>
@@ -9593,6 +9590,7 @@ if (msg.type === 'level_change' && typeof msg.level === 'number' && msg.level !=
         requestLandscapeFullscreen();
         clearRespawnTimer();
         player.x = 0; player.z = 0; invisibilityTimer = 4.0;
+        if (typeof applyRespawnGrace === 'function') applyRespawnGrace(3.0);
         document.getElementById('gameover-modal').classList.add('hidden');
         document.getElementById('mobile-controls').classList.remove('hidden');
         if (gameMode === 'battle') {
@@ -12772,35 +12770,112 @@ if (h.mesh) {
     renderSkillBubbles();
     window.addEventListener('beforeunload', () => announceHostedRoom(true));
     requestAnimationFrame(animate);
-function applyRespawnGrace(graceSec = 3.0) {
-    window._respawnGraceUntil = performance.now() + graceSec * 1000;
-    if (typeof player !== 'undefined' && player) {
-        player.invulnerableTimer = Math.max(player.invulnerableTimer || 0, graceSec);
-        player.hp = player.maxHp || 100;
-    }
-    if (Array.isArray(typeof hunters !== 'undefined' ? hunters : null)) {
-        hunters.forEach((h) => {
-            if (!h) return;
-            const dx = h.x - (player ? player.x : 0);
-            const dz = h.z - (player ? player.z : 0);
-            const dist = Math.hypot(dx, dz) || 1;
-            if (dist < 14) {
-                const push = 16 - dist;
-                h.x += (dx / dist) * push;
-                h.z += (dz / dist) * push;
-                if (h.mesh) {
-                    h.mesh.position.x = h.x;
-                    h.mesh.position.z = h.z;
-                }
-            }
-            h.attackCooldown = Math.max(h.attackCooldown || 0, 2.0);
-        });
-    }
-}
+ // ... existing code ...
+    window.addEventListener('beforeunload', () => announceLobbyPresence(false));
+    requestAnimationFrame(animate);
 
-function isPlayerRespawnProtected() {
-    return performance.now() < (window._respawnGraceUntil || 0);
-}
+    (function disableSoloMazeInOnlineRooms() {
+        const blockedKeywords = [
+            'tek kişilik',
+            'tek kisilik',
+            'solo maze',
+            'solo_maze',
+            'solo-maze',
+            'singleplayer',
+            'single-player'
+        ];
+
+        function isSoloMazeElement(el) {
+            if (!el) return false;
+            const val = String(el.value || el.dataset.mode || el.id || '').toLowerCase();
+            const txt = String(el.textContent || '').toLowerCase();
+            const isMaze = val.includes('maze') || val.includes('labirent') || txt.includes('labirent');
+            const isSolo = blockedKeywords.some((k) => val.includes(k) || txt.includes(k));
+            return isMaze && isSolo;
+        }
+
+        function hideSoloMazeControls() {
+            const inOnline = Boolean(typeof isMultiplayer !== 'undefined' && isMultiplayer);
+            const candidates = document.querySelectorAll(
+                'option, button, [data-mode], [onclick*="maze"], [onclick*="Maze"]'
+            );
+
+            candidates.forEach((el) => {
+                if (!isSoloMazeElement(el)) return;
+
+                if (el.tagName === 'OPTION') {
+                    el.disabled = inOnline;
+                    el.hidden = inOnline;
+                    if (inOnline && el.selected && el.parentElement) {
+                        const fallback = Array.from(el.parentElement.options).find(
+                            (o) => !o.disabled && !o.hidden
+                        );
+                        if (fallback) el.parentElement.value = fallback.value;
+                    }
+                } else {
+                    el.classList.toggle('hidden', inOnline);
+                }
+            });
+        }
+
+        const origEnterMp = window.enterMultiplayerSession;
+        if (typeof origEnterMp === 'function' && !origEnterMp._soloMazeGuarded) {
+            window.enterMultiplayerSession = function (code, isHost, chosenMode, pinCode) {
+                const safeMode =
+                    chosenMode === 'solo_maze' || chosenMode === 'solo-maze' ? 'maze' : chosenMode;
+                const res = origEnterMp.call(this, code, isHost, safeMode, pinCode);
+                hideSoloMazeControls();
+                return res;
+            };
+            window.enterMultiplayerSession._soloMazeGuarded = true;
+        }
+
+        setInterval(hideSoloMazeControls, 800);
+    })();
+// ... existing code ...
+// ... existing code ...
+    window.addEventListener('beforeunload', () => announceLobbyPresence(false));
+    requestAnimationFrame(animate);
+
+    (function fixHunterLimbGap() {
+        function repairHunterMeshes() {
+            if (!Array.isArray(typeof hunters !== 'undefined' ? hunters : null)) return;
+
+            hunters.forEach((h) => {
+                const root = h && (h.mesh || h.group || h.object);
+                if (!root || typeof root.traverse !== 'function') return;
+                if (root.userData && root.userData._limbsRepaired) return;
+
+                const parts = [];
+                root.traverse((obj) => {
+                    if (!obj || !obj.isMesh) return;
+                    const n = String(obj.name || '').toLowerCase();
+                    if (n.includes('arm') || n.includes('hand') || n.includes('kol') || n.includes('el')) {
+                        parts.push(obj);
+                    }
+                });
+
+                parts.forEach((p) => {
+                    if (p.position) {
+                        if (Math.abs(p.position.x) > 1.35) p.position.x = Math.sign(p.position.x) * 0.72;
+                        if (Math.abs(p.position.y) > 2.6) p.position.y = 1.25;
+                        if (Math.abs(p.position.z) > 1.35) p.position.z = 0;
+                    }
+                    if (p.scale && (p.scale.x < 0.2 || p.scale.y < 0.2 || p.scale.z < 0.2)) {
+                        p.scale.set(1, 1, 1);
+                    }
+                });
+
+                root.userData = root.userData || {};
+                root.userData._limbsRepaired = true;
+            });
+        }
+
+        setInterval(repairHunterMeshes, 500);
+    })();
+</script>
+</body>
+</html>
 </script>
 </body>
 </html>
