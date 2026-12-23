@@ -12234,27 +12234,17 @@ if (!isMultiplayer || isRoomHost) {
     if (distToTarget > 1.2 || !isChasing) {
     const nextX = h.x + Math.sin(baseAngle) * step;
     const nextZ = h.z + Math.cos(baseAngle) * step;
-    const wouldEnterSafe = Array.isArray(safeZones) && safeZones.some(
-        sz => Math.hypot(nextX - sz.x, nextZ - sz.z) < ((sz.radius || sz.r || 2.5) + 3.2)
+    const nearSafe = Array.isArray(safeZones) && safeZones.some(
+        sz => Math.hypot(nextX - sz.x, nextZ - sz.z) < ((sz.radius || sz.r || 2.5) + 2.8)
     );
-    if (!wouldEnterSafe) {
+    if (!nearSafe) {
         h.x = nextX;
         h.z = nextZ;
-    } else if (Array.isArray(safeZones)) {
-        for (const sz of safeZones) {
-            const dx = h.x - sz.x;
-            const dz = h.z - sz.z;
-            const dist = Math.hypot(dx, dz) || 0.001;
-            const minSafe = (sz.radius || sz.r || 2.5) + 3.2;
-            if (dist < minSafe) {
-                h.x = sz.x + (dx / dist) * (minSafe + 0.6);
-                h.z = sz.z + (dz / dist) * (minSafe + 0.6);
-                h.patrolTarget = findOpenSpot(8, 6, safeZones);
-                break;
-            }
-        }
+    } else {
+        h.patrolTarget = findOpenSpot(8, 6, safeZones);
     }
 }
+
 
     if (h.mesh) {
         let diff = baseAngle - h.mesh.rotation.y;
