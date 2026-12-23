@@ -8932,10 +8932,19 @@ function handleIncomingMpMessage(msg) {
         return;
     }
 
-    if (msg.type === 'state') {
-        if (typeof applyRemotePlayerState === 'function') applyRemotePlayerState(msg);
-        return;
+    if (msg.type === 'state' || msg.type === 'player_join' || msg.type === 'hello') {
+    const pid = msg.sender || msg.id || msg.peerId;
+    if (pid && pid !== myPlayerId && typeof remotePlayers !== 'undefined') {
+        if (!remotePlayers[pid] && typeof ensureRemotePlayerMesh === 'function') {
+            ensureRemotePlayerMesh(pid, msg.name || 'Oyuncu');
+        }
+        if (typeof applyRemotePlayerState === 'function') {
+            applyRemotePlayerState({ ...msg, sender: pid });
+        }
+        const hudP = document.getElementById('hud-players');
+        if (hudP) hudP.textContent = String(Object.keys(remotePlayers).length + 1);
     }
+}
 
     if (msg.type === 'state') {
         console.log('GELDI:', msg.sender, msg.x, msg.z);
