@@ -8915,15 +8915,47 @@ function broadcastHuntersState() {
         return { found: false, x: bestX, z: bestZ, dist: bestDist };
     }
 
-    function handleIncomingMpMessage(msg) {
+function handleIncomingMpMessage(msg) {
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.sender && typeof myPlayerId !== 'undefined' && msg.sender === myPlayerId) return;
 
-        if (msg.type === 'state') { console.log('GELDI:', msg.sender, msg.x, msg.z); }
-        if (!msg || msg.sender === myPlayerId) return;
-if (msg.type === 'level_change' && !isRoomHost && typeof msg.level === 'number' && msg.level !== level) {
-    level = msg.level;
-    generateLevel(level);
-    setBanner(`🚪 Host Bölüm ${level}'e geçti, sen de taşındın!`, 'bg-emerald-400');
+    if (msg.type === 'level_change' && typeof msg.level === 'number') {
+        const nextLvl = Math.max(1, Math.floor(msg.level));
+        if (nextLvl !== level && !window._levelSyncLock) {
+            window._levelSyncLock = true;
+            level = nextLvl;
+            if (typeof generateLevel === 'function') generateLevel(level);
+            if (typeof updateHud === 'function') updateHud();
+            if (typeof setBanner === 'function') setBanner(`🚪 Bölüm ${level}'e geçildi!`, 'bg-emerald-400');
+            setTimeout(() => { window._levelSyncLock = false; }, 350);
+        }
+        return;
+    }
+
+    if (msg.type === 'state' || msg.type === 'player_join' || msg.type === 'hello') {
+    const pid = msg.sender || msg.id || msg.peerId;
+    if (pid && pid !== myPlayerId && typeof remotePlayers !== 'undefined') {
+        if (!remotePlayers[pid] && typeof ensureRemotePlayerMesh === 'function') {
+            ensureRemotePlayerMesh(pid, msg.name || 'Oyuncu');
+        }
+        if (typeof applyRemotePlayerState === 'function') {
+            applyRemotePlayerState({ ...msg, sender: pid });
+        }
+        const hudP = document.getElementById('hud-players');
+        if (hudP) hudP.textContent = String(Object.keys(remotePlayers).length + 1);
+    }
 }
+
+    if (msg.type === 'state') {
+        console.log('GELDI:', msg.sender, msg.x, msg.z);
+        return;
+    }
+if (msg.type === 'level_change' && typeof msg.level === 'number' && msg.level !== level) {
+
+    setBanner(`🚪 Bölüm ${level}'e geçildi!`, 'bg-emerald-400');
+
+}
+
         if (msg.type === 'request_full_sync' && isRoomHost) {
             broadcastMpMessage({
                 type: 'room_mode',
@@ -12235,6 +12267,61 @@ if (!isMultiplayer || isRoomHost) {
         const nextX = h.x + Math.sin(baseAngle) * step;
         const nextZ = h.z + Math.cos(baseAngle) * step;
         const wouldEnterSafe = Array.isArray(safeZones) && safeZones.some(sz => Math.hypot(nextX - sz.x, nextZ - sz.z) < Math.max(5.5, ((sz.radius || sz.r) || 2.5) + 2));
+        const turnSign = h.turnDir || (idx % 2 === 0 ? 1 : -1);
+const safeRad = (sz) => (sz && (sz.radius || sz.r)) || 2.5;
+const isSafeAt = (px, pz, pad) =>
+    Array.isArray(safeZones) &&
+    safeZones.some((sz) => sz && Math.hypot(px - sz.x, pz - sz.z) < safeRad(sz) + pad);
+
+const insideSz = Array.isArray(safeZones)
+    ? safeZones.find((sz) => sz && Math.hypot(h.x - sz.x, h.z - sz.z) < safeRad(sz) + 0.5)
+    : null;
+
+const prevX = h.x;
+const prevZ = h.z;
+let moved = false;
+
+if (insideSz) {
+    const away = Math.atan2(h.x - insideSz.x, h.z - insideSz.z);
+    const px = h.x + Math.sin(away) * step * 1.2;
+    const pz = h.z + Math.cos(away) * step * 1.2;
+    if (typeof canMoveTo === 'function' && canMoveTo(px, h.z, 0.45)) { h.x = px; moved = true; }
+    if (typeof canMoveTo === 'function' && canMoveTo(h.x, pz, 0.45)) { h.z = pz; moved = true; }
+    h.heading = away;
+} else if (distToTarget > 1.2 || !isChasing) {
+    const offsets = [0, 0.5 * turnSign, -0.5 * turnSign, 1.05 * turnSign, -1.05 * turnSign, 1.85 * turnSign, -1.85 * turnSign, Math.PI];
+    for (const off of offsets) {
+        const ang = baseAngle + off;
+        const nx = h.x + Math.sin(ang) * step;
+        const nz = h.z + Math.cos(ang) * step;
+        let stepOk = false;
+        if (typeof canMoveTo === 'function' && !isSafeAt(nx, h.z, 0.65) && canMoveTo(nx, h.z, 0.45)) { h.x = nx; stepOk = true; }
+        if (typeof canMoveTo === 'function' && !isSafeAt(h.x, nz, 0.65) && canMoveTo(h.x, nz, 0.45)) { h.z = nz; stepOk = true; }
+        if (stepOk) { h.heading = ang; moved = true; break; }
+    }
+}
+
+if (!moved || Math.hypot(h.x - prevX, h.z - prevZ) < step * 0.08) {
+    h.stuckTimer = (h.stuckTimer || 0) + dt;
+    if (h.stuckTimer > 0.35) {
+        h.turnDir = -turnSign;
+        if (typeof findOpenSpot === 'function') h.patrolTarget = findOpenSpot(6, 5, safeZones);
+        h.stuckTimer = 0;
+    }
+} else {
+    h.stuckTimer = 0;
+}
+
+if (h.mesh) {
+    const lookAngle = h.heading !== undefined ? h.heading : baseAngle;
+    let diff = lookAngle - h.mesh.rotation.y;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    h.mesh.rotation.y += diff * Math.min(1, dt * 8);
+    h.mesh.position.x = h.x;
+    if (typeof getTerrainHeightAt === 'function') h.mesh.position.y = getTerrainHeightAt(h.x, h.z);
+    h.mesh.position.z = h.z;
+}
         if (!wouldEnterSafe) {
             h.x = nextX;
             h.z = nextZ;
@@ -12343,6 +12430,7 @@ if (!isMultiplayer || isRoomHost) {
         const dt = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
         update(dt);
+        if (!gameActive && typeof updateHuntersAfterDeath === 'function') updateHuntersAfterDeath(dt);
         if (renderer && scene && camera) {
             renderer.render(scene, camera);
         }
