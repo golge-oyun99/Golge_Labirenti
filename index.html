@@ -12933,6 +12933,54 @@ if (h.mesh) {
         };
     }
 })();
+// Hiçbir mevcut kodu silmeden, oda kurucusu (host) çıkınca odayı kapatır
+(function attachHostRoomClosePatch() {
+    function notifyRoomClosed() {
+        const hostFlag = (typeof isRoomHost !== 'undefined') && isRoomHost;
+        if (hostFlag && typeof broadcastMpMessage === 'function') {
+            try {
+                broadcastMpMessage({
+                    type: 'room_closed',
+                    sender: (typeof myPlayerId !== 'undefined') ? myPlayerId : ''
+                });
+            } catch (e) {
+                console.warn('room_closed gönderilemedi:', e);
+            }
+        }
+    }
+
+    // 1. Kurucu sekmeyi kapatırsa veya yenilerse diğerlerine haber ver
+    window.addEventListener('beforeunload', notifyRoomClosed);
+    window.addEventListener('pagehide', notifyRoomClosed);
+
+    // 2. Kurucu oyun içindeki "Çıkış" butonuna basarsa haber ver
+    document.addEventListener('click', (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest('button') : null;
+        if (!btn) return;
+        const txt = String(btn.textContent || '').toLowerCase();
+        if (txt.includes('çıkış') || txt.includes('cikis')) {
+            notifyRoomClosed();
+        }
+    }, true);
+
+    // 3. Diğer oyuncular 'room_closed' mesajını alınca odayı kapatıp ana ekrana döner
+    if (typeof handleIncomingMpMessage === 'function' && !window._hostCloseWrapped) {
+        const prevHandler = handleIncomingMpMessage;
+        window._hostCloseWrapped = true;
+        window.handleIncomingMpMessage = function (msg) {
+            if (msg && msg.type === 'room_closed') {
+                if (typeof setBanner === 'function') {
+                    setBanner('Oda kurucusu ayrıldı, oda kapatıldı!', 'bg-rose-500');
+                }
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1200);
+                return;
+            }
+            return prevHandler.apply(this, arguments);
+        };
+    }
+})();
 </script>
 </body>
 </html>
