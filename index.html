@@ -12897,6 +12897,18 @@ if (h.mesh) {
         // Her 400 ms'de bir mevcut bağlantılara bakıp sayıyı günceller
         setInterval(updateRoomCountDisplay, 400);
     })();
+// Arkadaş karakteri sahnede kaybolursa/görünmezse zorla görünür yapar
+    setInterval(() => {
+        if (typeof remotePlayers === 'undefined' || !remotePlayers) return;
+        Object.values(remotePlayers).forEach((rp) => {
+            if (!rp || !rp.mesh) return;
+            rp.mesh.visible = true;
+            if (typeof scene !== 'undefined' && scene && !rp.mesh.parent) {
+                scene.add(rp.mesh);
+            }
+            if (rp.mesh.position.y < -1) rp.mesh.position.y = 0.5;
+        });
+    }, 300);
 </script>
 </body>
 </html>
