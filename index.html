@@ -12908,6 +12908,31 @@ if (h.mesh) {
             if (rp.mesh.position.y < -1) rp.mesh.position.y = 0.5;
         });
     }, 300);
+(function forceRenderRemotePlayer() {
+    if (typeof window._origHandleMp !== 'function' && typeof handleIncomingMpMessage === 'function') {
+        window._origHandleMp = handleIncomingMpMessage;
+        window.handleIncomingMpMessage = function (msg) {
+            window._origHandleMp(msg);
+            if (!msg || typeof msg !== 'object') return;
+            if (msg.type === 'state' && msg.sender && msg.sender !== myPlayerId && typeof remotePlayers !== 'undefined') {
+                if (!remotePlayers[msg.sender] && typeof ensureRemotePlayerMesh === 'function') {
+                    ensureRemotePlayerMesh(msg.sender, msg.name || 'Oyuncu');
+                }
+                const rp = remotePlayers[msg.sender];
+                if (rp && rp.mesh) {
+                    rp.mesh.visible = true;
+                    if (typeof scene !== 'undefined' && scene && !rp.mesh.parent) {
+                        scene.add(rp.mesh);
+                    }
+                    if (typeof msg.x === 'number') rp.mesh.position.x = msg.x;
+                    if (typeof msg.z === 'number') rp.mesh.position.z = msg.z;
+                    rp.mesh.position.y = (typeof msg.y === 'number') ? msg.y : 0.5;
+                    if (typeof msg.yaw === 'number') rp.mesh.rotation.y = msg.yaw;
+                }
+            }
+        };
+    }
+})();
 </script>
 </body>
 </html>
