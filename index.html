@@ -13294,6 +13294,12 @@ setInterval(() => {
 (function applyCharacterFaceShadowAndWalk() {
     function decorateCharacterMesh(mesh) {
         if (!mesh || !mesh.userData || mesh.userData._decoratedFaceShadow) return;
+        const isCarMode = (typeof gameMode !== 'undefined' && gameMode === 'bumper');
+        if (isCarMode) {
+            if (mesh.userData._faceGroup) mesh.userData._faceGroup.visible = false;
+            if (mesh.userData._groundShadow) mesh.userData._groundShadow.visible = false;
+            return;
+        }
         if (typeof THREE === 'undefined') return;
         mesh.userData._decoratedFaceShadow = true;
 
@@ -13687,9 +13693,7 @@ requestAnimationFrame(tick);
         // 2. Kendi arabanı her zaman zeminin üstünde tut
         if (typeof playerMesh !== 'undefined' && playerMesh && typeof getTerrainHeightAt === 'function') {
             const gY = getTerrainHeightAt(playerMesh.position.x, playerMesh.position.z);
-            if (playerMesh.position.y < gY + 0.05) {
-                playerMesh.position.y = gY + 0.08;
-            }
+            playerMesh.position.y = Math.max(gY + 0.35, 0.35);
         }
 
         // 3. Arkadaşının arabasını kendi ekranındaki zeminin üstünde tut (gömülmeyi %100 keser)
@@ -13697,7 +13701,7 @@ requestAnimationFrame(tick);
             Object.values(remotePlayers).forEach((rp) => {
                 if (!rp || !rp.mesh) return;
                 const gY = getTerrainHeightAt(rp.mesh.position.x, rp.mesh.position.z);
-                rp.mesh.position.y = Math.max(gY + 0.08, 0.12);
+                rp.mesh.position.y = Math.max(gY + 0.35, 0.35);
             });
         }
 
@@ -13706,9 +13710,7 @@ requestAnimationFrame(tick);
             bumperCars.forEach((bot) => {
                 if (!bot || !bot.mesh) return;
                 const gY = getTerrainHeightAt(bot.mesh.position.x, bot.mesh.position.z);
-                if (bot.mesh.position.y < gY + 0.05) {
-                    bot.mesh.position.y = gY + 0.08;
-                }
+                bot.mesh.position.y = Math.max(gY + 0.35, 0.35);
             });
         }
     }
