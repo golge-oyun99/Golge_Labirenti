@@ -13502,7 +13502,13 @@ setInterval(() => {
         if (typeof remotePlayers !== 'undefined' && remotePlayers) {
             Object.values(remotePlayers).forEach((rp) => {
                 if (!rp || !rp.mesh || !rp.mesh.position) return;
-                if (typeof rp.hp === 'number' && rp.hp <= 0) {
+                const isRpDead =
+                    (typeof rp.hp === 'number' && rp.hp <= 0) ||
+                    (typeof rp.health === 'number' && rp.health <= 0) ||
+                    rp.isDead === true ||
+                    rp.dead === true ||
+                    rp.alive === false;
+                if (isRpDead) {
                     dead.push(rp.mesh.position);
                 }
             });
@@ -13518,7 +13524,12 @@ setInterval(() => {
         if (typeof remotePlayers !== 'undefined' && remotePlayers) {
             Object.values(remotePlayers).forEach((rp) => {
                 if (!rp || !rp.mesh) return;
-                const isDead = (typeof rp.hp === 'number' && rp.hp <= 0);
+                const isDead =
+                    (typeof rp.hp === 'number' && rp.hp <= 0) ||
+                    (typeof rp.health === 'number' && rp.health <= 0) ||
+                    rp.isDead === true ||
+                    rp.dead === true ||
+                    rp.alive === false;
                 if (!rp.mesh.userData) rp.mesh.userData = {};
                 rp.mesh.userData._isDead = isDead;
 
