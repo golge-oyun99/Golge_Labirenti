@@ -13462,7 +13462,7 @@ setInterval(() => {
 
     requestAnimationFrame(tick);
 })();
-    (function keepEnemiesMovingWhenHostDies() {
+(function keepEnemiesMovingWhenHostDies() {
     // Her oyuncunun ölüp ölmediğini kesin olarak takip et
     const deadPlayerIds = new Set();
 
@@ -13474,7 +13474,7 @@ setInterval(() => {
         return false;
     }
 
-    // 1. Kendi ölümümüzü ağa kesin olarak bildir (arkadaşlarımızın ekranında da yere düşelim)
+    // 1. Kendi ölümümüzü ağa kesin olarak bildir
     let lastMyDeadState = false;
     setInterval(() => {
         const myHp = (typeof playerHP !== 'undefined') ? playerHP : 100;
@@ -13526,7 +13526,8 @@ setInterval(() => {
             }
             if (typeof getTerrainHeightAt === 'function') {
                 const gY = getTerrainHeightAt(mesh.position.x, mesh.position.z);
-                if (mesh.position.y > gY + 0.35) mesh.position.y = gY + 0.22;
+                // Toprağa gömülmemesi için +0.45 sabit yükseklik
+                mesh.position.y = gY + 0.45;
             }
         } else {
             if (mesh.userData._isDead) {
@@ -13569,13 +13570,13 @@ setInterval(() => {
         const dt = Math.min(0.05, Math.max(0.001, (now - lastTick) / 1000));
         lastTick = now;
 
-        // Kendi karakterimizi öldüysek yere yatır
+        // Kendi karakterimiz öldüyse yere yatır
         const myHp = (typeof playerHP !== 'undefined') ? playerHP : 100;
         if (typeof playerMesh !== 'undefined' && playerMesh) {
             setMeshDeadPose(playerMesh, myHp <= 0);
         }
 
-        // Arkadaşlarımız öldüyse yere yatır (titremeden)
+        // Arkadaşlarımız öldüyse yere yatır (gömülmeden ve titremeden)
         if (typeof remotePlayers !== 'undefined' && remotePlayers) {
             Object.keys(remotePlayers).forEach((pid) => {
                 const rp = remotePlayers[pid];
@@ -13585,11 +13586,19 @@ setInterval(() => {
             });
         }
 
-        // Yaratıkları her zaman en yakın CANLI oyuncuya yönelt
-        if (typeof enemies !== 'undefined' && Array.isArray(enemies)) {
+        // Yaratıkları (battleMonsters ve hunters) her zaman en yakın CANLI oyuncuya yönelt
+        const allEnemies = [];
+        if (typeof battleMonsters !== 'undefined' && Array.isArray(battleMonsters)) {
+            allEnemies.push(...battleMonsters);
+        }
+        if (typeof hunters !== 'undefined' && Array.isArray(hunters)) {
+            allEnemies.push(...hunters);
+        }
+
+        if (allEnemies.length > 0) {
             const aliveTargets = getAliveTargets();
             if (aliveTargets.length > 0) {
-                enemies.forEach((e) => {
+                allEnemies.forEach((e) => {
                     if (!e) return;
                     const hp = (typeof e.hp === 'number') ? e.hp : 1;
                     if (hp <= 0) return;
@@ -13613,6 +13622,12 @@ setInterval(() => {
                     const dx = closest.x - mesh.position.x;
                     const dz = closest.z - mesh.position.z;
                     const dist = Math.hypot(dx, dz);
+
+                    // Oyunun kendi AI'sı ölen oyuncuya kilitli kalmasın diye hedefi güncelle
+                    if (closest.isMe && typeof myPlayerId !== 'undefined') {
+                        if ('targetId' in e) e.targetId = myPlayerId;
+                        if ('target' in e && typeof player !== 'undefined') e.target = player;
+                    }
 
                     if (dist > 1.2) {
                         const moveX = dx / dist;
