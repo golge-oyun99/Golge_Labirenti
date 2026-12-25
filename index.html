@@ -13660,7 +13660,65 @@ function tick(now) {
 
 requestAnimationFrame(tick);
 
+})();
+// Hiçbir mevcut kodu silmeden:
+// 1. Online araba yarışında misafir oyuncunun kurucunun üstünde doğmasını engeller (yan yana doğarlar).
+// 2. Arabaların çöl kum tepelerinin altına gömülmesini engeller (her zaman zeminin üstünde gider).
+(function fixBumperCarSpawnAndGround() {
+    let offsetAppliedForSession = false;
 
+    function enforceGroundHeight() {
+        if (typeof gameMode === 'undefined' || gameMode !== 'bumper') {
+            offsetAppliedForSession = false;
+            return;
+        }
+
+        // 1. Misafir oyuncu doğduğunda kurucunun üstüne binmesin, sağa kaydır
+        const isMp = (typeof isMultiplayer !== 'undefined') && isMultiplayer;
+        const isHost = (typeof isRoomHost !== 'undefined') ? isRoomHost : true;
+        if (isMp && !isHost && !offsetAppliedForSession && typeof player !== 'undefined' && player) {
+            player.x += 5.5;
+            offsetAppliedForSession = true;
+            if (typeof playerMesh !== 'undefined' && playerMesh) {
+                playerMesh.position.x = player.x;
+            }
+        }
+
+        // 2. Kendi arabanı her zaman zeminin üstünde tut
+        if (typeof playerMesh !== 'undefined' && playerMesh && typeof getTerrainHeightAt === 'function') {
+            const gY = getTerrainHeightAt(playerMesh.position.x, playerMesh.position.z);
+            if (playerMesh.position.y < gY + 0.05) {
+                playerMesh.position.y = gY + 0.08;
+            }
+        }
+
+        // 3. Arkadaşının arabasını kendi ekranındaki zeminin üstünde tut (gömülmeyi %100 keser)
+        if (typeof remotePlayers !== 'undefined' && remotePlayers && typeof getTerrainHeightAt === 'function') {
+            Object.values(remotePlayers).forEach((rp) => {
+                if (!rp || !rp.mesh) return;
+                const gY = getTerrainHeightAt(rp.mesh.position.x, rp.mesh.position.z);
+                rp.mesh.position.y = Math.max(gY + 0.08, 0.12);
+            });
+        }
+
+        // 4. Bot arabalarını da zeminin üstünde tut
+        if (typeof bumperCars !== 'undefined' && Array.isArray(bumperCars) && typeof getTerrainHeightAt === 'function') {
+            bumperCars.forEach((bot) => {
+                if (!bot || !bot.mesh) return;
+                const gY = getTerrainHeightAt(bot.mesh.position.x, bot.mesh.position.z);
+                if (bot.mesh.position.y < gY + 0.05) {
+                    bot.mesh.position.y = gY + 0.08;
+                }
+            });
+        }
+    }
+
+    function loop() {
+        enforceGroundHeight();
+        requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
 })();
 </script>
 </body>
