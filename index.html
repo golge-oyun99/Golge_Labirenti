@@ -9040,10 +9040,12 @@ if (msg.type === 'level_change' && typeof msg.level === 'number' && msg.level !=
                 ? 0.12
                 : Math.max(0.5, localGroundY + 0.5);
 
-            rp.mesh.position.x += (msg.x - rp.mesh.position.x) * 0.55;
-            if (gameMode !== 'bumper') rp.mesh.position.y += (targetY - rp.mesh.position.y) * 0.55;
-            rp.mesh.position.z += (msg.z - rp.mesh.position.z) * 0.55;
-            rp.mesh.rotation.y = msg.yaw;
+            if (gameMode !== 'bumper') {
+    rp.mesh.position.x += (msg.x - rp.mesh.position.x) * 0.55;
+    rp.mesh.position.y += (targetY - rp.mesh.position.y) * 0.55;
+    rp.mesh.position.z += (msg.z - rp.mesh.position.z) * 0.55;
+    rp.mesh.rotation.y = msg.yaw;
+}
             rp.hp = msg.hp !== undefined ? msg.hp : 100;
 
             const movedDist = Math.hypot(msg.x - (rp.prevX || msg.x), msg.z - (rp.prevZ || msg.z));
