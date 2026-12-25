@@ -13217,6 +13217,71 @@ if (h.mesh) {
 
     setInterval(ensureDeleteButton, 500);
 })();
+// Hiçbir mevcut fonksiyonu silmeden oda kişi sayısını (hud-players) kesin olarak güncel tutar
+    (function keepRoomPlayerCountSynced() {
+        const activePeers = new Map();
+
+        // Gelen her multiplayer mesajında göndereni aktif listeye ekle
+        if (typeof handleIncomingMpMessage === 'function' && !window._hudCountWrapped) {
+            const origHandler = handleIncomingMpMessage;
+            window._hudCountWrapped = true;
+            window.handleIncomingMpMessage = function (msg) {
+                try {
+                    if (msg && typeof msg === 'object') {
+                        const pid = msg.sender || msg.id || msg.peerId;
+                        if (pid && (typeof myPlayerId === 'undefined' || pid !== myPlayerId)) {
+                            activePeers.set(pid, Date.now());
+
+                            // Arkadaşın karakteri görünmüyorsa oluştur, sahneye ekle ve görünür yap
+                            if (typeof remotePlayers !== 'undefined' && remotePlayers) {
+                                if (!remotePlayers[pid] && typeof ensureRemotePlayerMesh === 'function') {
+                                    ensureRemotePlayerMesh(pid, msg.name || 'Oyuncu');
+                                }
+                                const rp = remotePlayers[pid];
+                                if (rp && rp.mesh) {
+                                    rp.mesh.visible = true;
+                                    if (typeof scene !== 'undefined' && scene && !rp.mesh.parent) {
+                                        scene.add(rp.mesh);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } catch (e) {}
+                return origHandler.apply(this, arguments);
+            };
+        }
+
+        function updateRoomCountDisplay() {
+            const hudP = document.getElementById('hud-players');
+            if (!hudP) return;
+
+            const now = Date.now();
+            // 15 saniyedir mesaj göndermeyen eski oyuncuları temizle
+            for (const [pid, ts] of activePeers.entries()) {
+                if (now - ts > 15000) activePeers.delete(pid);
+            }
+
+            let remoteCount = 0;
+            if (typeof remotePlayers !== 'undefined' && remotePlayers) {
+                remoteCount = Object.keys(remotePlayers).length;
+            }
+
+            let peerCount = 0;
+            if (typeof peerConnections !== 'undefined' && peerConnections) {
+                peerCount = Object.values(peerConnections).filter((c) => c && c.open).length;
+            }
+
+            const total = Math.max(1, Math.max(remoteCount, peerCount, activePeers.size) + 1);
+            if (hudP.textContent !== String(total)) {
+                hudP.textContent = String(total);
+            }
+        }
+
+        // Her 250 ms'de bir sayıyı güncelle
+        setInterval(updateRoomCountDisplay, 250);
+    })();
+// ... existing code ...
 </script>
 </body>
 </html>
