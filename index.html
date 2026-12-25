@@ -13874,15 +13874,12 @@ requestAnimationFrame(tick);
         const x = mesh.position.x;
         const z = mesh.position.z;
         const gY = getTerrainHeightAt(x, z);
-        mesh.position.y = Math.max(gY + 0.45, 0.45);
+        const targetY = Math.max(gY + 0.45, 0.45);
+        // Anında fırlatmak yerine yumuşakça zemine oturt (zıplamayı %100 keser)
+        mesh.position.y += (targetY - mesh.position.y) * 0.35;
 
-        // Yokuşta gömülmeyi/havada kalmayı bitirmek için arabanın ön-arka eğimini (pitch) zemine uydur
-        const yaw = mesh.rotation.y || 0;
-        const fx = Math.sin(yaw);
-        const fz = Math.cos(yaw);
-        const yFront = getTerrainHeightAt(x + fx * 1.1, z + fz * 1.1);
-        const yBack = getTerrainHeightAt(x - fx * 1.1, z - fz * 1.1);
-        mesh.rotation.x = Math.atan2(yBack - yFront, 2.2);
+        // Ani eğim (pitch) sıçramasını kes
+        mesh.rotation.x *= 0.85;
         mesh.rotation.z = 0;
     }
 
@@ -13892,15 +13889,20 @@ requestAnimationFrame(tick);
             return;
         }
 
-        // 1. Misafir oyuncu için başlangıçta bir kez yan yana doğma kaydırması
+        // 1. Misafir oyuncu için hem player.x hem playerMesh.position.x değerini birlikte kaydır (yan yana başlarlar)
         const isMp = (typeof isMultiplayer !== 'undefined') ? isMultiplayer : false;
         const isHost = (typeof isRoomHost !== 'undefined') ? isRoomHost : true;
-        if (isMp && !isHost && !offsetAppliedForSession && typeof playerMesh !== 'undefined' && playerMesh) {
-            playerMesh.position.x += 4.5;
+        if (isMp && !isHost && !offsetAppliedForSession) {
+            if (typeof player !== 'undefined' && player && typeof player.x === 'number') {
+                player.x += 4.5;
+            }
+            if (typeof playerMesh !== 'undefined' && playerMesh) {
+                playerMesh.position.x += 4.5;
+            }
             offsetAppliedForSession = true;
         }
 
-        // 2. Kendi arabanı zemine ve eğime oturt
+        // 2. Kendi arabanı zemine oturt
         if (typeof playerMesh !== 'undefined' && playerMesh) {
             alignMeshToGround(playerMesh);
         }
