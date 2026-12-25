@@ -6964,7 +6964,7 @@ Math.random = _origMathRandom;
             playerMesh = createRealisticCarMesh(myCar, true);
             scene.add(playerMesh);
 
-            player.x = sideBySideLanes[2];
+            player.x = (isMultiplayer && !isRoomHost) ? sideBySideLanes[2] + 4.5 : sideBySideLanes[2];
             player.z = -162;
             player.yaw = 0;
             player.pitch = 0.08;
@@ -7260,7 +7260,7 @@ Math.random = _origMathRandom;
         playerMesh = createRealisticCarMesh(myCar, true);
         scene.add(playerMesh);
 
-        player.x = startCorners[0].x;
+        player.x = (isMultiplayer && !isRoomHost) ? startCorners[0].x + 4.5 : startCorners[0].x;
         player.z = startCorners[0].z;
         player.yaw = Math.PI;
         player.pitch = 0.08;
@@ -12924,10 +12924,12 @@ if (h.mesh) {
                     if (typeof scene !== 'undefined' && scene && !rp.mesh.parent) {
                         scene.add(rp.mesh);
                     }
-                    if (typeof msg.x === 'number') rp.mesh.position.x = msg.x;
-                    if (typeof msg.z === 'number') rp.mesh.position.z = msg.z;
-                    rp.mesh.position.y = (typeof msg.y === 'number') ? msg.y : 0.5;
-                    if (typeof msg.yaw === 'number') rp.mesh.rotation.y = msg.yaw;
+                    if (typeof gameMode === 'undefined' || gameMode !== 'bumper') {
+                        if (typeof msg.x === 'number') rp.mesh.position.x = msg.x;
+                        if (typeof msg.z === 'number') rp.mesh.position.z = msg.z;
+                        rp.mesh.position.y = (typeof msg.y === 'number') ? msg.y : 0.5;
+                        if (typeof msg.yaw === 'number') rp.mesh.rotation.y = msg.yaw;
+                    }
                 }
             }
         };
