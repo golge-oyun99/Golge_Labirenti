@@ -12831,8 +12831,6 @@ if (h.mesh) {
 
         setInterval(hideSoloMazeControls, 800);
     })();
-// ... existing code ...
-// ... existing code ...
     window.addEventListener('beforeunload', () => announceLobbyPresence(false));
     requestAnimationFrame(animate);
 
@@ -13690,31 +13688,36 @@ requestAnimationFrame(tick);
             }
         }
 
-        // 2. Kendi arabanı yumuşakça zeminin üstünde tut
+        // 2. Kendi arabanı sadece zeminin ALTINA girerse yukarı kaldır (savaşmayı ve zıplamayı keser)
         if (typeof playerMesh !== 'undefined' && playerMesh && typeof getTerrainHeightAt === 'function') {
             const gY = getTerrainHeightAt(playerMesh.position.x, playerMesh.position.z);
-            const targetY = Math.max(gY + 0.35, 0.35);
-            playerMesh.position.y = targetY;
+            const minGroundY = Math.max(gY + 0.35, 0.35);
+            if (playerMesh.position.y < minGroundY) {
+                playerMesh.position.y = minGroundY;
+            }
         }
 
-        // 3. Arkadaşının arabasını doğrudan zeminin üstünde tut (zıplamayı %100 keser)
+        // 3. Arkadaşının arabasını sadece zeminin ALTINA girerse yukarı kaldır (zıplamayı %100 keser)
         if (typeof remotePlayers !== 'undefined' && remotePlayers && typeof getTerrainHeightAt === 'function') {
             Object.values(remotePlayers).forEach((rp) => {
                 if (!rp || !rp.mesh) return;
                 const gY = getTerrainHeightAt(rp.mesh.position.x, rp.mesh.position.z);
-                const targetY = Math.max(gY + 0.55, 0.55);
-
-                rp.mesh.position.y = targetY;
+                const minGroundY = Math.max(gY + 0.45, 0.45);
+                if (rp.mesh.position.y < minGroundY) {
+                    rp.mesh.position.y = minGroundY;
+                }
             });
         }
 
-        // 4. Bot arabalarını da doğrudan zeminin üstünde tut
+        // 4. Bot arabalarını da sadece zeminin ALTINA girerse yukarı kaldır
         if (typeof bumperCars !== 'undefined' && Array.isArray(bumperCars) && typeof getTerrainHeightAt === 'function') {
             bumperCars.forEach((bot) => {
                 if (!bot || !bot.mesh) return;
                 const gY = getTerrainHeightAt(bot.mesh.position.x, bot.mesh.position.z);
-                const targetY = Math.max(gY + 0.55, 0.55);
-                bot.mesh.position.y = targetY;
+                const minGroundY = Math.max(gY + 0.45, 0.45);
+                if (bot.mesh.position.y < minGroundY) {
+                    bot.mesh.position.y = minGroundY;
+                }
             });
         }
     }
