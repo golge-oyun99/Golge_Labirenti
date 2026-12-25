@@ -13030,7 +13030,7 @@ if (h.mesh) {
                 const lerpSpeed = 0.22;
                 rp.mesh.position.x += dx * lerpSpeed;
                 rp.mesh.position.z += dz * lerpSpeed;
-                const targetY = Math.max(0.5, typeof t.y === 'number' ? t.y : 0.5);
+                const targetY = (typeof t.y === 'number') ? t.y : rp.mesh.position.y;
                 rp.mesh.position.y += (targetY - rp.mesh.position.y) * lerpSpeed;
 
                 // Dönüş açısını yumuşakça eşitle (en kısa yoldan)
