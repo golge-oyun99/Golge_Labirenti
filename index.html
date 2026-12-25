@@ -13313,7 +13313,7 @@ setInterval(() => {
 
         // 2. Karakterin yüzü (gerçekçi insan yüzü oranları)
         const faceGroup = new THREE.Group();
-        faceGroup.position.set(0, 1.48, 0.24);
+        faceGroup.position.set(0, 1.48, 0.31);
 
         // Göz akı (sclera)
         const scleraGeo = new THREE.SphereGeometry(0.052, 16, 16);
@@ -13459,6 +13459,8 @@ setInterval(() => {
 
         requestAnimationFrame(tick);
     }
+
+    requestAnimationFrame(tick);
 })();
 // Hiçbir mevcut kodu silmeden:
 // 1. Ölen oyuncu (sen veya arkadaşın/kurucu) yere düşer (titremeden yan yatar)
@@ -13574,21 +13576,20 @@ setInterval(() => {
                     const dz = closest.z - mesh.position.z;
                     const dist = Math.hypot(dx, dz);
 
-                    // Ölen kurucuya/oyuncuya çok yakınsa (12 birimden azsa) önce ondan uzaklaş
-                    let moveX = dx;
-                    let moveZ = dz;
-                    const deadPos = deadPositions[0];
-                    const distDead = Math.hypot(mesh.position.x - deadPos.x, mesh.position.z - deadPos.z);
-                    if (distDead < 12 && distDead > 0.001) {
-                        moveX = (mesh.position.x - deadPos.x) / distDead;
-                        moveZ = (mesh.position.z - deadPos.z) / distDead;
-                    } else if (dist > 0.001) {
+                    // Doğrudan en yakın canlı oyuncuya (sana) yönel
+                    let moveX = 0;
+                    let moveZ = 0;
+                    if (dist > 0.001) {
                         moveX = dx / dist;
                         moveZ = dz / dist;
                     }
 
+                    // Oyunun kendi hedef değişkenleri varsa canlı oyuncuya çevir
+                    if ('target' in e) e.target = closest;
+                    if ('targetPos' in e) e.targetPos = closest;
+
                     // Yaratığı hayatta kalan oyuncuya doğru döndür ve yürüt
-                    if (dist > 1.2 || distDead < 12) {
+                    if (dist > 1.2) {
                         const speed = (typeof e.speed === 'number' && e.speed > 0) ? e.speed : 3.2;
                         mesh.position.x += moveX * speed * dt;
                         mesh.position.z += moveZ * speed * dt;
@@ -13608,6 +13609,8 @@ setInterval(() => {
 
         requestAnimationFrame(tickEnemies);
     }
+
+    requestAnimationFrame(tickEnemies);
 })();
 </script>
 </body>
