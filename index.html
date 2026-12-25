@@ -13694,26 +13694,27 @@ requestAnimationFrame(tick);
         if (typeof playerMesh !== 'undefined' && playerMesh && typeof getTerrainHeightAt === 'function') {
             const gY = getTerrainHeightAt(playerMesh.position.x, playerMesh.position.z);
             const targetY = Math.max(gY + 0.35, 0.35);
-            playerMesh.position.y += (targetY - playerMesh.position.y) * 0.25;
+            playerMesh.position.y = targetY;
         }
 
-        // 3. Arkadaşının arabasını yumuşakça zeminin üstünde tut (zıplamayı %100 keser)
+        // 3. Arkadaşının arabasını doğrudan zeminin üstünde tut (zıplamayı %100 keser)
         if (typeof remotePlayers !== 'undefined' && remotePlayers && typeof getTerrainHeightAt === 'function') {
             Object.values(remotePlayers).forEach((rp) => {
                 if (!rp || !rp.mesh) return;
                 const gY = getTerrainHeightAt(rp.mesh.position.x, rp.mesh.position.z);
-                const targetY = Math.max(gY + 0.35, 0.35);
-                rp.mesh.position.y += (targetY - rp.mesh.position.y) * 0.25;
+                const targetY = Math.max(gY + 0.55, 0.55);
+
+                rp.mesh.position.y = targetY;
             });
         }
 
-        // 4. Bot arabalarını da yumuşakça zeminin üstünde tut
+        // 4. Bot arabalarını da doğrudan zeminin üstünde tut
         if (typeof bumperCars !== 'undefined' && Array.isArray(bumperCars) && typeof getTerrainHeightAt === 'function') {
             bumperCars.forEach((bot) => {
                 if (!bot || !bot.mesh) return;
                 const gY = getTerrainHeightAt(bot.mesh.position.x, bot.mesh.position.z);
-                const targetY = Math.max(gY + 0.35, 0.35);
-                bot.mesh.position.y += (targetY - bot.mesh.position.y) * 0.25;
+                const targetY = Math.max(gY + 0.55, 0.55);
+                bot.mesh.position.y = targetY;
             });
         }
     }
