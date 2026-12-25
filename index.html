@@ -9041,7 +9041,7 @@ if (msg.type === 'level_change' && typeof msg.level === 'number' && msg.level !=
                 : Math.max(0.5, localGroundY + 0.5);
 
             rp.mesh.position.x += (msg.x - rp.mesh.position.x) * 0.55;
-            rp.mesh.position.y += (targetY - rp.mesh.position.y) * 0.55;
+            if (gameMode !== 'bumper') rp.mesh.position.y += (targetY - rp.mesh.position.y) * 0.55;
             rp.mesh.position.z += (msg.z - rp.mesh.position.z) * 0.55;
             rp.mesh.rotation.y = msg.yaw;
             rp.hp = msg.hp !== undefined ? msg.hp : 100;
@@ -13669,7 +13669,7 @@ requestAnimationFrame(tick);
 })();
 // Hiçbir mevcut kodu silmeden:
 // 1. Online araba yarışında misafir oyuncunun kurucunun üstünde doğmasını engeller (yan yana doğarlar).
-// 2. Arabaların çöl kum tepelerinin altına gömülmesini engeller (her zaman zeminin üstünde gider).
+// 2. Arabaların çöl kum tepelerinin altına gömülmesini ve zıplamasını engeller (yumuşak Y hizalama).
 (function fixBumperCarSpawnAndGround() {
     let offsetAppliedForSession = false;
 
@@ -13690,27 +13690,30 @@ requestAnimationFrame(tick);
             }
         }
 
-        // 2. Kendi arabanı her zaman zeminin üstünde tut
+        // 2. Kendi arabanı yumuşakça zeminin üstünde tut
         if (typeof playerMesh !== 'undefined' && playerMesh && typeof getTerrainHeightAt === 'function') {
             const gY = getTerrainHeightAt(playerMesh.position.x, playerMesh.position.z);
-            playerMesh.position.y = Math.max(gY + 0.35, 0.35);
+            const targetY = Math.max(gY + 0.35, 0.35);
+            playerMesh.position.y += (targetY - playerMesh.position.y) * 0.25;
         }
 
-        // 3. Arkadaşının arabasını kendi ekranındaki zeminin üstünde tut (gömülmeyi %100 keser)
+        // 3. Arkadaşının arabasını yumuşakça zeminin üstünde tut (zıplamayı %100 keser)
         if (typeof remotePlayers !== 'undefined' && remotePlayers && typeof getTerrainHeightAt === 'function') {
             Object.values(remotePlayers).forEach((rp) => {
                 if (!rp || !rp.mesh) return;
                 const gY = getTerrainHeightAt(rp.mesh.position.x, rp.mesh.position.z);
-                rp.mesh.position.y = Math.max(gY + 0.35, 0.35);
+                const targetY = Math.max(gY + 0.35, 0.35);
+                rp.mesh.position.y += (targetY - rp.mesh.position.y) * 0.25;
             });
         }
 
-        // 4. Bot arabalarını da zeminin üstünde tut
+        // 4. Bot arabalarını da yumuşakça zeminin üstünde tut
         if (typeof bumperCars !== 'undefined' && Array.isArray(bumperCars) && typeof getTerrainHeightAt === 'function') {
             bumperCars.forEach((bot) => {
                 if (!bot || !bot.mesh) return;
                 const gY = getTerrainHeightAt(bot.mesh.position.x, bot.mesh.position.z);
-                bot.mesh.position.y = Math.max(gY + 0.35, 0.35);
+                const targetY = Math.max(gY + 0.35, 0.35);
+                bot.mesh.position.y += (targetY - bot.mesh.position.y) * 0.25;
             });
         }
     }
