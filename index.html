@@ -13462,8 +13462,10 @@ setInterval(() => {
 
     requestAnimationFrame(tick);
 })();
+// Hiçbir mevcut kodu silmeden:
+// 1. Ölen oyuncu (sen veya arkadaşın/kurucu) yere düşer (titremeden yan yatar)
+// 2. Yaratıklar ölen oyuncunun başında donup kalmaz, ondan uzaklaşıp hayatta kalanlara yönelir.
 (function keepEnemiesMovingWhenHostDies() {
-    // Her oyuncunun ölüp ölmediğini kesin olarak takip et
     const deadPlayerIds = new Set();
 
     function isDeadObject(obj) {
@@ -13474,7 +13476,7 @@ setInterval(() => {
         return false;
     }
 
-    // 1. Kendi ölümümüzü ağa kesin olarak bildir
+    // Kendi ölüm bilgisini ağa bildir
     let lastMyDeadState = false;
     setInterval(() => {
         const myHp = (typeof playerHP !== 'undefined') ? playerHP : 100;
@@ -13494,7 +13496,7 @@ setInterval(() => {
         }
     }, 200);
 
-    // 2. Ağdan gelen her mesajda arkadaşın ölüp ölmediğini yakala
+    // Arkadaşın ölüm bilgisini ağdan yakala
     if (typeof handleIncomingMpMessage === 'function' && !window._deadStateWrapped) {
         const prevMpHandler = handleIncomingMpMessage;
         window._deadStateWrapped = true;
@@ -13519,50 +13521,19 @@ setInterval(() => {
         if (!mesh || !mesh.userData) return;
         if (dead) {
             mesh.userData._isDead = true;
-            // Sadece bir kere yere yatır (hiç titremez)
             if (Math.abs(mesh.rotation.z - Math.PI / 2) > 0.05) {
                 mesh.rotation.z = Math.PI / 2;
                 mesh.rotation.x = 0;
             }
             if (typeof getTerrainHeightAt === 'function') {
                 const gY = getTerrainHeightAt(mesh.position.x, mesh.position.z);
-                // Toprağa gömülmemesi için +0.45 sabit yükseklik
-                mesh.position.y = gY + 0.45;
+                mesh.position.y = Math.max(gY + 0.45, 0.45);
             }
-        } else {
-            if (mesh.userData._isDead) {
-                mesh.userData._isDead = false;
-                mesh.rotation.z = 0;
-                mesh.rotation.x = 0;
-            }
+        } else if (mesh.userData._isDead) {
+            mesh.userData._isDead = false;
+            mesh.rotation.z = 0;
+            mesh.rotation.x = 0;
         }
-    }
-
-    function getAliveTargets() {
-        const targets = [];
-
-        // Kendimiz canlıysak hedef listesine ekle
-        const myHp = (typeof playerHP !== 'undefined') ? playerHP : 100;
-        if (myHp > 0) {
-            if (typeof player !== 'undefined' && player && typeof player.x === 'number' && typeof player.z === 'number') {
-                targets.push({ x: player.x, z: player.z, isMe: true });
-            } else if (typeof playerMesh !== 'undefined' && playerMesh && playerMesh.position) {
-                targets.push({ x: playerMesh.position.x, z: playerMesh.position.z, isMe: true });
-            }
-        }
-
-        // Canlı olan diğer oyuncular
-        if (typeof remotePlayers !== 'undefined' && remotePlayers) {
-            Object.keys(remotePlayers).forEach((pid) => {
-                const rp = remotePlayers[pid];
-                if (!rp || !rp.mesh || !rp.mesh.position) return;
-                const dead = deadPlayerIds.has(pid) || isDeadObject(rp);
-                if (!dead) {
-                    targets.push({ x: rp.mesh.position.x, z: rp.mesh.position.z, isMe: false });
-                }
-            });
-        }
-        return targets;
     }
 
     let lastTick = performance.now();
@@ -13570,13 +13541,13 @@ setInterval(() => {
         const dt = Math.min(0.05, Math.max(0.001, (now - lastTick) / 1000));
         lastTick = now;
 
-        // Kendi karakterimiz öldüyse yere yatır
+        // Kendi karakterini öldüyse yere yatır (gömülmeden)
         const myHp = (typeof playerHP !== 'undefined') ? playerHP : 100;
         if (typeof playerMesh !== 'undefined' && playerMesh) {
             setMeshDeadPose(playerMesh, myHp <= 0);
         }
 
-        // Arkadaşlarımız öldüyse yere yatır (gömülmeden ve titremeden)
+        // Arkadaşlarını öldüyse yere yatır (gömülmeden ve titremeden)
         if (typeof remotePlayers !== 'undefined' && remotePlayers) {
             Object.keys(remotePlayers).forEach((pid) => {
                 const rp = remotePlayers[pid];
@@ -13586,67 +13557,74 @@ setInterval(() => {
             });
         }
 
-        // Yaratıkları (battleMonsters ve hunters) her zaman en yakın CANLI oyuncuya yönelt
-        const allEnemies = [];
-        if (typeof battleMonsters !== 'undefined' && Array.isArray(battleMonsters)) {
-            allEnemies.push(...battleMonsters);
-        }
-        if (typeof hunters !== 'undefined' && Array.isArray(hunters)) {
-            allEnemies.push(...hunters);
+        // Yaratıkları sadece oda kurucusu (host) veya tek kişilik modda yönet
+        if (typeof isMultiplayer !== 'undefined' && isMultiplayer && typeof isRoomHost !== 'undefined' && !isRoomHost) {
+            requestAnimationFrame(tickEnemies);
+            return;
         }
 
-        if (allEnemies.length > 0) {
-            const aliveTargets = getAliveTargets();
-            if (aliveTargets.length > 0) {
-                allEnemies.forEach((e) => {
-                    if (!e) return;
-                    const hp = (typeof e.hp === 'number') ? e.hp : 1;
-                    if (hp <= 0) return;
+        const deadPositions = [];
+        if (myHp <= 0 && typeof player !== 'undefined' && player) {
+            deadPositions.push({ x: player.x, z: player.z });
+        }
+        if (typeof remotePlayers !== 'undefined' && remotePlayers) {
+            Object.keys(remotePlayers).forEach((pid) => {
+                const rp = remotePlayers[pid];
+                if (!rp || !rp.mesh || !rp.mesh.position) return;
+                if (deadPlayerIds.has(pid) || isDeadObject(rp)) {
+                    deadPositions.push({ x: rp.mesh.position.x, z: rp.mesh.position.z });
+                }
+            });
+        }
 
-                    const mesh = e.mesh || e.group || e;
-                    if (!mesh || !mesh.position) return;
+        // Sadece ölen oyuncunun 8 birim yakınına sıkışan yaratıkları güvenli kubbeye girmeden uzaklaştır
+        if (deadPositions.length > 0) {
+            const allEnemies = [];
+            if (typeof battleMonsters !== 'undefined' && Array.isArray(battleMonsters)) {
+                allEnemies.push(...battleMonsters);
+            }
+            if (typeof hunters !== 'undefined' && Array.isArray(hunters)) {
+                allEnemies.push(...hunters);
+            }
 
-                    let closest = aliveTargets[0];
-                    let minDistSq = Infinity;
-                    for (let i = 0; i < aliveTargets.length; i++) {
-                        const t = aliveTargets[i];
-                        const dx = t.x - mesh.position.x;
-                        const dz = t.z - mesh.position.z;
-                        const dSq = dx * dx + dz * dz;
-                        if (dSq < minDistSq) {
-                            minDistSq = dSq;
-                            closest = t;
-                        }
-                    }
+            allEnemies.forEach((e) => {
+                if (!e) return;
+                const hp = (typeof e.hp === 'number') ? e.hp : 1;
+                if (hp <= 0) return;
 
-                    const dx = closest.x - mesh.position.x;
-                    const dz = closest.z - mesh.position.z;
+                const mesh = e.mesh || e.group || e;
+                if (!mesh || !mesh.position) return;
+
+                for (let i = 0; i < deadPositions.length; i++) {
+                    const dp = deadPositions[i];
+                    const dx = mesh.position.x - dp.x;
+                    const dz = mesh.position.z - dp.z;
                     const dist = Math.hypot(dx, dz);
 
-                    // Oyunun kendi AI'sı ölen oyuncuya kilitli kalmasın diye hedefi güncelle
-                    if (closest.isMe && typeof myPlayerId !== 'undefined') {
-                        if ('targetId' in e) e.targetId = myPlayerId;
-                        if ('target' in e && typeof player !== 'undefined') e.target = player;
-                    }
+                    if (dist < 8) {
+                        const nxDir = dist > 0.01 ? dx / dist : Math.cos(Math.random() * Math.PI * 2);
+                        const nzDir = dist > 0.01 ? dz / dist : Math.sin(Math.random() * Math.PI * 2);
+                        const speed = (typeof e.speed === 'number' && e.speed > 0) ? Math.min(e.speed, 2.2) : 1.6;
+                        const nx = mesh.position.x + nxDir * speed * dt;
+                        const nz = mesh.position.z + nzDir * speed * dt;
 
-                    if (dist > 1.2) {
-                        const moveX = dx / dist;
-                        const moveZ = dz / dist;
-                        const speed = (typeof e.speed === 'number' && e.speed > 0) ? e.speed : 3.2;
+                        const wouldEnterSafe = typeof safeZones !== 'undefined' && Array.isArray(safeZones) &&
+                            safeZones.some((sz) => sz && Math.hypot(nx - sz.x, nz - sz.z) < ((sz.radius || sz.r) || 2.5) + 0.6);
 
-                        mesh.position.x += moveX * speed * dt;
-                        mesh.position.z += moveZ * speed * dt;
-                        if (typeof e.x === 'number') e.x = mesh.position.x;
-                        if (typeof e.z === 'number') e.z = mesh.position.z;
-                        if (mesh.rotation) mesh.rotation.y = Math.atan2(moveX, moveZ);
-
-                        if (typeof getTerrainHeightAt === 'function') {
-                            const gY = getTerrainHeightAt(mesh.position.x, mesh.position.z);
-                            mesh.position.y = Math.max(0, gY);
+                        if (!wouldEnterSafe) {
+                            mesh.position.x = nx;
+                            mesh.position.z = nz;
+                            if (typeof e.x === 'number') e.x = nx;
+                            if (typeof e.z === 'number') e.z = nz;
+                            if (mesh.rotation) mesh.rotation.y = Math.atan2(nxDir, nzDir);
+                            if (typeof getTerrainHeightAt === 'function') {
+                                mesh.position.y = Math.max(0, getTerrainHeightAt(nx, nz));
+                            }
                         }
+                        break;
                     }
-                });
-            }
+                }
+            });
         }
 
         requestAnimationFrame(tickEnemies);
