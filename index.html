@@ -13030,7 +13030,8 @@ if (h.mesh) {
                 const lerpSpeed = 0.22;
                 rp.mesh.position.x += dx * lerpSpeed;
                 rp.mesh.position.z += dz * lerpSpeed;
-                rp.mesh.position.y += (t.y - rp.mesh.position.y) * lerpSpeed;
+                const targetY = Math.max(0.5, typeof t.y === 'number' ? t.y : 0.5);
+                rp.mesh.position.y += (targetY - rp.mesh.position.y) * lerpSpeed;
 
                 // Dönüş açısını yumuşakça eşitle (en kısa yoldan)
                 let diffYaw = t.yaw - rp.mesh.rotation.y;
@@ -13204,9 +13205,9 @@ if (h.mesh) {
             btn.addEventListener('click', () => deleteCurrentCharacter(btn));
             document.body.appendChild(btn);
         }
-        const txt = (document.body ? (document.body.textContent || document.body.innerText) : '').toLowerCase();
-        const isInGame = txt.includes('fare sürükle') || txt.includes('bakış') || txt.includes('şarjör') || txt.includes('yürü / sür');
-        btn.style.display = isInGame ? 'none' : 'inline-flex';
+        const visibleTxt = (document.body && document.body.innerText ? document.body.innerText : '').toLowerCase();
+        const isLobby = visibleTxt.includes('oyuncu hesabı') || visibleTxt.includes('yeni kayıt') || visibleTxt.includes('kayıt ol');
+        btn.style.display = isLobby ? 'inline-flex' : 'none';
     }
 
     if (document.readyState === 'loading') {
@@ -13281,7 +13282,17 @@ if (h.mesh) {
         // Her 250 ms'de bir sayıyı güncelle
         setInterval(updateRoomCountDisplay, 250);
     })();
-// ... existing code ...
+setInterval(() => {
+    if (typeof enemies !== 'undefined' && Array.isArray(enemies)) {
+        enemies.forEach((e) => {
+            const m = e && (e.mesh || e);
+            if (m && m.userData) {
+                if (m.userData.hpBg) m.userData.hpBg.visible = false;
+                if (m.userData.hpFill) m.userData.hpFill.visible = false;
+            }
+        });
+    }
+}, 100);
 </script>
 </body>
 </html>
