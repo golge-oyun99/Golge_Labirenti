@@ -13291,6 +13291,176 @@ setInterval(() => {
         });
     }
 }, 100);
+(function applyCharacterFaceShadowAndWalk() {
+    function decorateCharacterMesh(mesh) {
+        if (!mesh || !mesh.userData || mesh.userData._decoratedFaceShadow) return;
+        if (typeof THREE === 'undefined') return;
+        mesh.userData._decoratedFaceShadow = true;
+
+        // 1. Yere düşen yumuşak gölge
+        const shadowGeo = new THREE.CircleGeometry(0.55, 24);
+        const shadowMat = new THREE.MeshBasicMaterial({
+            color: 0x000000,
+            transparent: true,
+            opacity: 0.35,
+            depthWrite: false
+        });
+        const shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
+        shadowMesh.rotation.x = -Math.PI / 2;
+        shadowMesh.position.y = 0.03;
+        mesh.add(shadowMesh);
+        mesh.userData._groundShadow = shadowMesh;
+
+        // 2. Karakterin yüzü ( 🥺 tatlı-mahcup ifade: daha kibar ve küçük gözler + minik kaşlar + allık + büzülmüş küçük ağız)
+        const faceGroup = new THREE.Group();
+        // Eğer karakterin kafası biraz daha yukarıda veya aşağıdaysa buradaki Y (1.35) veya Z (0.38) ile oynayabilirsin
+        faceGroup.position.set(0, 1.35, 0.38);
+
+        // Daha küçük, kibar ve yuvarlak koyu gözler
+        const eyeGeo = new THREE.SphereGeometry(0.06, 16, 16);
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+
+        const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+        leftEye.position.set(-0.13, 0.03, 0);
+        leftEye.scale.set(1, 1.05, 0.85);
+        faceGroup.add(leftEye);
+
+        const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+        rightEye.position.set(0.13, 0.03, 0);
+        rightEye.scale.set(1, 1.05, 0.85);
+        faceGroup.add(rightEye);
+
+        // Gözlere 🥺 nemli ve parlak bakış veren küçük beyaz parıltılar
+        const bigShineGeo = new THREE.SphereGeometry(0.022, 10, 10);
+        const midShineGeo = new THREE.SphereGeometry(0.011, 8, 8);
+        const tinyShineGeo = new THREE.SphereGeometry(0.008, 8, 8);
+        const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+        // Sol göz parıltıları
+        const lShine1 = new THREE.Mesh(bigShineGeo, shineMat);
+        lShine1.position.set(-0.118, 0.056, 0.048);
+        faceGroup.add(lShine1);
+
+        const lShine2 = new THREE.Mesh(midShineGeo, shineMat);
+        lShine2.position.set(-0.148, 0.008, 0.05);
+        faceGroup.add(lShine2);
+
+        const lShine3 = new THREE.Mesh(tinyShineGeo, shineMat);
+        lShine3.position.set(-0.112, -0.005, 0.05);
+        faceGroup.add(lShine3);
+
+        // Sağ göz parıltıları
+        const rShine1 = new THREE.Mesh(bigShineGeo, shineMat);
+        rShine1.position.set(0.142, 0.056, 0.048);
+        faceGroup.add(rShine1);
+
+        const rShine2 = new THREE.Mesh(midShineGeo, shineMat);
+        rShine2.position.set(0.112, 0.008, 0.05);
+        faceGroup.add(rShine2);
+
+        const rShine3 = new THREE.Mesh(tinyShineGeo, shineMat);
+        rShine3.position.set(0.148, -0.005, 0.05);
+        faceGroup.add(rShine3);
+
+        // Minik, içe doğru hafif kalkık sevimli kaşlar
+        const browGeo = new THREE.BoxGeometry(0.08, 0.016, 0.015);
+        const browMat = new THREE.MeshBasicMaterial({ color: 0x3b2f2f });
+
+        const leftBrow = new THREE.Mesh(browGeo, browMat);
+        leftBrow.position.set(-0.13, 0.125, 0.02);
+        leftBrow.rotation.z = 0.35;
+        faceGroup.add(leftBrow);
+
+        const rightBrow = new THREE.Mesh(browGeo, browMat);
+        rightBrow.position.set(0.13, 0.125, 0.02);
+        rightBrow.rotation.z = -0.35;
+        faceGroup.add(rightBrow);
+
+        // Yumuşak pembe yanaklar (allık)
+        const blushGeo = new THREE.CircleGeometry(0.05, 16);
+        const blushMat = new THREE.MeshBasicMaterial({
+            color: 0xff8fab,
+            transparent: true,
+            opacity: 0.68,
+            depthWrite: false
+        });
+
+        const leftBlush = new THREE.Mesh(blushGeo, blushMat);
+        leftBlush.position.set(-0.2, -0.045, 0.015);
+        faceGroup.add(leftBlush);
+
+        const rightBlush = new THREE.Mesh(blushGeo, blushMat);
+        rightBlush.position.set(0.2, -0.045, 0.015);
+        faceGroup.add(rightBlush);
+
+        // Küçük, hafif büzülmüş 🥺 ağzı (ters küçük yay)
+        const mouthGeo = new THREE.TorusGeometry(0.036, 0.011, 8, 16, Math.PI);
+        const mouthMat = new THREE.MeshBasicMaterial({ color: 0x3b2f2f });
+        const mouth = new THREE.Mesh(mouthGeo, mouthMat);
+        mouth.position.set(0, -0.072, 0.025);
+        faceGroup.add(mouth);
+
+        mesh.add(faceGroup);
+        mesh.userData._faceGroup = faceGroup;
+
+        // Hareket takibi için önceki konum
+        mesh.userData._lastAnimX = mesh.position.x;
+        mesh.userData._lastAnimZ = mesh.position.z;
+        mesh.userData._walkPhase = 0;
+    }
+
+    function animateMeshWalk(mesh, dt) {
+        if (!mesh || !mesh.userData) return;
+        const dx = mesh.position.x - (mesh.userData._lastAnimX || mesh.position.x);
+        const dz = mesh.position.z - (mesh.userData._lastAnimZ || mesh.position.z);
+        mesh.userData._lastAnimX = mesh.position.x;
+        mesh.userData._lastAnimZ = mesh.position.z;
+
+        const speed = Math.hypot(dx, dz);
+        if (speed > 0.008) {
+            // Doğal yürüme: penguen gibi sağa-sola yatmak yerine çok hafif öne eğilme
+            mesh.userData._walkPhase = (mesh.userData._walkPhase || 0) + dt * 10;
+            mesh.rotation.z *= 0.8;
+            mesh.rotation.x = Math.sin(mesh.userData._walkPhase) * 0.025;
+            if (mesh.userData._groundShadow) {
+                const s = 0.96 + Math.abs(Math.sin(mesh.userData._walkPhase)) * 0.06;
+                mesh.userData._groundShadow.scale.set(s, s, 1);
+            }
+        } else {
+            mesh.rotation.z *= 0.8;
+            mesh.rotation.x *= 0.8;
+            if (mesh.userData._groundShadow) {
+                mesh.userData._groundShadow.scale.set(1, 1, 1);
+            }
+        }
+    }
+
+    let prevTime = performance.now();
+    function tick(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - prevTime) / 1000));
+        prevTime = now;
+
+        // 1. Kendi karakterini süsle ve yürüyüşünü canlandır
+        if (typeof playerMesh !== 'undefined' && playerMesh) {
+            decorateCharacterMesh(playerMesh);
+            animateMeshWalk(playerMesh, dt);
+        }
+
+        // 2. Arkadaşlarının karakterlerini süsle ve yürüyüşlerini canlandır
+        if (typeof remotePlayers !== 'undefined' && remotePlayers) {
+            Object.values(remotePlayers).forEach((rp) => {
+                if (rp && rp.mesh) {
+                    decorateCharacterMesh(rp.mesh);
+                    animateMeshWalk(rp.mesh, dt);
+                }
+            });
+        }
+
+        requestAnimationFrame(tick);
+    }
+
+    requestAnimationFrame(tick);
+})();
 // Hiçbir mevcut kodu silmeden:
 // 1. Ölen oyuncu (sen veya arkadaşın/kurucu) yere düşer (yan yatar)
 // 2. Yaratıklar ölen oyuncunun başında donup kalmaz, ondan uzaklaşıp hayatta kalanlara yönelir.
@@ -13299,11 +13469,12 @@ setInterval(() => {
 
     function getAliveTargets() {
         const targets = [];
-
-        // 1. Kendi karakterin hayattaysa hedef listesine ekle
-        if (typeof playerMesh !== 'undefined' && playerMesh && playerMesh.position) {
-            const myHp = (typeof playerHP !== 'undefined') ? playerHP : 100;
-            if (myHp > 0) {
+        // 1. Kendi karakterin hayattaysa hedef listesine ekle (hem player hem playerMesh kontrol edilir)
+        const myHp = (typeof playerHP !== 'undefined') ? playerHP : 100;
+        if (myHp > 0) {
+            if (typeof player !== 'undefined' && player && typeof player.x === 'number' && typeof player.z === 'number') {
+                targets.push(player);
+            } else if (typeof playerMesh !== 'undefined' && playerMesh && playerMesh.position) {
                 targets.push(playerMesh.position);
             }
         }
@@ -13373,15 +13544,15 @@ setInterval(() => {
                 let moveX = 0;
                 let moveZ = 0;
 
-                // Ölen oyuncunun çok yakınındaysa ondan uzaklaş
+                // Ölen oyuncunun yakınındaysa başında beklemeden uzağa git
                 for (let i = 0; i < deadPositions.length; i++) {
                     const dp = deadPositions[i];
                     const awayX = mesh.position.x - dp.x;
                     const awayZ = mesh.position.z - dp.z;
                     const distDead = Math.hypot(awayX, awayZ);
-                    if (distDead < 4.5 && distDead > 0.01) {
-                        moveX += (awayX / distDead) * 1.4;
-                        moveZ += (awayZ / distDead) * 1.4;
+                    if (distDead < 12 && distDead > 0.01) {
+                        moveX += (awayX / distDead) * 1.8;
+                        moveZ += (awayZ / distDead) * 1.8;
                     }
                 }
 
@@ -13429,176 +13600,6 @@ setInterval(() => {
     }
 
     requestAnimationFrame(tickEnemies);
-})();
-(function applyCharacterFaceShadowAndWalk() {
-    function decorateCharacterMesh(mesh) {
-        if (!mesh || !mesh.userData || mesh.userData._decoratedFaceShadow) return;
-        if (typeof THREE === 'undefined') return;
-        mesh.userData._decoratedFaceShadow = true;
-
-        // 1. Yere düşen yumuşak gölge
-        const shadowGeo = new THREE.CircleGeometry(0.55, 24);
-        const shadowMat = new THREE.MeshBasicMaterial({
-            color: 0x000000,
-            transparent: true,
-            opacity: 0.35,
-            depthWrite: false
-        });
-        const shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
-        shadowMesh.rotation.x = -Math.PI / 2;
-        shadowMesh.position.y = 0.03;
-        mesh.add(shadowMesh);
-        mesh.userData._groundShadow = shadowMesh;
-
-        // 2. Karakterin yüzü ( 🥺 tatlı-mahcup ifade: büyük sulugöz + minik kaşlar + allık + büzülmüş küçük ağız)
-        const faceGroup = new THREE.Group();
-        // Eğer karakterin kafası biraz daha yukarıda veya aşağıdaysa buradaki Y (1.35) veya Z (0.38) ile oynayabilirsin
-        faceGroup.position.set(0, 1.35, 0.38);
-
-        // Büyük, yuvarlak ve koyu gözler
-        const eyeGeo = new THREE.SphereGeometry(0.095, 16, 16);
-        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
-
-        const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
-        leftEye.position.set(-0.155, 0.03, 0);
-        leftEye.scale.set(1, 1.08, 0.85);
-        faceGroup.add(leftEye);
-
-        const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
-        rightEye.position.set(0.155, 0.03, 0);
-        rightEye.scale.set(1, 1.08, 0.85);
-        faceGroup.add(rightEye);
-
-        // Gözlere 🥺 nemli ve parlak bakış veren çoklu beyaz parıltılar
-        const bigShineGeo = new THREE.SphereGeometry(0.036, 10, 10);
-        const midShineGeo = new THREE.SphereGeometry(0.018, 8, 8);
-        const tinyShineGeo = new THREE.SphereGeometry(0.012, 8, 8);
-        const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-
-        // Sol göz parıltıları
-        const lShine1 = new THREE.Mesh(bigShineGeo, shineMat);
-        lShine1.position.set(-0.135, 0.072, 0.075);
-        faceGroup.add(lShine1);
-
-        const lShine2 = new THREE.Mesh(midShineGeo, shineMat);
-        lShine2.position.set(-0.185, -0.005, 0.078);
-        faceGroup.add(lShine2);
-
-        const lShine3 = new THREE.Mesh(tinyShineGeo, shineMat);
-        lShine3.position.set(-0.125, -0.025, 0.078);
-        faceGroup.add(lShine3);
-
-        // Sağ göz parıltıları
-        const rShine1 = new THREE.Mesh(bigShineGeo, shineMat);
-        rShine1.position.set(0.175, 0.072, 0.075);
-        faceGroup.add(rShine1);
-
-        const rShine2 = new THREE.Mesh(midShineGeo, shineMat);
-        rShine2.position.set(0.125, -0.005, 0.078);
-        faceGroup.add(rShine2);
-
-        const rShine3 = new THREE.Mesh(tinyShineGeo, shineMat);
-        rShine3.position.set(0.185, -0.025, 0.078);
-        faceGroup.add(rShine3);
-
-        // Minik, içe doğru hafif kalkık sevimli kaşlar
-        const browGeo = new THREE.BoxGeometry(0.11, 0.022, 0.02);
-        const browMat = new THREE.MeshBasicMaterial({ color: 0x3b2f2f });
-
-        const leftBrow = new THREE.Mesh(browGeo, browMat);
-        leftBrow.position.set(-0.155, 0.165, 0.025);
-        leftBrow.rotation.z = 0.35;
-        faceGroup.add(leftBrow);
-
-        const rightBrow = new THREE.Mesh(browGeo, browMat);
-        rightBrow.position.set(0.155, 0.165, 0.025);
-        rightBrow.rotation.z = -0.35;
-        faceGroup.add(rightBrow);
-
-        // Yumuşak pembe yanaklar (allık)
-        const blushGeo = new THREE.CircleGeometry(0.068, 16);
-        const blushMat = new THREE.MeshBasicMaterial({
-            color: 0xff8fab,
-            transparent: true,
-            opacity: 0.72,
-            depthWrite: false
-        });
-
-        const leftBlush = new THREE.Mesh(blushGeo, blushMat);
-        leftBlush.position.set(-0.24, -0.065, 0.015);
-        faceGroup.add(leftBlush);
-
-        const rightBlush = new THREE.Mesh(blushGeo, blushMat);
-        rightBlush.position.set(0.24, -0.065, 0.015);
-        faceGroup.add(rightBlush);
-
-        // Küçük, hafif büzülmüş 🥺 ağzı (ters küçük yay)
-        const mouthGeo = new THREE.TorusGeometry(0.048, 0.014, 8, 16, Math.PI);
-        const mouthMat = new THREE.MeshBasicMaterial({ color: 0x3b2f2f });
-        const mouth = new THREE.Mesh(mouthGeo, mouthMat);
-        mouth.position.set(0, -0.088, 0.025);
-        faceGroup.add(mouth);
-
-        mesh.add(faceGroup);
-        mesh.userData._faceGroup = faceGroup;
-
-        // Hareket takibi için önceki konum
-        mesh.userData._lastAnimX = mesh.position.x;
-        mesh.userData._lastAnimZ = mesh.position.z;
-        mesh.userData._walkPhase = 0;
-    }
-
-    function animateMeshWalk(mesh, dt) {
-        if (!mesh || !mesh.userData) return;
-        const dx = mesh.position.x - (mesh.userData._lastAnimX || mesh.position.x);
-        const dz = mesh.position.z - (mesh.userData._lastAnimZ || mesh.position.z);
-        mesh.userData._lastAnimX = mesh.position.x;
-        mesh.userData._lastAnimZ = mesh.position.z;
-
-        const speed = Math.hypot(dx, dz);
-        if (speed > 0.008) {
-            // Doğal yürüme: penguen gibi sağa-sola yatmak yerine çok hafif öne eğilme
-            mesh.userData._walkPhase = (mesh.userData._walkPhase || 0) + dt * 10;
-            mesh.rotation.z *= 0.8;
-            mesh.rotation.x = Math.sin(mesh.userData._walkPhase) * 0.025;
-            if (mesh.userData._groundShadow) {
-                const s = 0.96 + Math.abs(Math.sin(mesh.userData._walkPhase)) * 0.06;
-                mesh.userData._groundShadow.scale.set(s, s, 1);
-            }
-        } else {
-            mesh.rotation.z *= 0.8;
-            mesh.rotation.x *= 0.8;
-            if (mesh.userData._groundShadow) {
-                mesh.userData._groundShadow.scale.set(1, 1, 1);
-            }
-        }
-    }
-
-    let prevTime = performance.now();
-    function tick(now) {
-        const dt = Math.min(0.05, Math.max(0.001, (now - prevTime) / 1000));
-        prevTime = now;
-
-        // 1. Kendi karakterini süsle ve yürüyüşünü canlandır
-        if (typeof playerMesh !== 'undefined' && playerMesh) {
-            decorateCharacterMesh(playerMesh);
-            animateMeshWalk(playerMesh, dt);
-        }
-
-        // 2. Arkadaşlarının karakterlerini süsle ve yürüyüşlerini canlandır
-        if (typeof remotePlayers !== 'undefined' && remotePlayers) {
-            Object.values(remotePlayers).forEach((rp) => {
-                if (rp && rp.mesh) {
-                    decorateCharacterMesh(rp.mesh);
-                    animateMeshWalk(rp.mesh, dt);
-                }
-            });
-        }
-
-        requestAnimationFrame(tick);
-    }
-
-    requestAnimationFrame(tick);
 })();
 </script>
 </body>
