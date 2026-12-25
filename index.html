@@ -13413,6 +13413,11 @@ setInterval(() => {
     }
 
     function animateMeshWalk(mesh, dt) {
+        if (typeof gameMode !== 'undefined' && gameMode === 'bumper') {
+            mesh.rotation.x = 0;
+            mesh.rotation.z = 0;
+            return;
+        }
         if (!mesh || !mesh.userData) return;
         // Karakter ölüyse (yere yatmışsa) yürüme animasyonu çalıştırma ki titremesin
         if (mesh.userData._isDead) return;
@@ -13668,66 +13673,193 @@ requestAnimationFrame(tick);
 // Hiçbir mevcut kodu silmeden:
 // 1. Online araba yarışında misafir oyuncunun kurucunun üstünde doğmasını engeller (yan yana doğarlar).
 // 2. Arabaların çöl kum tepelerinin altına gömülmesini ve zıplamasını engeller (yumuşak Y hizalama).
-(function fixBumperCarSpawnAndGround() {
-    let offsetAppliedForSession = false;
-
-    function enforceGroundHeight() {
-        if (typeof gameMode === 'undefined' || gameMode !== 'bumper') {
-            offsetAppliedForSession = false;
+(function applyCharacterFaceShadowAndWalk() {
+    function decorateCharacterMesh(mesh) {
+        if (!mesh || !mesh.userData) return;
+        // Araba modundaysa (bumper) yüz ve gölge ekleme, varsa gizle
+        const isCarMode = (typeof gameMode !== 'undefined' && gameMode === 'bumper');
+        if (isCarMode) {
+            if (mesh.userData._faceGroup) mesh.userData._faceGroup.visible = false;
+            if (mesh.userData._groundShadow) mesh.userData._groundShadow.visible = false;
             return;
         }
+        if (mesh.userData._faceGroup) mesh.userData._faceGroup.visible = true;
+        if (mesh.userData._groundShadow) mesh.userData._groundShadow.visible = true;
 
-        // 1. Misafir oyuncu doğduğunda kurucunun üstüne binmesin, sağa kaydır
-        const isMp = (typeof isMultiplayer !== 'undefined') && isMultiplayer;
-        const isHost = (typeof isRoomHost !== 'undefined') ? isRoomHost : true;
-        if (isMp && !isHost && !offsetAppliedForSession && typeof player !== 'undefined' && player) {
-            player.x += 5.5;
-            offsetAppliedForSession = true;
-            if (typeof playerMesh !== 'undefined' && playerMesh) {
-                playerMesh.position.x = player.x;
+        if (mesh.userData._decoratedFaceShadow) return;
+        if (typeof THREE === 'undefined') return;
+        mesh.userData._decoratedFaceShadow = true;
+
+        // 1. Yere düşen yumuşak gölge
+        const shadowGeo = new THREE.CircleGeometry(0.55, 24);
+        const shadowMat = new THREE.MeshBasicMaterial({
+            color: 0x000000,
+            transparent: true,
+            opacity: 0.35,
+            depthWrite: false
+        });
+        const shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
+        shadowMesh.rotation.x = -Math.PI / 2;
+        shadowMesh.position.y = 0.03;
+        mesh.add(shadowMesh);
+        mesh.userData._groundShadow = shadowMesh;
+
+        // 2. Karakterin yüzü (gerçekçi insan yüzü oranları)
+        const faceGroup = new THREE.Group();
+        faceGroup.position.set(0, 1.48, 0.31);
+
+        // Göz akı (sclera)
+        const scleraGeo = new THREE.SphereGeometry(0.052, 16, 16);
+        const scleraMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+
+        const leftSclera = new THREE.Mesh(scleraGeo, scleraMat);
+        leftSclera.position.set(-0.095, 0.03, -0.005);
+        leftSclera.scale.set(1.1, 0.78, 0.55);
+        faceGroup.add(leftSclera);
+
+        const rightSclera = new THREE.Mesh(scleraGeo, scleraMat);
+        rightSclera.position.set(0.095, 0.03, -0.005);
+        rightSclera.scale.set(1.1, 0.78, 0.55);
+        faceGroup.add(rightSclera);
+
+        // İris (doğal ela/kahverengi)
+        const irisGeo = new THREE.SphereGeometry(0.028, 16, 16);
+        const irisMat = new THREE.MeshBasicMaterial({ color: 0x4e342e });
+
+        const leftIris = new THREE.Mesh(irisGeo, irisMat);
+        leftIris.position.set(-0.095, 0.03, 0.018);
+        leftIris.scale.set(1, 1, 0.4);
+        faceGroup.add(leftIris);
+
+        const rightIris = new THREE.Mesh(irisGeo, irisMat);
+        rightIris.position.set(0.095, 0.03, 0.018);
+        rightIris.scale.set(1, 1, 0.4);
+        faceGroup.add(rightIris);
+
+        // Göz bebeği (pupil)
+        const pupilGeo = new THREE.SphereGeometry(0.014, 12, 12);
+        const pupilMat = new THREE.MeshBasicMaterial({ color: 0x090d16 });
+
+        const leftPupil = new THREE.Mesh(pupilGeo, pupilMat);
+        leftPupil.position.set(-0.095, 0.03, 0.025);
+        leftPupil.scale.set(1, 1, 0.4);
+        faceGroup.add(leftPupil);
+
+        const rightPupil = new THREE.Mesh(pupilGeo, pupilMat);
+        rightPupil.position.set(0.095, 0.03, 0.025);
+        rightPupil.scale.set(1, 1, 0.4);
+        faceGroup.add(rightPupil);
+
+        // Doğal göz ışığı parıltısı
+        const shineGeo = new THREE.SphereGeometry(0.008, 8, 8);
+        const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+        const lShine = new THREE.Mesh(shineGeo, shineMat);
+        lShine.position.set(-0.084, 0.04, 0.032);
+        faceGroup.add(lShine);
+
+        const rShine = new THREE.Mesh(shineGeo, shineMat);
+        rShine.position.set(0.106, 0.04, 0.032);
+        faceGroup.add(rShine);
+
+        // Doğal kaşlar
+        const browGeo = new THREE.BoxGeometry(0.095, 0.016, 0.018);
+        const browMat = new THREE.MeshBasicMaterial({ color: 0x3b2a24 });
+
+        const leftBrow = new THREE.Mesh(browGeo, browMat);
+        leftBrow.position.set(-0.095, 0.088, 0.018);
+        leftBrow.rotation.z = 0.06;
+        faceGroup.add(leftBrow);
+
+        const rightBrow = new THREE.Mesh(browGeo, browMat);
+        rightBrow.position.set(0.095, 0.088, 0.018);
+        rightBrow.rotation.z = -0.06;
+        faceGroup.add(rightBrow);
+
+        // Küçük gerçekçi burun
+        const noseGeo = new THREE.ConeGeometry(0.02, 0.052, 8);
+        const noseMat = new THREE.MeshBasicMaterial({ color: 0xe6b89c });
+        const nose = new THREE.Mesh(noseGeo, noseMat);
+        nose.position.set(0, -0.012, 0.032);
+        nose.rotation.x = Math.PI * 0.28;
+        faceGroup.add(nose);
+
+        // Doğal dudak renginde hafif gülümseme
+        const mouthGeo = new THREE.TorusGeometry(0.042, 0.011, 8, 16, Math.PI);
+        const mouthMat = new THREE.MeshBasicMaterial({ color: 0xb96b6b });
+        const mouth = new THREE.Mesh(mouthGeo, mouthMat);
+        mouth.position.set(0, -0.065, 0.016);
+        mouth.rotation.z = Math.PI;
+        faceGroup.add(mouth);
+
+        mesh.add(faceGroup);
+        mesh.userData._faceGroup = faceGroup;
+
+        // Hareket takibi için önceki konum
+        mesh.userData._lastAnimX = mesh.position.x;
+        mesh.userData._lastAnimZ = mesh.position.z;
+        mesh.userData._walkPhase = 0;
+    }
+
+    function animateMeshWalk(mesh, dt) {
+        if (!mesh || !mesh.userData) return;
+        // Araba modundaysa (bumper) insan yürüme/sallanma animasyonunu ASLA çalıştırma
+        if (typeof gameMode !== 'undefined' && gameMode === 'bumper') {
+            mesh.rotation.x = 0;
+            mesh.rotation.z = 0;
+            return;
+        }
+        // Karakter ölüyse (yere yatmışsa) yürüme animasyonu çalıştırma ki titremesin
+        if (mesh.userData._isDead) return;
+        const dx = mesh.position.x - (mesh.userData._lastAnimX || mesh.position.x);
+        const dz = mesh.position.z - (mesh.userData._lastAnimZ || mesh.position.z);
+        mesh.userData._lastAnimX = mesh.position.x;
+        mesh.userData._lastAnimZ = mesh.position.z;
+
+        const speed = Math.hypot(dx, dz);
+        if (speed > 0.008) {
+            // Doğal yürüme: penguen gibi sağa-sola yatmak yerine çok hafif öne eğilme
+            mesh.userData._walkPhase = (mesh.userData._walkPhase || 0) + dt * 10;
+            mesh.rotation.z *= 0.8;
+            mesh.rotation.x = Math.sin(mesh.userData._walkPhase) * 0.025;
+            if (mesh.userData._groundShadow) {
+                const s = 0.96 + Math.abs(Math.sin(mesh.userData._walkPhase)) * 0.06;
+                mesh.userData._groundShadow.scale.set(s, s, 1);
+            }
+        } else {
+            mesh.rotation.z *= 0.8;
+            mesh.rotation.x *= 0.8;
+            if (mesh.userData._groundShadow) {
+                mesh.userData._groundShadow.scale.set(1, 1, 1);
             }
         }
+    }
 
-        // 2. Kendi arabanı sadece zeminin ALTINA girerse yukarı kaldır (savaşmayı ve zıplamayı keser)
-        if (typeof playerMesh !== 'undefined' && playerMesh && typeof getTerrainHeightAt === 'function') {
-            const gY = getTerrainHeightAt(playerMesh.position.x, playerMesh.position.z);
-            const minGroundY = Math.max(gY + 0.35, 0.35);
-            if (playerMesh.position.y < minGroundY) {
-                playerMesh.position.y = minGroundY;
-            }
+    let prevTime = performance.now();
+    function tick(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - prevTime) / 1000));
+        prevTime = now;
+
+        // 1. Kendi karakterini süsle ve yürüyüşünü canlandır
+        if (typeof playerMesh !== 'undefined' && playerMesh) {
+            decorateCharacterMesh(playerMesh);
+            animateMeshWalk(playerMesh, dt);
         }
 
-        // 3. Arkadaşının arabasını sadece zeminin ALTINA girerse yukarı kaldır (zıplamayı %100 keser)
-        if (typeof remotePlayers !== 'undefined' && remotePlayers && typeof getTerrainHeightAt === 'function') {
+        // 2. Arkadaşlarının karakterlerini süsle ve yürüyüşlerini canlandır
+        if (typeof remotePlayers !== 'undefined' && remotePlayers) {
             Object.values(remotePlayers).forEach((rp) => {
-                if (!rp || !rp.mesh) return;
-                const gY = getTerrainHeightAt(rp.mesh.position.x, rp.mesh.position.z);
-                const minGroundY = Math.max(gY + 0.45, 0.45);
-                if (rp.mesh.position.y < minGroundY) {
-                    rp.mesh.position.y = minGroundY;
+                if (rp && rp.mesh) {
+                    decorateCharacterMesh(rp.mesh);
+                    animateMeshWalk(rp.mesh, dt);
                 }
             });
         }
 
-        // 4. Bot arabalarını da sadece zeminin ALTINA girerse yukarı kaldır
-        if (typeof bumperCars !== 'undefined' && Array.isArray(bumperCars) && typeof getTerrainHeightAt === 'function') {
-            bumperCars.forEach((bot) => {
-                if (!bot || !bot.mesh) return;
-                const gY = getTerrainHeightAt(bot.mesh.position.x, bot.mesh.position.z);
-                const minGroundY = Math.max(gY + 0.45, 0.45);
-                if (bot.mesh.position.y < minGroundY) {
-                    bot.mesh.position.y = minGroundY;
-                }
-            });
-        }
+        requestAnimationFrame(tick);
     }
 
-    function loop() {
-        enforceGroundHeight();
-        requestAnimationFrame(loop);
-    }
-
-    requestAnimationFrame(loop);
+    requestAnimationFrame(tick);
 })();
 </script>
 </body>
