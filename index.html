@@ -13863,6 +13863,74 @@ requestAnimationFrame(tick);
 
     requestAnimationFrame(tick);
 })();
+// Hiçbir mevcut kodu silmeden:
+// 1. Online araba yarışında misafir oyuncunun kurucunun üstünde doğmasını engeller (yan yana doğarlar).
+// 2. Tüm arabaları (kendi araban, arkadaşının arabası ve botlar) bulunduğu noktanın gerçek zemin yüksekliğine ve eğimine oturtur.
+(function fixBumperCarSpawnAndGround() {
+    let offsetAppliedForSession = false;
+
+    function alignMeshToGround(mesh) {
+        if (!mesh || typeof getTerrainHeightAt !== 'function') return;
+        const x = mesh.position.x;
+        const z = mesh.position.z;
+        const gY = getTerrainHeightAt(x, z);
+        mesh.position.y = Math.max(gY + 0.45, 0.45);
+
+        // Yokuşta gömülmeyi/havada kalmayı bitirmek için arabanın ön-arka eğimini (pitch) zemine uydur
+        const yaw = mesh.rotation.y || 0;
+        const fx = Math.sin(yaw);
+        const fz = Math.cos(yaw);
+        const yFront = getTerrainHeightAt(x + fx * 1.1, z + fz * 1.1);
+        const yBack = getTerrainHeightAt(x - fx * 1.1, z - fz * 1.1);
+        mesh.rotation.x = Math.atan2(yBack - yFront, 2.2);
+        mesh.rotation.z = 0;
+    }
+
+    function enforceGroundHeight() {
+        if (typeof gameMode === 'undefined' || gameMode !== 'bumper') {
+            offsetAppliedForSession = false;
+            return;
+        }
+
+        // 1. Misafir oyuncu için başlangıçta bir kez yan yana doğma kaydırması
+        const isMp = (typeof isMultiplayer !== 'undefined') ? isMultiplayer : false;
+        const isHost = (typeof isRoomHost !== 'undefined') ? isRoomHost : true;
+        if (isMp && !isHost && !offsetAppliedForSession && typeof playerMesh !== 'undefined' && playerMesh) {
+            playerMesh.position.x += 4.5;
+            offsetAppliedForSession = true;
+        }
+
+        // 2. Kendi arabanı zemine ve eğime oturt
+        if (typeof playerMesh !== 'undefined' && playerMesh) {
+            alignMeshToGround(playerMesh);
+        }
+
+        // 3. Arkadaşının arabasını zemine ve eğime oturt
+        if (typeof remotePlayers !== 'undefined' && remotePlayers) {
+            Object.values(remotePlayers).forEach((rp) => {
+                if (rp && rp.mesh) {
+                    alignMeshToGround(rp.mesh);
+                }
+            });
+        }
+
+        // 4. Bot arabalarını zemine ve eğime oturt
+        if (typeof bumperCars !== 'undefined' && Array.isArray(bumperCars)) {
+            bumperCars.forEach((bot) => {
+                if (bot && bot.mesh) {
+                    alignMeshToGround(bot.mesh);
+                }
+            });
+        }
+    }
+
+    function loop() {
+        enforceGroundHeight();
+        requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+})();
 </script>
 </body>
 </html>
