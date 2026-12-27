@@ -8988,8 +8988,9 @@ if (msg.type === 'level_change' && typeof msg.level === 'number' && msg.level !=
             if (msg.mode === 'parkour' && msg.parkourLevel) {
                 parkourLevel = msg.parkourLevel;
             }
-            if (msg.mode !== gameMode) {
-                if (msg.mode === 'battle') generateBattleArena(msg.battleStage || 1);
+            const stageChanged = (msg.mode === 'battle' && msg.battleStage && msg.battleStage !== battleStage);
+            if (msg.mode !== gameMode || stageChanged) {
+                if (msg.mode === 'battle') generateBattleArena(msg.battleStage || 1, stageChanged);
                 else if (msg.mode === 'parkour') generateMountainParkour(msg.parkourLevel || 1);
                 else if (msg.mode === 'bumper') generateBumperCarsArena();
                 else if (msg.mode === 'zombie') generateZombieSurvivalHouse(1);
@@ -11790,6 +11791,9 @@ if (isMultiplayer && isRoomHost) {
                     battleStagePortal = null;
                     if (compass) compass.classList.add('hidden');
                     playTone(540, 0.55, 'triangle', 0.28, 1240);
+                if (isMultiplayer) {
+       broadcastMpMessage({ type: 'room_mode', sender: myPlayerId, mode: 'battle', battleStage: targetStage });
+   }
                     generateBattleArena(targetStage, true);
                     return;
                 }
@@ -13044,179 +13048,117 @@ if (h.mesh) {
     }
 
     requestAnimationFrame(smoothStep);
-})();
-// Hiçbir mevcut kodu silmeden:
-// 1. Aynı cihaz/tarayıcıda ikinci bir hesap açılmasını engeller.
-// 2. Kayıt ekranına/oyuna "Karakteri Sil" butonu ekler.
-(function attachAccountLimitAndDeletePatch() {
-    const STORAGE_KEY_FLAG = 'golge_labirenti_single_account_exists';
-    let deleteConfirmPending = false;
-    let deleteTimer = null;
+// ... existing code ...
+    // 4. Sadece seçilen yuvadaki karakteri sil (diğer yuvalara dokunma)
+    let pendingDeleteSlot = null;
+    let pendingDeleteTimer = null;
 
-    // 1. Mevcut kayıtlı hesapları kontrol eden yardımcı fonksiyon
-    function hasExistingAccount() {
-        if (localStorage.getItem(STORAGE_KEY_FLAG) === '1') return true;
-        try {
-            // Yaygın localStorage kayıt anahtarlarını kontrol et
-            for (let i = 0; i < localStorage.length; i++) {
-                const k = localStorage.key(i) || '';
-                const kl = k.toLowerCase();
-                if (
-                    kl.includes('account') ||
-                    kl.includes('hesap') ||
-                    kl.includes('user') ||
-                    kl.includes('player_profile') ||
-                    kl.includes('saved_char') ||
-                    kl.includes('auth')
-                ) {
-                    const val = localStorage.getItem(k);
-                    if (val && val !== '[]' && val !== '{}' && val !== 'null') {
-                        return true;
-                    }
-                }
+    window.deleteSingleSlot = function (slotIndex, btnEl) {
+        if (typeof saveSlots === 'undefined' || !Array.isArray(saveSlots) || !saveSlots[slotIndex]) return;
+
+        if (pendingDeleteSlot !== slotIndex) {
+            pendingDeleteSlot = slotIndex;
+            if (btnEl) {
+                btnEl.textContent = 'Emin?';
+                btnEl.className = 'px-2 py-1 rounded-lg bg-red-800 text-white font-black text-[10px] transition';
             }
-        } catch (e) {
-            console.warn('Hesap kontrol hatası:', e);
-        }
-        return false;
-    }
-
-    // 2. Sayfa içinde uyarı göstermek için özel bildirim kutusu (alert yerine)
-    function showToast(message, isError) {
-        if (typeof setBanner === 'function') {
-            setBanner(message, isError ? 'bg-rose-600' : 'bg-emerald-500');
-            return;
-        }
-        let toast = document.getElementById('account-patch-toast');
-        if (!toast) {
-            toast = document.createElement('div');
-            toast.id = 'account-patch-toast';
-            toast.style.cssText = [
-                'position:fixed',
-                'top:20px',
-                'left:50%',
-                'transform:translateX(-50%)',
-                'z-index:999999',
-                'padding:10px 18px',
-                'border-radius:10px',
-                'font-weight:700',
-                'font-size:13px',
-                'color:#fff',
-                'box-shadow:0 8px 24px rgba(0,0,0,0.4)',
-                'transition:opacity 0.25s ease'
-            ].join(';');
-            document.body.appendChild(toast);
-        }
-        toast.style.background = isError ? '#e11d48' : '#10b981';
-        toast.textContent = message;
-        toast.style.opacity = '1';
-        clearTimeout(toast._t);
-        toast._t = setTimeout(() => {
-            toast.style.opacity = '0';
-        }, 3200);
-    }
-
-    // 3. Kayıt Ol butonuna basıldığında tek hesap kontrolü yap
-    document.addEventListener('click', (e) => {
-        const btn = e.target && e.target.closest ? e.target.closest('button') : null;
-        if (!btn || btn.id === 'btn-delete-character-patch') return;
-
-        const txt = String(btn.textContent || '').toLowerCase();
-        const isRegisterBtn =
-            txt.includes('kayıt ol') ||
-            txt.includes('kayit ol') ||
-            txt.includes('hesap oluştur') ||
-            txt.includes('hesap olustur') ||
-            txt.includes('kayıt oluştur') ||
-            txt.includes('kayit olustur');
-
-        if (!isRegisterBtn) return;
-
-        if (hasExistingAccount()) {
-            e.preventDefault();
-            e.stopPropagation();
-            e.stopImmediatePropagation();
-            showToast('Zaten kayıtlı bir hesabın var! Yeni hesap için önce mevcut karakteri sil.', true);
-            return false;
-        }
-
-        // İlk hesap başarıyla oluşturulurken bayrağı işaretle
-        setTimeout(() => {
-            try {
-                localStorage.setItem(STORAGE_KEY_FLAG, '1');
-            } catch (err) {
-                console.warn('Hesap bayrağı kaydedilemedi:', err);
-            }
-        }, 400);
-    }, true);
-
-    // 4. Karakteri / Hesabı Silme işlemi
-    function deleteCurrentCharacter(btnEl) {
-        if (!deleteConfirmPending) {
-            deleteConfirmPending = true;
-            btnEl.textContent = 'Emin misin? Tekrar Tıkla!';
-            btnEl.style.background = '#991b1b';
-            showToast('Silmek için 4 saniye içinde tekrar tıkla.', true);
-            clearTimeout(deleteTimer);
-            deleteTimer = setTimeout(() => {
-                deleteConfirmPending = false;
-                btnEl.textContent = '🗑️ Karakteri Sil';
-                btnEl.style.background = '#e11d48';
+            showToast(`Yuva ${slotIndex + 1} silinsin mi? 4 sn içinde tekrar tıkla.`, true);
+            clearTimeout(pendingDeleteTimer);
+            pendingDeleteTimer = setTimeout(() => {
+                pendingDeleteSlot = null;
+                if (typeof renderSaveSlots === 'function') renderSaveSlots();
             }, 4000);
             return;
         }
 
-        try {
-            // İlgili hesap ve karakter kayıtlarını temizle
-        localStorage.clear();
-        sessionStorage.clear();
-        } catch (err) {
-            console.warn('Karakter silinirken hata:', err);
+        const deletedName = saveSlots[slotIndex].username || '';
+        saveSlots[slotIndex] = null;
+        if (typeof persistSlots === 'function') {
+            persistSlots();
+        } else {
+            try {
+                localStorage.setItem('golge_labirenti_slots_v1', JSON.stringify(saveSlots));
+            } catch (e) {}
         }
 
-        showToast('Karakter ve hesap silindi! Sayfa yenileniyor...', false);
-        setTimeout(() => {
-            window.location.reload();
-        }, 900);
-    }
-// 5. Ekrana "Karakteri Sil" butonunu ekle (Sadece Lobide görünür)
-    function ensureDeleteButton() {
-        let btn = document.getElementById('btn-delete-character-patch');
-        if (!btn) {
-            btn = document.createElement('button');
-            btn.id = 'btn-delete-character-patch';
-            btn.type = 'button';
-            btn.textContent = '🗑️ Karakteri Sil';
-            btn.style.cssText = [
-                'position:fixed',
-                'bottom:16px',
-                'left:16px',
-                'z-index:99990',
-                'background:#e11d48',
-                'color:#fff',
-                'border:1px solid #fda4af',
-                'border-radius:10px',
-                'padding:7px 12px',
-                'font-size:11px',
-                'font-weight:800',
-                'cursor:pointer',
-                'box-shadow:0 4px 12px rgba(225,29,72,0.45)'
-            ].join(';');
-            btn.addEventListener('click', () => deleteCurrentCharacter(btn));
-            document.body.appendChild(btn);
+        // Eğer silinen karakter o an aktif hesapsa sadece aktif oturumu temizle
+        if (typeof currentUser !== 'undefined' && currentUser &&
+            currentUser.username && deletedName &&
+            currentUser.username.toLowerCase() === deletedName.toLowerCase()) {
+            currentUser = null;
+            try { localStorage.removeItem('golge_labirenti_active_v1'); } catch (e) {}
         }
-        const visibleTxt = (document.body && document.body.innerText ? document.body.innerText : '').toLowerCase();
-        const isLobby = visibleTxt.includes('oyuncu hesabı') || visibleTxt.includes('yeni kayıt') || visibleTxt.includes('kayıt ol');
-        btn.style.display = isLobby ? 'inline-flex' : 'none';
+
+        pendingDeleteSlot = null;
+        clearTimeout(pendingDeleteTimer);
+        if (typeof renderSaveSlots === 'function') renderSaveSlots();
+        showToast(`Yuva ${slotIndex + 1} (${deletedName}) silindi. Diğer karakterlerin korundu!`, false);
+    };
+
+    // 5. renderSaveSlots fonksiyonunu sarmala: her dolu yuvaya kendi "Sil" butonunu ekle
+    if (typeof window.renderSaveSlots === 'function' && !window._slotDeleteWrapped) {
+        const origRenderSaveSlots = window.renderSaveSlots;
+        window._slotDeleteWrapped = true;
+
+        window.renderSaveSlots = function () {
+            origRenderSaveSlots.apply(this, arguments);
+            const grid = document.getElementById('save-slots-grid');
+            if (!grid || typeof saveSlots === 'undefined') return;
+
+            Array.from(grid.children).forEach((card, idx) => {
+                if (!saveSlots[idx]) return;
+                const actionRow = card.querySelector('div.flex.gap-1');
+                if (!actionRow || actionRow.querySelector('.btn-slot-delete')) return;
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'btn-slot-delete px-2 py-1 rounded-lg bg-rose-600/85 hover:bg-rose-500 text-white font-bold text-[10px] transition';
+                delBtn.textContent = '🗑️';
+                delBtn.title = 'Sadece bu karakteri sil';
+                delBtn.onclick = () => window.deleteSingleSlot(idx, delBtn);
+                actionRow.appendChild(delBtn);
+            });
+        };
+
+        // Sayfa açılışında yuvaları hemen yeniden çiz
+        window.renderSaveSlots();
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', ensureDeleteButton);
-    } else {
-        ensureDeleteButton();
+    // 6. Aynı isimle veya aynı cihazda ikinci bir hesap açılmasını engelle
+    if (typeof window.registerUser === 'function' && !window._registerLimitWrapped) {
+        const origRegister = window.registerUser;
+        window._registerLimitWrapped = true;
+
+        window.registerUser = function (username) {
+            const cleanName = (username || '').trim().toLowerCase();
+            if (typeof saveSlots !== 'undefined' && Array.isArray(saveSlots)) {
+                const duplicate = saveSlots.some((s) => s && s.username && s.username.toLowerCase() === cleanName);
+                if (duplicate) {
+                    if (typeof showToast === 'function') {
+                        showToast('Bu isimde bir karakter zaten var! Önce mevcut karakteri sil veya farklı bir isim seç.', true);
+                    }
+                    return false;
+                }
+                const filledCount = saveSlots.filter(Boolean).length;
+                if (filledCount >= 1) {
+                    if (typeof showToast === 'function') {
+                        showToast('Bu cihazda aynı anda yalnızca 1 hesap açılabilir. Yeni hesap için önce mevcut yuvayı sil.', true);
+                    }
+                    return false;
+                }
+            }
+            return origRegister.apply(this, arguments);
+        };
     }
 
-    setInterval(ensureDeleteButton, 500);
+    // Eski sol alt "Karakteri Sil" butonu varsa gizle/kaldır
+    function removeGlobalDeleteBtn() {
+        const oldBtn = document.getElementById('btn-delete-character-patch');
+        if (oldBtn) oldBtn.remove();
+    }
+
+    removeGlobalDeleteBtn();
+    setInterval(removeGlobalDeleteBtn, 800);
 })();
 // Hiçbir mevcut fonksiyonu silmeden oda kişi sayısını (hud-players) kesin olarak güncel tutar
     (function keepRoomPlayerCountSynced() {
@@ -13926,6 +13868,40 @@ requestAnimationFrame(tick);
                 }
             });
         }
+// 5. İNCE AYAR: İç içe geçip takılı kalmayı önle (yumuşak ayırma / push-out)
+        if (typeof player !== 'undefined' && player && typeof player.x === 'number' && typeof player.z === 'number') {
+            const minSep = 3.2; // İki araba arası minimum güvenli mesafe
+            const pushOthers = [];
+
+            if (typeof bumperCars !== 'undefined' && Array.isArray(bumperCars)) {
+                bumperCars.forEach((bot) => {
+                    if (bot && bot.mesh) pushOthers.push(bot.mesh);
+                });
+            }
+            if (typeof remotePlayers !== 'undefined' && remotePlayers) {
+                Object.values(remotePlayers).forEach((rp) => {
+                    if (rp && rp.mesh) pushOthers.push(rp.mesh);
+                });
+            }
+
+            pushOthers.forEach((otherMesh) => {
+                const dx = player.x - otherMesh.position.x;
+                const dz = player.z - otherMesh.position.z;
+                const dist = Math.hypot(dx, dz);
+                if (dist < minSep) {
+                    const safeDist = dist > 0.001 ? dist : 0.001;
+                    const nx = dist > 0.001 ? dx / safeDist : 1;
+                    const nz = dist > 0.001 ? dz / safeDist : 0;
+                    const push = (minSep - dist) * 0.25;
+                    player.x += nx * push;
+                    player.z += nz * push;
+                    if (typeof playerMesh !== 'undefined' && playerMesh) {
+                        playerMesh.position.x = player.x;
+                        playerMesh.position.z = player.z;
+                    }
+                }
+            });
+        }
     }
 
     function loop() {
@@ -13934,6 +13910,87 @@ requestAnimationFrame(tick);
     }
 
     requestAnimationFrame(loop);
+})();
+// ... existing code ...
+// Firebase GEREKTİRMEDEN mevcut PeerJS Global Lobby Hub'ı mobilde de canlı tutar.
+(function boostPeerJSLobbySync() {
+    function safeAnnounce() {
+        try {
+            if (typeof isMultiplayer !== 'undefined' && isMultiplayer &&
+                typeof isRoomHost !== 'undefined' && isRoomHost &&
+                typeof roomCode !== 'undefined' && roomCode) {
+                if (typeof announceHostedRoom === 'function') {
+                    announceHostedRoom(false);
+                }
+            }
+        } catch (e) {}
+    }
+
+    function safeRefresh() {
+        try {
+            const startModal = document.getElementById('start-modal');
+            const roomsModal = document.getElementById('rooms-modal');
+            const lobbyOpen = (startModal && !startModal.classList.contains('hidden')) ||
+                              (roomsModal && !roomsModal.classList.contains('hidden'));
+            if (lobbyOpen && typeof refreshActiveRoomsList === 'function') {
+                refreshActiveRoomsList();
+            }
+        } catch (e) {}
+    }
+
+    // Mobilde sekme/ekran uykudan uyanınca lobiye yeniden bağlan ve odaları yenile
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+            if (typeof startGlobalLobbyHub === 'function') startGlobalLobbyHub();
+            safeAnnounce();
+            safeRefresh();
+        }
+    });
+
+    // Oda kurulduğunda veya lobi açıldığında daha sık güncelle (2 sn)
+    setInterval(() => {
+        safeAnnounce();
+        safeRefresh();
+    }, 2000);
+})();
+// Hiçbir mevcut kodu silmeden, odaya giren (misafir) oyuncudaki donma/kasmayı azaltır:
+// 1. Misafirin gereksiz yere 2.5 saniyede bir yeniden bağlanma (reconnect) denemesini keser.
+// 2. Host'tan gelen state/monsters_state mesajlarını saniyede 60 kez değil, en fazla 15 kez işler (FPS düşüşünü önler).
+(function fixGuestLag() {
+    let lastMonsterSyncMs = 0;
+
+    if (typeof handleIncomingMpMessage === 'function' && !window._guestLagWrapped) {
+        const origHandler = handleIncomingMpMessage;
+        window._guestLagWrapped = true;
+
+        window.handleIncomingMpMessage = function (msg) {
+            if (!msg || typeof msg !== 'object') return;
+
+            // Misafir cihazda gelen yaratık senkronizasyonu çok sık geliyorsa arada atla (kasmayı keser)
+            if (msg.type === 'monsters_state' && typeof isRoomHost !== 'undefined' && !isRoomHost) {
+                const now = performance.now();
+                if (now - lastMonsterSyncMs < 110) return;
+                lastMonsterSyncMs = now;
+            }
+
+            return origHandler.apply(this, arguments);
+        };
+    }
+
+    // Misafir bağlantı açıkken gereksiz yere arka planda yeniden bağlanma zamanlayıcısını temizle
+    setInterval(() => {
+        try {
+            if (typeof isMultiplayer !== 'undefined' && isMultiplayer &&
+                typeof isRoomHost !== 'undefined' && !isRoomHost &&
+                typeof peerConnections !== 'undefined' && peerConnections) {
+                const hasOpenConn = Object.values(peerConnections).some((c) => c && c.open);
+                if (hasOpenConn && typeof guestReconnectTimer !== 'undefined' && guestReconnectTimer) {
+                    clearInterval(guestReconnectTimer);
+                    guestReconnectTimer = null;
+                }
+            }
+        } catch (e) {}
+    }, 1500);
 })();
 </script>
 </body>
