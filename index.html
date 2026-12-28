@@ -58,6 +58,57 @@
             touch-action: pan-y;
             -webkit-overflow-scrolling: touch;
         }
+    /* Üst HUD çubuğunu mobilde ve küçük ekranlarda tek satır ve kompakt yapar */
+    #hud-bar {
+        top: 4px !important;
+        left: 4px !important;
+        right: 4px !important;
+        gap: 4px !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    #hud-bar::-webkit-scrollbar {
+        display: none;
+    }
+    #hud-bar > .glass-panel {
+        padding: 3px 6px !important;
+        gap: 5px !important;
+        border-radius: 10px !important;
+        flex-shrink: 0;
+    }
+    #hud-bar [class*="text-[8px]"] {
+        font-size: 7px !important;
+        line-height: 1 !important;
+    }
+    #hud-bar [class*="text-xs"],
+    #hud-bar [class*="text-sm"],
+    #hud-bar [class*="text-[11px]"],
+    #hud-bar [class*="text-[10px]"] {
+        font-size: 9px !important;
+        line-height: 1.1 !important;
+    }
+    #hud-bar button {
+        padding: 3px 6px !important;
+        font-size: 9px !important;
+        border-radius: 8px !important;
+    }
+    #hud-bar .h-4 {
+        height: 12px !important;
+    }
+    #hud-theme {
+        display: none !important;
+    }
+    @media (max-width: 900px) {
+        #status-banner {
+            max-width: 95px !important;
+            font-size: 8px !important;
+        }
+        #hud-bar > .glass-panel:first-child .hidden.md\:block {
+            display: none !important;
+        }
+    }
+
     </style>
 </head>
 <body class="text-slate-100">
@@ -14182,13 +14233,11 @@ requestAnimationFrame(tick);
 
         mesh.traverse((child) => {
             if (!child || !child.isMesh) return;
-            child.castShadow = true;
-            child.receiveShadow = true;
-
+            
             if (child.material && child.material.isMeshStandardMaterial) {
                 child.material.roughness = isBossFlag ? 0.34 : 0.44;
                 child.material.metalness = isBossFlag ? 0.52 : 0.32;
-                child.material.needsUpdate = true;
+
             }
             const cname = String(child.name || '').toLowerCase();
             if (cname.includes('sword') || cname.includes('kilic') || cname.includes('blade') || cname.includes('weapon') || cname.includes('arm')) {
@@ -14384,6 +14433,45 @@ requestAnimationFrame(tick);
 
     requestAnimationFrame(tick);
 })();
+// Hiçbir mevcut oyun özelliğini bozmadan FPS'i maksimuma çıkarır ve kasmayı tekte bitirir:
+// 1. Ekran kartını yoran gerçek zamanlı gölge haritasını (shadowMap) tamamen kapatır.
+// 2. Mobilde aşırı piksel yükünü (pixelRatio) 1.0'a sabitler.
+// 3. Sahnedeki tüm nesnelerde castShadow/receiveShadow hesaplamalarını durdurur.
+(function enableFpsTurboBoost() {
+    function applyBoost() {
+        try {
+            if (typeof renderer !== 'undefined' && renderer) {
+                renderer.shadowMap.enabled = false;
+                renderer.setPixelRatio(1);
+                if (typeof camera !== 'undefined' && camera && typeof renderer.setSize === 'function') {
+                    renderer.setSize(window.innerWidth, window.innerHeight);
+                }
+            }
+
+            if (typeof dirLight !== 'undefined' && dirLight) {
+                dirLight.castShadow = false;
+            }
+
+            if (typeof ambientLight !== 'undefined' && ambientLight && ambientLight.intensity < 0.72) {
+                ambientLight.intensity = 0.72;
+            }
+
+            if (typeof scene !== 'undefined' && scene && typeof scene.traverse === 'function') {
+                scene.traverse((obj) => {
+                    if (!obj || !obj.isMesh) return;
+                    if (obj.castShadow) obj.castShadow = false;
+                    if (obj.receiveShadow) obj.receiveShadow = false;
+                });
+            }
+        } catch (e) {}
+    }
+
+    // Açılışta hemen uygula ve yeni eklenen yaratıklar için hafif aralıkla koru
+    applyBoost();
+    setTimeout(applyBoost, 800);
+    setInterval(applyBoost, 3500);
+})();
+
 </script>
 </body>
 </html>
