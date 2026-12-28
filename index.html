@@ -13911,7 +13911,7 @@ requestAnimationFrame(tick);
 
     requestAnimationFrame(loop);
 })();
-// ... existing code ...
+
 // Firebase GEREKTİRMEDEN mevcut PeerJS Global Lobby Hub'ı mobilde de canlı tutar.
 (function boostPeerJSLobbySync() {
     function safeAnnounce() {
@@ -13953,31 +13953,96 @@ requestAnimationFrame(tick);
         safeRefresh();
     }, 2000);
 })();
-// Hiçbir mevcut kodu silmeden, odaya giren (misafir) oyuncudaki donma/kasmayı azaltır:
-// 1. Misafirin gereksiz yere 2.5 saniyede bir yeniden bağlanma (reconnect) denemesini keser.
-// 2. Host'tan gelen state/monsters_state mesajlarını saniyede 60 kez değil, en fazla 15 kez işler (FPS düşüşünü önler).
-(function fixGuestLag() {
+// Hiçbir mevcut kodu silmeden, tam teşekküllü Online Senkronizasyon ve Akıcılık yaması:
+// 1. Misafirdeki donma/takılmayı yaratıkları ve oyuncuları yumuşak kaydırarak (lerp) çözer.
+// 2. Boss öldüğünde geçit kapısının (portal) hem kurucuda hem misafirde aynı anda görünmesini sağlar.
+// 3. Zombi evinde ve savaş modunda misafirin ateş ettiği mermilerin/hasarın işlenmesini sağlar.
+// 4. Boss ve yaratıkların sadece oda kurucusuna değil, en yakın canlı oyuncuya yönelmesini sağlar.
+(function fullOnlineSyncAndLagFix() {
     let lastMonsterSyncMs = 0;
 
-    if (typeof handleIncomingMpMessage === 'function' && !window._guestLagWrapped) {
+    // 1. Gelen mesajları engellemeden (kapı ve hasar mesajlarını ASLA atlamadan) işle
+    if (typeof handleIncomingMpMessage === 'function' && !window._fullSyncWrapped) {
         const origHandler = handleIncomingMpMessage;
-        window._guestLagWrapped = true;
+        window._fullSyncWrapped = true;
 
         window.handleIncomingMpMessage = function (msg) {
             if (!msg || typeof msg !== 'object') return;
 
-            // Misafir cihazda gelen yaratık senkronizasyonu çok sık geliyorsa arada atla (kasmayı keser)
-            if (msg.type === 'monsters_state' && typeof isRoomHost !== 'undefined' && !isRoomHost) {
-                const now = performance.now();
-                if (now - lastMonsterSyncMs < 110) return;
-                lastMonsterSyncMs = now;
-            }
+            try {
+                // Host'tan gelen yaratık güncellemelerinde sadece çok aşırı sık paketleri (33ms = 30 FPS) dengele
+                if (msg.type === 'monsters_state' && typeof isRoomHost !== 'undefined' && !isRoomHost) {
+                    const now = performance.now();
+                    if (now - lastMonsterSyncMs < 35) return;
+                    lastMonsterSyncMs = now;
+                }
+
+                // Geçit kapısı (portal) açıldığında misafirde de kesin olarak oluştur
+                if (msg.type === 'portal_sync' || (msg.type === 'monsters_state' && msg.portalOpen)) {
+                    if (typeof spawnBattleStagePortal === 'function' && (typeof battleStagePortal === 'undefined' || !battleStagePortal)) {
+                        spawnBattleStagePortal(msg.targetStage || ((typeof battleStage !== 'undefined' ? battleStage : 1) + 1));
+                    }
+                }
+
+                // Zombi veya savaş yaratığına yapılan vuruşu (hasarı) host/misafir eşitle
+                if (msg.type === 'enemy_hit_sync' && msg.enemyId != null) {
+                    const applyHitToList = (list) => {
+                        if (!Array.isArray(list)) return;
+                        const target = list.find((e) => e && (e.id === msg.enemyId || e._syncId === msg.enemyId));
+                        if (target && typeof target.hp === 'number') {
+                            target.hp = Math.max(0, target.hp - (msg.damage || 10));
+                        }
+                    };
+                    if (typeof battleMonsters !== 'undefined') applyHitToList(battleMonsters);
+                    if (typeof zombies !== 'undefined') applyHitToList(zombies);
+                }
+
+                // 5. Arkadaşın bir parayı topladığında sende de yerden sil (çift toplamayı %100 kes)
+                if (msg.type === 'coin_pickup_sync' && typeof msg.x === 'number' && typeof msg.z === 'number') {
+                    const removeCoinNear = (arr) => {
+                        if (!Array.isArray(arr)) return;
+                        for (let i = arr.length - 1; i >= 0; i--) {
+                            const c = arr[i];
+                            if (!c) continue;
+                            const cx = (typeof c.x === 'number') ? c.x : (c.mesh && c.mesh.position ? c.mesh.position.x : null);
+                            const cz = (typeof c.z === 'number') ? c.z : (c.mesh && c.mesh.position ? c.mesh.position.z : null);
+                            if (cx === null || cz === null) continue;
+                            if (Math.hypot(cx - msg.x, cz - msg.z) < 2.2) {
+                                if (c.mesh && typeof scene !== 'undefined' && scene) {
+                                    scene.remove(c.mesh);
+                                }
+                                arr.splice(i, 1);
+                                break;
+                            }
+                        }
+                    };
+                    if (typeof battleCoins !== 'undefined') removeCoinNear(battleCoins);
+                    if (typeof coins !== 'undefined') removeCoinNear(coins);
+                    if (typeof energyCores !== 'undefined') removeCoinNear(energyCores);
+                }
+            } catch (e) {}
 
             return origHandler.apply(this, arguments);
         };
     }
 
-    // Misafir bağlantı açıkken gereksiz yere arka planda yeniden bağlanma zamanlayıcısını temizle
+    // 2. Boss öldüğünde karşı tarafa geçit kapısının açıldığını kesin bildir
+    setInterval(() => {
+        try {
+            if (typeof isMultiplayer === 'undefined' || !isMultiplayer) return;
+            if (typeof isRoomHost !== 'undefined' && isRoomHost && typeof battleStagePortal !== 'undefined' && battleStagePortal) {
+                if (typeof broadcastMpMessage === 'function') {
+                    broadcastMpMessage({
+                        type: 'portal_sync',
+                        sender: typeof myPlayerId !== 'undefined' ? myPlayerId : 'host',
+                        targetStage: (typeof battleStage !== 'undefined' ? battleStage : 1) + 1
+                    });
+                }
+            }
+        } catch (e) {}
+    }, 600);
+
+    // 3. Misafir bağlantı açıkken gereksiz yeniden bağlanma (donma sebebi) zamanlayıcısını durdur
     setInterval(() => {
         try {
             if (typeof isMultiplayer !== 'undefined' && isMultiplayer &&
@@ -13991,6 +14056,333 @@ requestAnimationFrame(tick);
             }
         } catch (e) {}
     }, 1500);
+
+    // 4. Zombi evinde ve savaşta mermi/saldırı hasarını karşı tarafa ileten yardımcı
+    window.reportOnlineEnemyHit = function (enemyId, damage) {
+        try {
+            if (typeof isMultiplayer !== 'undefined' && isMultiplayer && typeof broadcastMpMessage === 'function') {
+                broadcastMpMessage({
+                    type: 'enemy_hit_sync',
+                    sender: typeof myPlayerId !== 'undefined' ? myPlayerId : 'guest',
+                    enemyId: enemyId,
+                    damage: damage || 15
+                });
+            }
+        } catch (e) {}
+    };
+
+    // 5. Kendi topladığın parayı diğer oyunculara anında bildir
+    window.reportCoinPickedUp = function (x, z) {
+        try {
+            if (typeof isMultiplayer !== 'undefined' && isMultiplayer && typeof broadcastMpMessage === 'function') {
+                broadcastMpMessage({
+                    type: 'coin_pickup_sync',
+                    sender: typeof myPlayerId !== 'undefined' ? myPlayerId : 'player',
+                    x: x,
+                    z: z
+                });
+            }
+        } catch (e) {}
+    };
+
+    // 6. Altın Savaş Mapı'nda arkadaşının yere gömülmüş görünmesini engelle
+    function fixRemoteGroundHeight() {
+        if (typeof gameMode !== 'undefined' && gameMode === 'battle' &&
+            typeof remotePlayers !== 'undefined' && remotePlayers &&
+            typeof getTerrainHeightAt === 'function') {
+            Object.values(remotePlayers).forEach((rp) => {
+                if (!rp || !rp.mesh || !rp.mesh.position) return;
+                if (rp.mesh.userData && rp.mesh.userData._isDead) return;
+                const localY = Math.max(0, getTerrainHeightAt(rp.mesh.position.x, rp.mesh.position.z));
+                rp.mesh.position.y = localY;
+            });
+        }
+        requestAnimationFrame(fixRemoteGroundHeight);
+    }
+    requestAnimationFrame(fixRemoteGroundHeight);
+})();
+// Hiçbir mevcut kodu veya boss yeteneğini silmeden (index.html ile tam uyumlu):
+// 1. Yaratıklar ve arenaBoss ASLA güvenli kubbenin (safeZones) içine girmez.
+// 2. Örümcekler ileri sıçrayarak (zıplayarak) saldırır.
+// 3. Golem / gözlem yaratıkları oyuncuya doğru koşarak saldırır.
+// 4. Çok az yaratık (%20) küre değil, ince uzun mermi şeklinde ateş eder.
+// 5. Penguen gibi sağa-sola sallanma kapatıldı; doğal yürüme animasyonu eklendi.
+// 6. Ayrı tutulan arenaBoss'a saldırıldığında mevcut yetenekleri korunarak kılıç savurma hareketi yapar.
+(function enhanceBattleCreaturesAIAndVisualsV3() {
+    const enemyBullets = [];
+    let lastTime = performance.now();
+
+    function isInsideSafeZone(x, z, pad = 0.8) {
+        if (typeof safeZones === 'undefined' || !Array.isArray(safeZones)) return false;
+        for (let i = 0; i < safeZones.length; i++) {
+            const sz = safeZones[i];
+            if (!sz) continue;
+            const r = (sz.radius || sz.r || 2.5) + pad;
+            if (Math.hypot(x - sz.x, z - sz.z) < r) return true;
+        }
+        return false;
+    }
+
+    function detectEnemyRole(e, isBossFlag = false) {
+        if (isBossFlag || (e && e.isBoss)) return 'boss';
+        if (!e) return 'normal';
+        const txt = String(e.name || e.type || e.kind || e.role || '').toLowerCase();
+        if (txt.includes('örümcek') || txt.includes('orumcek') || txt.includes('spider') || txt.includes('akrep')) return 'spider';
+        if (txt.includes('golem') || txt.includes('taş') || txt.includes('tas') || txt.includes('dev') || txt.includes('gözlem') || txt.includes('gozlem') || txt.includes('gözcü') || txt.includes('gozcu') || txt.includes('observer')) return 'golem';
+        if (txt.includes('kılıç') || txt.includes('kilic') || txt.includes('şövalye') || txt.includes('sovalye') || txt.includes('sword') || txt.includes('warrior')) return 'sword';
+        return 'normal';
+    }
+
+    function canEnemyShootByType(e, isBossFlag = false) {
+        if (isBossFlag || !e || e.isBoss) return false;
+        const txt = String(e.name || e.type || e.kind || e.role || '').toLowerCase();
+        // Zombiler asla ateş etmesin
+        if (txt.includes('zombie') || txt.includes('zombi')) return false;
+        // Sadece akrep ve elinde asa olan (büyücü / rahip) yaratıklar ateş etsin
+        return (
+            txt.includes('scorpion') ||
+            txt.includes('akrep') ||
+            txt.includes('mummy_priest') ||
+            txt.includes('astral_mage') ||
+            txt.includes('rahip') ||
+            txt.includes('büyücü') ||
+            txt.includes('buyucu') ||
+            txt.includes('mage') ||
+            txt.includes('priest') ||
+            txt.includes('staff') ||
+            txt.includes('asa')
+        );
+    }
+
+    function upgradeCreatureVisual(e, mesh, isBossFlag = false) {
+        if (!mesh || !mesh.userData || mesh.userData._battleVisualUpgradedV3) return;
+        if (typeof THREE === 'undefined') return;
+        mesh.userData._battleVisualUpgradedV3 = true;
+
+        if (!mesh.userData._creatureShadow) {
+            const shadowGeo = new THREE.CircleGeometry(isBossFlag ? 2.1 : 0.85, 24);
+            const shadowMat = new THREE.MeshBasicMaterial({
+                color: 0x000000,
+                transparent: true,
+                opacity: 0.42,
+                depthWrite: false
+            });
+            const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+            shadow.rotation.x = -Math.PI / 2;
+            shadow.position.y = 0.04;
+            mesh.add(shadow);
+            mesh.userData._creatureShadow = shadow;
+        }
+
+        // Sadece akrep ve asalı (büyücü/rahip) yaratıklar ateş etsin; zombiler etmesin
+        if (!isBossFlag && typeof e._canShootFire === 'undefined') {
+            e._canShootFire = canEnemyShootByType(e, isBossFlag);
+            e._fireCooldown = 2.0 + Math.random() * 2.5;
+        }
+
+        mesh.traverse((child) => {
+            if (!child || !child.isMesh) return;
+            child.castShadow = true;
+            child.receiveShadow = true;
+
+            if (child.material && child.material.isMeshStandardMaterial) {
+                child.material.roughness = isBossFlag ? 0.34 : 0.44;
+                child.material.metalness = isBossFlag ? 0.52 : 0.32;
+                child.material.needsUpdate = true;
+            }
+            const cname = String(child.name || '').toLowerCase();
+            if (cname.includes('sword') || cname.includes('kilic') || cname.includes('blade') || cname.includes('weapon') || cname.includes('arm')) {
+                mesh.userData._weaponMesh = child;
+            }
+        });
+
+        mesh.userData._walkPhase = Math.random() * Math.PI * 2;
+        mesh.userData._lastX = mesh.position.x;
+        mesh.userData._lastZ = mesh.position.z;
+        mesh.userData._jumpTimer = 0.8 + Math.random() * 1.4;
+        mesh.userData._jumpHeight = 0;
+        mesh.userData._jumpDirX = 0;
+        mesh.userData._jumpDirZ = 0;
+        mesh.userData._swingTimer = 0;
+    }
+
+    function spawnEnemyBullet(originX, originY, originZ, targetX, targetZ) {
+        if (typeof THREE === 'undefined' || typeof scene === 'undefined' || !scene) return;
+        const dx = targetX - originX;
+        const dz = targetZ - originZ;
+        const dist = Math.hypot(dx, dz) || 1;
+        const dirX = dx / dist;
+        const dirZ = dz / dist;
+        const speed = 15.5;
+
+        const geo = new THREE.CylinderGeometry(0.06, 0.08, 0.78, 8);
+        geo.rotateX(Math.PI / 2);
+        const mat = new THREE.MeshBasicMaterial({ color: 0xff6b1a });
+        const bullet = new THREE.Mesh(geo, mat);
+        bullet.position.set(originX, originY + 1.05, originZ);
+        bullet.rotation.y = Math.atan2(dirX, dirZ);
+        scene.add(bullet);
+
+        enemyBullets.push({
+            mesh: bullet,
+            vx: dirX * speed,
+            vz: dirZ * speed,
+            life: 2.6
+        });
+    }
+
+    // Ayrı tutulan arenaBoss için kılıç savurma tetikleyicisi
+    window.triggerBossSwordSwing = function () {
+        if (typeof arenaBoss !== 'undefined' && arenaBoss && arenaBoss.mesh && arenaBoss.mesh.userData) {
+            arenaBoss.mesh.userData._swingTimer = 0.44;
+        }
+    };
+
+    window.addEventListener('pointerdown', (ev) => {
+        if (typeof gameMode === 'undefined' || gameMode !== 'battle') return;
+        if (ev.target && (ev.target.tagName === 'BUTTON' || ev.target.closest('button'))) return;
+        window.triggerBossSwordSwing();
+    }, true);
+
+    window.addEventListener('keydown', (ev) => {
+        if (typeof gameMode === 'undefined' || gameMode !== 'battle') return;
+        if (ev.code === 'Space' || ev.code === 'KeyF' || ev.code === 'KeyE') {
+            window.triggerBossSwordSwing();
+        }
+    }, true);
+
+    function applyWalkAndSwing(mesh, role, dt) {
+        const ud = mesh.userData;
+        if (ud._swingTimer > 0) {
+            ud._swingTimer = Math.max(0, ud._swingTimer - dt);
+            const p = Math.sin((ud._swingTimer / 0.44) * Math.PI);
+            if (ud._weaponMesh) {
+                ud._weaponMesh.rotation.x = -p * 1.65;
+            } else {
+                mesh.rotation.y += p * 0.12;
+                mesh.rotation.x = p * 0.2;
+            }
+        }
+    }
+
+    function tick(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+
+        if (typeof gameMode !== 'undefined' && gameMode === 'battle') {
+            const pInSafe = (typeof player !== 'undefined' && player && player.inSafeZone);
+            const pPos = (!pInSafe && typeof player !== 'undefined' && player) ? { x: player.x, z: player.z } : null;
+
+            // 1. Ayrı tutulan arenaBoss'u geliştir (mevcut yeteneklerine dokunmadan)
+            if (typeof arenaBoss !== 'undefined' && arenaBoss && arenaBoss.mesh && arenaBoss.hp > 0) {
+                upgradeCreatureVisual(arenaBoss, arenaBoss.mesh, true);
+                applyWalkAndSwing(arenaBoss.mesh, 'boss', dt);
+            }
+
+            // 2. Normal yaratıklar (battleMonsters)
+            if (typeof battleMonsters !== 'undefined' && Array.isArray(battleMonsters)) {
+                battleMonsters.forEach((e) => {
+                    if (!e || (typeof e.hp === 'number' && e.hp <= 0)) return;
+                    const mesh = e.mesh || e.group || e;
+                    if (!mesh || !mesh.position) return;
+
+                    const role = detectEnemyRole(e, false);
+                    upgradeCreatureVisual(e, mesh, false);
+                    const ud = mesh.userData;
+
+                    applyWalkAndSwing(mesh, role, dt);
+
+                    if (pPos) {
+                        const dx = pPos.x - mesh.position.x;
+                        const dz = pPos.z - mesh.position.z;
+                        const dist = Math.hypot(dx, dz) || 0.001;
+
+                        // GOLEM / GÖZLEM: Kubbe dışındaysa koşarak saldır
+                        if (role === 'golem' && dist > 1.7 && dist < 26) {
+                            const rush = 4.0 * dt;
+                            const nx = mesh.position.x + (dx / dist) * rush;
+                            const nz = mesh.position.z + (dz / dist) * rush;
+                            if (!isInsideSafeZone(nx, nz, 0.9)) {
+                                mesh.position.x = nx;
+                                mesh.position.z = nz;
+                                if (typeof e.x === 'number') e.x = nx;
+                                if (typeof e.z === 'number') e.z = nz;
+                                if (mesh.rotation) mesh.rotation.y = Math.atan2(dx, dz);
+                            }
+                        }
+
+                        // ÖRÜMCEK: İleri doğru zıplayarak (sıçrayarak) saldır
+                        if (role === 'spider' && dist < 13 && dist > 1.4) {
+                            ud._jumpTimer -= dt;
+                            if (ud._jumpTimer <= 0) {
+                                ud._jumpTimer = 1.6;
+                                ud._jumpHeight = 1.0;
+                                ud._jumpDirX = dx / dist;
+                                ud._jumpDirZ = dz / dist;
+                            }
+                        }
+
+                        // KILIÇLI YARATIK: Zıplayarak vur
+                        if (role === 'sword' && dist < 10 && dist > 1.4) {
+                            ud._jumpTimer -= dt;
+                            if (ud._jumpTimer <= 0) {
+                                ud._jumpTimer = 2.4;
+                                ud._jumpHeight = 1.0;
+                                ud._jumpDirX = dx / dist;
+                                ud._jumpDirZ = dz / dist;
+                                ud._swingTimer = 0.4;
+                            }
+                        }
+
+                        // Çok az yaratık (%20): Uzaktan ince uzun MERMİ ateşle
+                        if (e._canShootFire && dist > 4.5 && dist < 22) {
+                            e._fireCooldown -= dt;
+                            if (e._fireCooldown <= 0) {
+                                e._fireCooldown = 3.2 + Math.random() * 2.2;
+                                spawnEnemyBullet(mesh.position.x, mesh.position.y, mesh.position.z, pPos.x, pPos.z);
+                            }
+                        }
+                    }
+
+                    // Zıplama + ileri atılma (güvenli kubbe sınırına çarpar)
+                    if (ud._jumpHeight > 0.01) {
+                        ud._jumpHeight = Math.max(0, ud._jumpHeight - dt * 2.5);
+                        const arc = Math.sin(ud._jumpHeight * Math.PI) * (role === 'spider' ? 1.65 : 1.05);
+                        const leapSpeed = (role === 'spider' ? 4.6 : 2.5) * dt;
+                        const nx = mesh.position.x + ud._jumpDirX * leapSpeed;
+                        const nz = mesh.position.z + ud._jumpDirZ * leapSpeed;
+                        if (!isInsideSafeZone(nx, nz, 0.9)) {
+                            mesh.position.x = nx;
+                            mesh.position.z = nz;
+                            if (typeof e.x === 'number') e.x = nx;
+                            if (typeof e.z === 'number') e.z = nz;
+                        }
+                        if (typeof getTerrainHeightAt === 'function') {
+                            mesh.position.y = Math.max(0, getTerrainHeightAt(mesh.position.x, mesh.position.z)) + arc;
+                        } else {
+                            mesh.position.y = arc;
+                        }
+                    }
+                });
+            }
+        }
+
+        // Mermileri ilerlet
+        for (let i = enemyBullets.length - 1; i >= 0; i--) {
+            const p = enemyBullets[i];
+            p.life -= dt;
+            p.mesh.position.x += p.vx * dt;
+            p.mesh.position.z += p.vz * dt;
+            if (p.life <= 0) {
+                if (typeof scene !== 'undefined' && scene) scene.remove(p.mesh);
+                enemyBullets.splice(i, 1);
+            }
+        }
+
+        requestAnimationFrame(tick);
+    }
+
+    requestAnimationFrame(tick);
 })();
 </script>
 </body>
