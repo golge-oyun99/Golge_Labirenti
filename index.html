@@ -14455,23 +14455,21 @@ requestAnimationFrame(tick);
             if (typeof ambientLight !== 'undefined' && ambientLight && ambientLight.intensity < 0.72) {
                 ambientLight.intensity = 0.72;
             }
-
-            if (typeof scene !== 'undefined' && scene && typeof scene.traverse === 'function') {
-                scene.traverse((obj) => {
-                    if (!obj || !obj.isMesh) return;
-                    if (obj.castShadow) obj.castShadow = false;
-                    if (obj.receiveShadow) obj.receiveShadow = false;
-                });
-            }
         } catch (e) {}
     }
 
-    // Açılışta hemen uygula ve yeni eklenen yaratıklar için hafif aralıkla koru
+    // Açılışta yalnızca 1 kez uygula (ekstra zamanlayıcı kurma)
     applyBoost();
-    setTimeout(applyBoost, 800);
-    setInterval(applyBoost, 3500);
+    window.applyFpsTurboBoost = applyBoost;
 })();
-
+  window.addEventListener('beforeunload', () => announceLobbyPresence(false));
+    requestAnimationFrame(animate);
+    // Ekran kilitlenmesini önlemek için sayfa gizliyken ağır döngüleri yavaşlat
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden && typeof updateCarEngineSound === 'function') {
+            updateCarEngineSound(false, 0, false, false);
+        }
+    });
 </script>
 </body>
 </html>
