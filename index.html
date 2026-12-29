@@ -9312,8 +9312,6 @@ if (msg.type === 'level_change' && typeof msg.level === 'number' && msg.level !=
                 arenaBoss.maxHp = msg.maxHp || arenaBoss.maxHp;
                 arenaBoss.x = msg.x;
                 arenaBoss.z = msg.z;
-                arenaBoss.mesh.position.set(msg.x, getTerrainHeightAt(msg.x, msg.z), msg.z);
-                arenaBoss.mesh.rotation.y = msg.yaw || 0;
                 const ratio = Math.max(0.01, arenaBoss.hp / arenaBoss.maxHp);
                 if (arenaBoss.mesh.userData.hpFill) {
                     arenaBoss.mesh.userData.hpFill.scale.x = ratio;
@@ -12196,8 +12194,8 @@ if (isMultiplayer && isRoomHost) {
 
             if (isMultiplayer && isRoomHost) {
                 monstersSyncTimer += dt;
-                if (monstersSyncTimer >= 0.14) {
-                    monstersSyncTimer = 0;
+                if (monstersSyncTimer >= 0.06) {
+                    monstersSyncTimer = 0,05;
                     broadcastBattleMonstersState();
                 }
             }
