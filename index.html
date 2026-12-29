@@ -14508,15 +14508,16 @@ requestAnimationFrame(tick);
 })();
 // Hiçbir mevcut kodu bozmadan Online Odalarda (Host <-> Misafir):
 // 1. Yaratık ve Boss konumlarını tek merkezden (Host'tan) yumuşak kaydırma (lerp) ile eşitler.
-// 2. Misafirde çift AI çakışmasını (git-gel / titreme) tamamen engeller.
-// 3. Boss ve yaratık hasarlarını anlık hem yerelde gösterir hem Host'a iletir.
-// 4. Kopan veya geciken bağlantılarda otomatik senkronizasyon ister.
+// 2. Boss öldüğünde geçit kapısını (portal) misafirde %100 kesin olarak açar.
+// 3. Boss'un alan hasarı (AoE) ve ateş efektlerini misafir ekranında da tetikler.
+// 4. Yaratıklardaki hafif donmayı azaltmak için daha hızlı yayın (40ms) ve lerp kullanır.
 (function enableMasterOnlineSync() {
     const syncState = {
         monsters: new Map(), // id -> { x, z, yaw, hp, maxHp }
-        boss: null,          // { x, z, yaw, hp, maxHp, provoked, name }
+        boss: null,          // { x, z, yaw, hp, maxHp, provoked, name, aoeCharging }
         lastHostSend: 0,
         lastGuestRequest: 0,
+        lastBossAoeFx: 0,
         rafRunning: false
     };
 
@@ -14532,19 +14533,34 @@ requestAnimationFrame(tick);
         return current + diff * alpha;
     }
 
-    // 1. Host'un tüm yaratık ve boss durumunu düzenli göndermesi (20 FPS)
+    // Misafirde geçit kapısını (portal) kesin açma yardımcısı
+    function ensureGuestPortalOpen(targetStage) {
+        try {
+            if (typeof battleStagePortal !== 'undefined' && battleStagePortal) return;
+            if (typeof spawnBattleStagePortal === 'function') {
+                spawnBattleStagePortal(targetStage || ((typeof battleStage !== 'undefined' ? battleStage : 1) + 1));
+            }
+        } catch (e) {}
+    }
+
+    // 1. Host'un tüm yaratık, boss ve portal durumunu düzenli göndermesi (25 FPS)
     function hostBroadcastTick(now) {
         if (typeof isMultiplayer === 'undefined' || !isMultiplayer) return;
         if (typeof isRoomHost === 'undefined' || !isRoomHost) return;
         if (typeof broadcastMpMessage !== 'function') return;
-        if (now - syncState.lastHostSend < 50) return;
+        if (now - syncState.lastHostSend < 40) return;
         syncState.lastHostSend = now;
+
+        const portalIsOpen = Boolean(typeof battleStagePortal !== 'undefined' && battleStagePortal);
+        const curStage = typeof battleStage !== 'undefined' ? battleStage : 1;
 
         const payload = {
             type: 'master_sync',
             sender: typeof myPlayerId !== 'undefined' ? myPlayerId : 'host',
             mode: typeof gameMode !== 'undefined' ? gameMode : 'battle',
-            stage: typeof battleStage !== 'undefined' ? battleStage : 1,
+            stage: curStage,
+            portalOpen: portalIsOpen,
+            targetStage: curStage + 1,
             ts: now
         };
 
@@ -14567,6 +14583,7 @@ requestAnimationFrame(tick);
                 hp: arenaBoss.hp,
                 maxHp: arenaBoss.maxHp || 2500,
                 provoked: Boolean(arenaBoss.provoked),
+                aoeCharging: Boolean(arenaBoss.aoeChargeTimer && arenaBoss.aoeChargeTimer > 0),
                 name: arenaBoss.name || 'Dev Boss'
             };
         } else {
@@ -14579,11 +14596,12 @@ requestAnimationFrame(tick);
     }
 
     // 2. Misafir tarafında gelen paketleri yumuşakça (lerp) uygulama
-    function guestInterpolateTick(dt) {
+    function guestInterpolateTick(dt, now) {
         if (typeof isMultiplayer === 'undefined' || !isMultiplayer) return;
         if (typeof isRoomHost === 'undefined' || isRoomHost) return;
 
-        const alpha = 1 - Math.exp(-14 * dt);
+        // Çok akıcı ve tepkisel takip için lerp hızı
+        const alpha = 1 - Math.exp(-26 * dt);
 
         // Yaratıklar
         if (typeof battleMonsters !== 'undefined' && Array.isArray(battleMonsters)) {
@@ -14645,6 +14663,15 @@ requestAnimationFrame(tick);
                 }
             }
             arenaBoss.provoked = b.provoked;
+
+            // Boss alan saldırısı (AoE) şarj uyarısını misafirde de göster
+            if (b.aoeCharging && now - syncState.lastBossAoeFx > 1200) {
+                syncState.lastBossAoeFx = now;
+                if (typeof triggerBossSwordSwing === 'function') triggerBossSwordSwing();
+                if (typeof setBanner === 'function') {
+                    setBanner('⚠️ BOSS ALAN SALDIRISI YAPIYOR! UZAKLAŞ!', 'bg-red-600');
+                }
+            }
         }
     }
 
@@ -14672,10 +14699,18 @@ requestAnimationFrame(tick);
                         }
                     }
                 }
+
                 syncState.boss = msg.boss || null;
                 if (!msg.boss && typeof arenaBoss !== 'undefined' && arenaBoss && arenaBoss.mesh && typeof scene !== 'undefined' && scene) {
                     scene.remove(arenaBoss.mesh);
                     arenaBoss = null;
+                    // Boss öldüğü an misafirde de geçit kapısını aç
+                    ensureGuestPortalOpen(msg.targetStage);
+                }
+
+                // Host'ta kapı açıksa misafirde kesin açık olsun
+                if (msg.portalOpen) {
+                    ensureGuestPortalOpen(msg.targetStage);
                 }
                 return;
             }
@@ -14683,7 +14718,7 @@ requestAnimationFrame(tick);
         };
     }
 
-    // 4. Ana döngü (60 FPS yumuşak takip + 20 FPS host yayını)
+    // 4. Ana döngü (60 FPS yumuşak takip + 25 FPS host yayını)
     function startLoop() {
         if (syncState.rafRunning) return;
         syncState.rafRunning = true;
@@ -14695,7 +14730,7 @@ requestAnimationFrame(tick);
 
             try {
                 hostBroadcastTick(now);
-                guestInterpolateTick(dt);
+                guestInterpolateTick(dt, now);
 
                 // Misafir 3 saniyedir paket almadıysa Host'tan tam senkronizasyon iste
                 if (typeof isMultiplayer !== 'undefined' && isMultiplayer &&
