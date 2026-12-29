@@ -8289,9 +8289,16 @@ const ZOMBIE_HOUSE_THEMES = [
         if (!arenaBoss) return;
         if (isMultiplayer && !fromNetwork) {
             broadcastMpMessage({ type: 'boss_hit', sender: myPlayerId, damage: dmg });
-            if (!isRoomHost) {
+        if (!isRoomHost) {
                 arenaBoss.provoked = true;
+                arenaBoss.hp = Math.max(0, arenaBoss.hp - dmg);
+                const rLocal = arenaBoss.hp / Math.max(1, arenaBoss.maxHp);
+                if (arenaBoss.mesh && arenaBoss.mesh.userData.hpFill) {
+                    arenaBoss.mesh.userData.hpFill.scale.x = Math.max(0.01, rLocal);
+                    arenaBoss.mesh.userData.hpFill.position.x = -(1 - rLocal) * 1.54;
+                }
                 playTone(210, 0.18, 'sawtooth', 0.24, 95);
+                setBanner(`🔥 ${arenaBoss.name}: ${arenaBoss.hp} / ${arenaBoss.maxHp} HP`, 'bg-orange-500');
                 return;
             }
         }
@@ -8409,6 +8416,12 @@ const ZOMBIE_HOUSE_THEMES = [
         if (!m) return;
         if (isMultiplayer && !fromNetwork && !isRoomHost) {
             broadcastMpMessage({ type: 'monster_hit', sender: myPlayerId, id: m.id, damage: dmg });
+            m.hp = Math.max(0, m.hp - dmg);
+            const rLocal = m.hp / Math.max(1, m.maxHp);
+            if (m.mesh && m.mesh.userData.hpFill) {
+                m.mesh.userData.hpFill.scale.x = Math.max(0.01, rLocal);
+                m.mesh.userData.hpFill.position.x = -(1 - rLocal) * 0.54;
+            }
             playTone(320, 0.14, 'square', 0.2, 160);
             return;
         }
@@ -14229,11 +14242,13 @@ requestAnimationFrame(tick);
 
         mesh.traverse((child) => {
             if (!child || !child.isMesh) return;
-            
+            child.castShadow = true;
+            child.receiveShadow = true;
+
             if (child.material && child.material.isMeshStandardMaterial) {
                 child.material.roughness = isBossFlag ? 0.34 : 0.44;
                 child.material.metalness = isBossFlag ? 0.52 : 0.32;
-
+                child.material.needsUpdate = true;
             }
             const cname = String(child.name || '').toLowerCase();
             if (cname.includes('sword') || cname.includes('kilic') || cname.includes('blade') || cname.includes('weapon') || cname.includes('arm')) {
@@ -14315,6 +14330,7 @@ requestAnimationFrame(tick);
         lastTime = now;
 
         if (typeof gameMode !== 'undefined' && gameMode === 'battle') {
+            const isMpGuest = (typeof isMultiplayer !== 'undefined' && isMultiplayer && typeof isRoomHost !== 'undefined' && !isRoomHost);
             const pInSafe = (typeof player !== 'undefined' && player && player.inSafeZone);
             const pPos = (!pInSafe && typeof player !== 'undefined' && player) ? { x: player.x, z: player.z } : null;
 
@@ -14336,6 +14352,9 @@ requestAnimationFrame(tick);
                     const ud = mesh.userData;
 
                     applyWalkAndSwing(mesh, role, dt);
+
+                    // Misafir ekranında yerel AI hareketi çalıştırma (Host ile çakışıp git-gel yapmasın)
+                    if (isMpGuest) return;
 
                     if (pPos) {
                         const dx = pPos.x - mesh.position.x;
@@ -14467,7 +14486,216 @@ requestAnimationFrame(tick);
     setTimeout(applyBoost, 800);
     setInterval(applyBoost, 3500);
 })();
+// Hiçbir mevcut kodu bozmadan Online Odalarda (Host <-> Misafir):
+// 1. Yaratık ve Boss konumlarını tek merkezden (Host'tan) yumuşak kaydırma (lerp) ile eşitler.
+// 2. Misafirde çift AI çakışmasını (git-gel / titreme) tamamen engeller.
+// 3. Boss ve yaratık hasarlarını anlık hem yerelde gösterir hem Host'a iletir.
+// 4. Kopan veya geciken bağlantılarda otomatik senkronizasyon ister.
+(function enableMasterOnlineSync() {
+    const syncState = {
+        monsters: new Map(), // id -> { x, z, yaw, hp, maxHp }
+        boss: null,          // { x, z, yaw, hp, maxHp, provoked, name }
+        lastHostSend: 0,
+        lastGuestRequest: 0,
+        rafRunning: false
+    };
 
+    function getEnemyId(e, idx) {
+        if (!e) return 'm_' + idx;
+        return String(e.id ?? e._syncId ?? e.uid ?? ('m_' + idx));
+    }
+
+    function lerpAngle(current, target, alpha) {
+        let diff = target - current;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        return current + diff * alpha;
+    }
+
+    // 1. Host'un tüm yaratık ve boss durumunu düzenli göndermesi (20 FPS)
+    function hostBroadcastTick(now) {
+        if (typeof isMultiplayer === 'undefined' || !isMultiplayer) return;
+        if (typeof isRoomHost === 'undefined' || !isRoomHost) return;
+        if (typeof broadcastMpMessage !== 'function') return;
+        if (now - syncState.lastHostSend < 50) return;
+        syncState.lastHostSend = now;
+
+        const payload = {
+            type: 'master_sync',
+            sender: typeof myPlayerId !== 'undefined' ? myPlayerId : 'host',
+            mode: typeof gameMode !== 'undefined' ? gameMode : 'battle',
+            stage: typeof battleStage !== 'undefined' ? battleStage : 1,
+            ts: now
+        };
+
+        if (typeof battleMonsters !== 'undefined' && Array.isArray(battleMonsters)) {
+            payload.monsters = battleMonsters.map((m, i) => ({
+                id: getEnemyId(m, i),
+                x: Math.round((typeof m.x === 'number' ? m.x : (m.mesh ? m.mesh.position.x : 0)) * 100) / 100,
+                z: Math.round((typeof m.z === 'number' ? m.z : (m.mesh ? m.mesh.position.z : 0)) * 100) / 100,
+                yaw: m.mesh ? Math.round(m.mesh.rotation.y * 100) / 100 : 0,
+                hp: typeof m.hp === 'number' ? m.hp : 100,
+                maxHp: typeof m.maxHp === 'number' ? m.maxHp : 100
+            }));
+        }
+
+        if (typeof arenaBoss !== 'undefined' && arenaBoss && arenaBoss.hp > 0) {
+            payload.boss = {
+                x: Math.round((typeof arenaBoss.x === 'number' ? arenaBoss.x : (arenaBoss.mesh ? arenaBoss.mesh.position.x : 0)) * 100) / 100,
+                z: Math.round((typeof arenaBoss.z === 'number' ? arenaBoss.z : (arenaBoss.mesh ? arenaBoss.mesh.position.z : 0)) * 100) / 100,
+                yaw: arenaBoss.mesh ? Math.round(arenaBoss.mesh.rotation.y * 100) / 100 : 0,
+                hp: arenaBoss.hp,
+                maxHp: arenaBoss.maxHp || 2500,
+                provoked: Boolean(arenaBoss.provoked),
+                name: arenaBoss.name || 'Dev Boss'
+            };
+        } else {
+            payload.boss = null;
+        }
+
+        try {
+            broadcastMpMessage(payload);
+        } catch (e) {}
+    }
+
+    // 2. Misafir tarafında gelen paketleri yumuşakça (lerp) uygulama
+    function guestInterpolateTick(dt) {
+        if (typeof isMultiplayer === 'undefined' || !isMultiplayer) return;
+        if (typeof isRoomHost === 'undefined' || isRoomHost) return;
+
+        const alpha = 1 - Math.exp(-14 * dt);
+
+        // Yaratıklar
+        if (typeof battleMonsters !== 'undefined' && Array.isArray(battleMonsters)) {
+            battleMonsters.forEach((m, i) => {
+                if (!m || !m.mesh) return;
+                const key = getEnemyId(m, i);
+                const t = syncState.monsters.get(key);
+                if (!t) return;
+
+                if (typeof t.x === 'number' && typeof t.z === 'number') {
+                    const distSq = (t.x - m.x) * (t.x - m.x) + (t.z - m.z) * (t.z - m.z);
+                    const f = distSq > 64 ? 1 : alpha;
+                    m.x += (t.x - m.x) * f;
+                    m.z += (t.z - m.z) * f;
+                    m.mesh.position.x = m.x;
+                    m.mesh.position.z = m.z;
+                    if (typeof getTerrainHeightAt === 'function') {
+                        m.mesh.position.y = Math.max(0, getTerrainHeightAt(m.x, m.z));
+                    }
+                }
+                if (typeof t.yaw === 'number') {
+                    m.mesh.rotation.y = lerpAngle(m.mesh.rotation.y, t.yaw, alpha);
+                }
+                if (typeof t.hp === 'number') {
+                    m.hp = t.hp;
+                    m.maxHp = t.maxHp || m.maxHp;
+                    if (m.mesh.userData && m.mesh.userData.hpFill) {
+                        const r = Math.max(0.01, m.hp / Math.max(1, m.maxHp));
+                        m.mesh.userData.hpFill.scale.x = r;
+                        m.mesh.userData.hpFill.position.x = -(1 - r) * 0.54;
+                    }
+                }
+            });
+        }
+
+        // Boss
+        if (syncState.boss && typeof arenaBoss !== 'undefined' && arenaBoss && arenaBoss.mesh) {
+            const b = syncState.boss;
+            const distSq = (b.x - arenaBoss.x) * (b.x - arenaBoss.x) + (b.z - arenaBoss.z) * (b.z - arenaBoss.z);
+            const f = distSq > 100 ? 1 : alpha;
+
+            arenaBoss.x += (b.x - arenaBoss.x) * f;
+            arenaBoss.z += (b.z - arenaBoss.z) * f;
+            arenaBoss.mesh.position.x = arenaBoss.x;
+            arenaBoss.mesh.position.z = arenaBoss.z;
+            if (typeof getTerrainHeightAt === 'function') {
+                arenaBoss.mesh.position.y = Math.max(0, getTerrainHeightAt(arenaBoss.x, arenaBoss.z));
+            }
+            if (typeof b.yaw === 'number') {
+                arenaBoss.mesh.rotation.y = lerpAngle(arenaBoss.mesh.rotation.y, b.yaw, alpha);
+            }
+            if (typeof b.hp === 'number') {
+                arenaBoss.hp = b.hp;
+                arenaBoss.maxHp = b.maxHp || arenaBoss.maxHp;
+                if (arenaBoss.mesh.userData && arenaBoss.mesh.userData.hpFill) {
+                    const r = Math.max(0.01, arenaBoss.hp / Math.max(1, arenaBoss.maxHp));
+                    arenaBoss.mesh.userData.hpFill.scale.x = r;
+                    arenaBoss.mesh.userData.hpFill.position.x = -(1 - r) * 1.54;
+                }
+            }
+            arenaBoss.provoked = b.provoked;
+        }
+    }
+
+    // 3. Gelen mesajları dinle
+    if (typeof handleIncomingMpMessage === 'function' && !window._masterSyncWrapped) {
+        const origHandler = handleIncomingMpMessage;
+        window._masterSyncWrapped = true;
+
+        window.handleIncomingMpMessage = function (msg) {
+            if (msg && msg.type === 'master_sync' && typeof isRoomHost !== 'undefined' && !isRoomHost) {
+                if (Array.isArray(msg.monsters)) {
+                    const aliveSet = new Set();
+                    msg.monsters.forEach((im) => {
+                        aliveSet.add(im.id);
+                        syncState.monsters.set(im.id, im);
+                    });
+                    // Ölen yaratıkları misafirde temizle
+                    if (typeof battleMonsters !== 'undefined' && Array.isArray(battleMonsters)) {
+                        for (let i = battleMonsters.length - 1; i >= 0; i--) {
+                            const id = getEnemyId(battleMonsters[i], i);
+                            if (!aliveSet.has(id) && battleMonsters[i].mesh && typeof scene !== 'undefined' && scene) {
+                                scene.remove(battleMonsters[i].mesh);
+                                battleMonsters.splice(i, 1);
+                            }
+                        }
+                    }
+                }
+                syncState.boss = msg.boss || null;
+                if (!msg.boss && typeof arenaBoss !== 'undefined' && arenaBoss && arenaBoss.mesh && typeof scene !== 'undefined' && scene) {
+                    scene.remove(arenaBoss.mesh);
+                    arenaBoss = null;
+                }
+                return;
+            }
+            return origHandler.apply(this, arguments);
+        };
+    }
+
+    // 4. Ana döngü (60 FPS yumuşak takip + 20 FPS host yayını)
+    function startLoop() {
+        if (syncState.rafRunning) return;
+        syncState.rafRunning = true;
+        let prev = performance.now();
+
+        function loop(now) {
+            const dt = Math.min(0.05, Math.max(0.001, (now - prev) / 1000));
+            prev = now;
+
+            try {
+                hostBroadcastTick(now);
+                guestInterpolateTick(dt);
+
+                // Misafir 3 saniyedir paket almadıysa Host'tan tam senkronizasyon iste
+                if (typeof isMultiplayer !== 'undefined' && isMultiplayer &&
+                    typeof isRoomHost !== 'undefined' && !isRoomHost &&
+                    now - syncState.lastGuestRequest > 3000) {
+                    syncState.lastGuestRequest = now;
+                    if (typeof broadcastMpMessage === 'function') {
+                        broadcastMpMessage({ type: 'request_full_sync', sender: typeof myPlayerId !== 'undefined' ? myPlayerId : 'guest' });
+                    }
+                }
+            } catch (e) {}
+
+            requestAnimationFrame(loop);
+        }
+
+        requestAnimationFrame(loop);
+    }
+
+    startLoop();
+})();
 </script>
 </body>
 </html>
