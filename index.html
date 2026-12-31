@@ -14395,7 +14395,8 @@ requestAnimationFrame(tick);
         monsters: new Map(),
         boss: null,
         lastSend: 0,
-        lastAoeFx: 0
+        lastAoeFx: 0,
+        prevBossAoe: false
     };
 
     function lerpAngle(a, b, t) {
@@ -14447,12 +14448,12 @@ requestAnimationFrame(tick);
         } catch (e) {}
     }
 
-    // 1. Host -> Misafir tek hafif paket (80ms = ~12.5 FPS ağ, sıfır tıkanma)
+    // 1. Host -> Misafir tek hafif paket (120ms = sıfır ağ tıkanması, 60 FPS lerp ile yağ gibi)
     function hostSend(now) {
         if (typeof isMultiplayer === 'undefined' || !isMultiplayer) return;
         if (typeof isRoomHost === 'undefined' || !isRoomHost) return;
         if (typeof broadcastMpMessage !== 'function') return;
-        if (now - state.lastSend < 80) return;
+        if (now - state.lastSend < 120) return;
         state.lastSend = now;
 
         const curStage = typeof battleStage !== 'undefined' ? battleStage : 1;
@@ -14501,6 +14502,22 @@ requestAnimationFrame(tick);
         }
 
         if (typeof arenaBoss !== 'undefined' && arenaBoss && arenaBoss.hp > 0) {
+            const isCharging = Boolean(arenaBoss.aoeChargeTimer && arenaBoss.aoeChargeTimer > 0);
+            // Boss alan saldırısını patlattığı an misafire hasar mesajı gönder
+            if (state.prevBossAoe && !isCharging) {
+                try {
+                    broadcastMpMessage({
+                        type: 'boss_aoe',
+                        sender: typeof myPlayerId !== 'undefined' ? myPlayerId : 'host',
+                        x: arenaBoss.x,
+                        z: arenaBoss.z,
+                        radius: 7.5,
+                        damage: 34
+                    });
+                } catch (e) {}
+            }
+            state.prevBossAoe = isCharging;
+
             msg.b = [
                 Math.round((arenaBoss.x || 0) * 10) / 10,
                 Math.round((arenaBoss.z || 0) * 10) / 10,
@@ -14508,9 +14525,11 @@ requestAnimationFrame(tick);
                 Math.round(arenaBoss.hp || 0),
                 Math.round(arenaBoss.maxHp || 2500),
                 arenaBoss.provoked ? 1 : 0,
-                arenaBoss.aoeChargeTimer > 0 ? 1 : 0,
+                isCharging ? 1 : 0,
                 arenaBoss.name || 'Dev Boss'
             ];
+        } else {
+            state.prevBossAoe = false;
         }
 
         try { broadcastMpMessage(msg); } catch (e) {}
@@ -14527,6 +14546,19 @@ requestAnimationFrame(tick);
                 if (msg.type === 'boss_fireball') {
                     spawnGuestFireball(msg.x, msg.z, msg.vx, msg.vz, msg.color, msg.damage);
                     if (typeof playMonsterRarrRuRR === 'function') playMonsterRarrRuRR(1.0);
+                    return;
+                }
+
+                // Misafirde Boss Alan Hasarı (AoE) patlaması
+                if (msg.type === 'boss_aoe') {
+                    if (typeof playMonsterRarrRuRR === 'function') playMonsterRarrRuRR(1.0);
+                    if (typeof player !== 'undefined' && player && !player.inSafeZone &&
+                        (typeof invisibilityTimer === 'undefined' || invisibilityTimer <= 0)) {
+                        const dist = Math.hypot(player.x - msg.x, player.z - msg.z);
+                        if (dist <= (msg.radius || 7.5) && typeof applyDamageToPlayer === 'function') {
+                            applyDamageToPlayer(msg.damage || 34, '💥 Dev Boss Alan Patlaması vurdu!');
+                        }
+                    }
                     return;
                 }
 
@@ -14708,6 +14740,9 @@ requestAnimationFrame(tick);
                 arenaBoss.mesh.rotation.y = lerpAngle(arenaBoss.mesh.rotation.y, b.yaw, alpha);
                 arenaBoss.hp = b.hp;
                 arenaBoss.provoked = b.provoked;
+                if (arenaBoss.mesh.userData && arenaBoss.mesh.userData.aoeRing) {
+                    arenaBoss.mesh.userData.aoeRing.visible = Boolean(b.aoe);
+                }
                 if (arenaBoss.mesh.userData && arenaBoss.mesh.userData.hpFill) {
                     const r = Math.max(0.01, b.hp / Math.max(1, b.maxHp || 2500));
                     arenaBoss.mesh.userData.hpFill.scale.x = r;
@@ -14720,6 +14755,18 @@ requestAnimationFrame(tick);
                     }
                 }
             }
+        }
+
+        // Hem Host hem Misafirde arkadaş karakterlerinin yerin dibine geçmesini %100 engelle
+        if (typeof remotePlayers !== 'undefined' && remotePlayers &&
+            typeof getTerrainHeightAt === 'function' &&
+            (typeof gameMode === 'undefined' || gameMode !== 'bumper')) {
+            Object.values(remotePlayers).forEach((rp) => {
+                if (!rp || !rp.mesh || !rp.mesh.position) return;
+                if (rp.mesh.userData && rp.mesh.userData._isDead) return;
+                const groundY = Math.max(0, getTerrainHeightAt(rp.mesh.position.x, rp.mesh.position.z));
+                rp.mesh.position.y = groundY;
+            });
         }
 
         requestAnimationFrame(tick);
