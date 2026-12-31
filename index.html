@@ -14396,7 +14396,8 @@ requestAnimationFrame(tick);
         boss: null,
         lastSend: 0,
         lastAoeFx: 0,
-        prevBossAoe: false
+        prevBossAoe: false,
+        sendCount: 0
     };
 
     function lerpAngle(a, b, t) {
@@ -14444,17 +14445,27 @@ requestAnimationFrame(tick);
             fOrb.position.set(x, by, z);
             if (typeof addWorldMesh === 'function') addWorldMesh(fOrb);
             else scene.add(fOrb);
-            enemyProjectiles.push({ x, z, vx, vz, damage: damage || 22, life: 2.5, mesh: fOrb });
+            enemyProjectiles.push({
+                x,
+                z,
+                vx,
+                vz,
+                damage: damage || 22,
+                life: 2.5,
+                mesh: fOrb
+            });
         } catch (e) {}
     }
 
-    // 1. Host -> Misafir tek hafif paket (120ms = sıfır ağ tıkanması, 60 FPS lerp ile yağ gibi)
+    // 1. Host -> Misafir ultra hafif paket (180ms = sıfır ağ tıkanması, 60 FPS lerp ile yağ gibi)
     function hostSend(now) {
         if (typeof isMultiplayer === 'undefined' || !isMultiplayer) return;
         if (typeof isRoomHost === 'undefined' || !isRoomHost) return;
         if (typeof broadcastMpMessage !== 'function') return;
-        if (now - state.lastSend < 120) return;
+        if (now - state.lastSend < 180) return;
         state.lastSend = now;
+        state.sendCount++;
+        const sendFull = (state.sendCount % 10 === 1); // Her 10 pakette 1 kez tip/renk bilgisi yolla
 
         const curStage = typeof battleStage !== 'undefined' ? battleStage : 1;
         const msg = {
@@ -14467,24 +14478,29 @@ requestAnimationFrame(tick);
             p: []
         };
 
-        // Yaratık listesini doldur (type ve name dahil, misafirde yoksa oluşturulsun)
+        // Yaratık listesini doldur (normalde sadece konum+hp, 10 pakette 1 tam bilgi)
         if (typeof battleMonsters !== 'undefined' && Array.isArray(battleMonsters)) {
             for (let i = 0; i < battleMonsters.length; i++) {
                 const mon = battleMonsters[i];
                 if (!mon) continue;
-                msg.m.push([
+                const row = [
                     String(mon.id ?? i),
                     Math.round((mon.x || 0) * 10) / 10,
                     Math.round((mon.z || 0) * 10) / 10,
                     mon.mesh ? Math.round(mon.mesh.rotation.y * 10) / 10 : 0,
                     Math.round(mon.hp || 0),
-                    Math.round(mon.maxHp || 100),
-                    mon.type || 'skeleton',
-                    mon.name || 'Yaratık',
-                    mon.bodyColor || 0xe2e8f0,
-                    mon.eyeColor || 0x38bdf8,
-                    mon.scale || 1.0
-                ]);
+                    Math.round(mon.maxHp || 100)
+                ];
+                if (sendFull) {
+                    row.push(
+                        mon.type || 'skeleton',
+                        mon.name || 'Yaratık',
+                        mon.bodyColor || 0xe2e8f0,
+                        mon.eyeColor || 0x38bdf8,
+                        mon.scale || 1.0
+                    );
+                }
+                msg.m.push(row);
             }
         }
 
