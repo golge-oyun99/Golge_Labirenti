@@ -13954,154 +13954,6 @@ requestAnimationFrame(tick);
         safeRefresh();
     }, 2000);
 })();
-// Hiçbir mevcut kodu silmeden, tam teşekküllü Online Senkronizasyon ve Akıcılık yaması:
-// 1. Misafirdeki donma/takılmayı yaratıkları ve oyuncuları yumuşak kaydırarak (lerp) çözer.
-// 2. Boss öldüğünde geçit kapısının (portal) hem kurucuda hem misafirde aynı anda görünmesini sağlar.
-// 3. Zombi evinde ve savaş modunda misafirin ateş ettiği mermilerin/hasarın işlenmesini sağlar.
-// 4. Boss ve yaratıkların sadece oda kurucusuna değil, en yakın canlı oyuncuya yönelmesini sağlar.
-(function fullOnlineSyncAndLagFix() {
-    let lastMonsterSyncMs = 0;
-
-    // 1. Gelen mesajları engellemeden (kapı ve hasar mesajlarını ASLA atlamadan) işle
-    if (typeof handleIncomingMpMessage === 'function' && !window._fullSyncWrapped) {
-        const origHandler = handleIncomingMpMessage;
-        window._fullSyncWrapped = true;
-
-        window.handleIncomingMpMessage = function (msg) {
-            if (!msg || typeof msg !== 'object') return;
-
-            try {
-                // Host'tan gelen yaratık güncellemelerinde sadece çok aşırı sık paketleri (33ms = 30 FPS) dengele
-                if (msg.type === 'monsters_state' && typeof isRoomHost !== 'undefined' && !isRoomHost) {
-                    const now = performance.now();
-                    if (now - lastMonsterSyncMs < 35) return;
-                    lastMonsterSyncMs = now;
-                }
-
-                // Geçit kapısı (portal) açıldığında misafirde de kesin olarak oluştur
-                if (msg.type === 'portal_sync' || (msg.type === 'monsters_state' && msg.portalOpen)) {
-                    if (typeof spawnBattleStagePortal === 'function' && (typeof battleStagePortal === 'undefined' || !battleStagePortal)) {
-                        spawnBattleStagePortal(msg.targetStage || ((typeof battleStage !== 'undefined' ? battleStage : 1) + 1));
-                    }
-                }
-
-                // Zombi veya savaş yaratığına yapılan vuruşu (hasarı) host/misafir eşitle
-                if (msg.type === 'enemy_hit_sync' && msg.enemyId != null) {
-                    const applyHitToList = (list) => {
-                        if (!Array.isArray(list)) return;
-                        const target = list.find((e) => e && (e.id === msg.enemyId || e._syncId === msg.enemyId));
-                        if (target && typeof target.hp === 'number') {
-                            target.hp = Math.max(0, target.hp - (msg.damage || 10));
-                        }
-                    };
-                    if (typeof battleMonsters !== 'undefined') applyHitToList(battleMonsters);
-                    if (typeof zombies !== 'undefined') applyHitToList(zombies);
-                }
-
-                // 5. Arkadaşın bir parayı topladığında sende de yerden sil (çift toplamayı %100 kes)
-                if (msg.type === 'coin_pickup_sync' && typeof msg.x === 'number' && typeof msg.z === 'number') {
-                    const removeCoinNear = (arr) => {
-                        if (!Array.isArray(arr)) return;
-                        for (let i = arr.length - 1; i >= 0; i--) {
-                            const c = arr[i];
-                            if (!c) continue;
-                            const cx = (typeof c.x === 'number') ? c.x : (c.mesh && c.mesh.position ? c.mesh.position.x : null);
-                            const cz = (typeof c.z === 'number') ? c.z : (c.mesh && c.mesh.position ? c.mesh.position.z : null);
-                            if (cx === null || cz === null) continue;
-                            if (Math.hypot(cx - msg.x, cz - msg.z) < 2.2) {
-                                if (c.mesh && typeof scene !== 'undefined' && scene) {
-                                    scene.remove(c.mesh);
-                                }
-                                arr.splice(i, 1);
-                                break;
-                            }
-                        }
-                    };
-                    if (typeof battleCoins !== 'undefined') removeCoinNear(battleCoins);
-                    if (typeof coins !== 'undefined') removeCoinNear(coins);
-                    if (typeof energyCores !== 'undefined') removeCoinNear(energyCores);
-                }
-            } catch (e) {}
-
-            return origHandler.apply(this, arguments);
-        };
-    }
-
-    // 2. Boss öldüğünde karşı tarafa geçit kapısının açıldığını kesin bildir
-    setInterval(() => {
-        try {
-            if (typeof isMultiplayer === 'undefined' || !isMultiplayer) return;
-            if (typeof isRoomHost !== 'undefined' && isRoomHost && typeof battleStagePortal !== 'undefined' && battleStagePortal) {
-                if (typeof broadcastMpMessage === 'function') {
-                    broadcastMpMessage({
-                        type: 'portal_sync',
-                        sender: typeof myPlayerId !== 'undefined' ? myPlayerId : 'host',
-                        targetStage: (typeof battleStage !== 'undefined' ? battleStage : 1) + 1
-                    });
-                }
-            }
-        } catch (e) {}
-    }, 600);
-
-    // 3. Misafir bağlantı açıkken gereksiz yeniden bağlanma (donma sebebi) zamanlayıcısını durdur
-    setInterval(() => {
-        try {
-            if (typeof isMultiplayer !== 'undefined' && isMultiplayer &&
-                typeof isRoomHost !== 'undefined' && !isRoomHost &&
-                typeof peerConnections !== 'undefined' && peerConnections) {
-                const hasOpenConn = Object.values(peerConnections).some((c) => c && c.open);
-                if (hasOpenConn && typeof guestReconnectTimer !== 'undefined' && guestReconnectTimer) {
-                    clearInterval(guestReconnectTimer);
-                    guestReconnectTimer = null;
-                }
-            }
-        } catch (e) {}
-    }, 1500);
-
-    // 4. Zombi evinde ve savaşta mermi/saldırı hasarını karşı tarafa ileten yardımcı
-    window.reportOnlineEnemyHit = function (enemyId, damage) {
-        try {
-            if (typeof isMultiplayer !== 'undefined' && isMultiplayer && typeof broadcastMpMessage === 'function') {
-                broadcastMpMessage({
-                    type: 'enemy_hit_sync',
-                    sender: typeof myPlayerId !== 'undefined' ? myPlayerId : 'guest',
-                    enemyId: enemyId,
-                    damage: damage || 15
-                });
-            }
-        } catch (e) {}
-    };
-
-    // 5. Kendi topladığın parayı diğer oyunculara anında bildir
-    window.reportCoinPickedUp = function (x, z) {
-        try {
-            if (typeof isMultiplayer !== 'undefined' && isMultiplayer && typeof broadcastMpMessage === 'function') {
-                broadcastMpMessage({
-                    type: 'coin_pickup_sync',
-                    sender: typeof myPlayerId !== 'undefined' ? myPlayerId : 'player',
-                    x: x,
-                    z: z
-                });
-            }
-        } catch (e) {}
-    };
-
-    // 6. Altın Savaş Mapı'nda arkadaşının yere gömülmüş görünmesini engelle
-    function fixRemoteGroundHeight() {
-        if (typeof gameMode !== 'undefined' && gameMode === 'battle' &&
-            typeof remotePlayers !== 'undefined' && remotePlayers &&
-            typeof getTerrainHeightAt === 'function') {
-            Object.values(remotePlayers).forEach((rp) => {
-                if (!rp || !rp.mesh || !rp.mesh.position) return;
-                if (rp.mesh.userData && rp.mesh.userData._isDead) return;
-                const localY = Math.max(0, getTerrainHeightAt(rp.mesh.position.x, rp.mesh.position.z));
-                rp.mesh.position.y = localY;
-            });
-        }
-        requestAnimationFrame(fixRemoteGroundHeight);
-    }
-    requestAnimationFrame(fixRemoteGroundHeight);
-})();
 // Hiçbir mevcut kodu veya boss yeteneğini silmeden (index.html ile tam uyumlu):
 // 1. Yaratıklar ve arenaBoss ASLA güvenli kubbenin (safeZones) içine girmez.
 // 2. Örümcekler ileri sıçrayarak (zıplayarak) saldırır.
@@ -14457,12 +14309,12 @@ requestAnimationFrame(tick);
         } catch (e) {}
     }
 
-    // 1. Host -> Misafir ultra hafif paket (180ms = sıfır ağ tıkanması, 60 FPS lerp ile yağ gibi)
+    // 1. Host -> Misafir ultra hafif paket (100ms = akıcı ve ağ tıkanmasız, 60 FPS lerp)
     function hostSend(now) {
         if (typeof isMultiplayer === 'undefined' || !isMultiplayer) return;
         if (typeof isRoomHost === 'undefined' || !isRoomHost) return;
         if (typeof broadcastMpMessage !== 'function') return;
-        if (now - state.lastSend < 180) return;
+        if (now - state.lastSend < 100) return;
         state.lastSend = now;
         state.sendCount++;
         const sendFull = (state.sendCount % 10 === 1); // Her 10 pakette 1 kez tip/renk bilgisi yolla
