@@ -14463,20 +14463,19 @@ requestAnimationFrame(tick);
             portal: Boolean(typeof battleStagePortal !== 'undefined' && battleStagePortal),
             stage: curStage,
             m: [],
-            b: null
+            b: null,
+            p: [] // Host'taki aktif Boss ateş topları
         };
 
-        if (typeof battleMonsters !== 'undefined' && Array.isArray(battleMonsters)) {
-            for (let i = 0; i < battleMonsters.length; i++) {
-                const m = battleMonsters[i];
-                if (!m) continue;
-                msg.m.push([
-                    String(m.id ?? i),
-                    Math.round((m.x || 0) * 10) / 10,
-                    Math.round((m.z || 0) * 10) / 10,
-                    m.mesh ? Math.round(m.mesh.rotation.y * 10) / 10 : 0,
-                    Math.round(m.hp || 0),
-                    Math.round(m.maxHp || 100)
+        if (typeof enemyProjectiles !== 'undefined' && Array.isArray(enemyProjectiles)) {
+            for (let i = 0; i < enemyProjectiles.length; i++) {
+                const ep = enemyProjectiles[i];
+                if (!ep) continue;
+                msg.p.push([
+                    Math.round((ep.x || 0) * 10) / 10,
+                    Math.round((ep.z || 0) * 10) / 10,
+                    Math.round((ep.vx || 0) * 10) / 10,
+                    Math.round((ep.vz || 0) * 10) / 10
                 ]);
             }
         }
@@ -14549,6 +14548,16 @@ requestAnimationFrame(tick);
                     if (msg.portal) {
                         ensureGuestPortal((msg.stage || 1) + 1);
                     }
+
+                    // Misafirde Boss ateş topu yoksa clean_sync içindeki aktif topları senkronize et
+                    if (Array.isArray(msg.p) && msg.p.length > 0 &&
+                        typeof enemyProjectiles !== 'undefined' && Array.isArray(enemyProjectiles) &&
+                        enemyProjectiles.length === 0) {
+                        for (let i = 0; i < msg.p.length; i++) {
+                            const row = msg.p[i];
+                            spawnGuestFireball(row[0], row[1], row[2], row[3], 0xf97316, 22);
+                        }
+                    }
                     return;
                 }
 
@@ -14574,14 +14583,26 @@ requestAnimationFrame(tick);
             typeof isRoomHost !== 'undefined' && !isRoomHost) {
             const alpha = 1 - Math.exp(-16 * dt);
 
+            // Karakter zıplamasını %100 kes: arkadaş karakterlerini doğrudan zemine kilitle
+            if (typeof remotePlayers !== 'undefined' && remotePlayers &&
+                typeof getTerrainHeightAt === 'function' &&
+                (typeof gameMode === 'undefined' || gameMode !== 'bumper')) {
+                Object.values(remotePlayers).forEach((rp) => {
+                    if (!rp || !rp.mesh || !rp.mesh.position) return;
+                    if (rp.mesh.userData && rp.mesh.userData._isDead) return;
+                    rp.mesh.position.y = Math.max(0, getTerrainHeightAt(rp.mesh.position.x, rp.mesh.position.z));
+                });
+            }
+
             if (typeof battleMonsters !== 'undefined' && Array.isArray(battleMonsters)) {
                 for (let i = 0; i < battleMonsters.length; i++) {
                     const m = battleMonsters[i];
                     if (!m || !m.mesh) continue;
-                    const t = state.monsters.get(String(m.id ?? i));
+                    const id = String(m.id ?? i);
+                    const t = state.monsters.get(id);
                     if (!t) continue;
                     const dSq = (t.x - m.x) * (t.x - m.x) + (t.z - m.z) * (t.z - m.z);
-                    const f = dSq > 49 ? 1 : alpha;
+                    const f = dSq > 64 ? 1 : alpha;
                     m.x += (t.x - m.x) * f;
                     m.z += (t.z - m.z) * f;
                     m.mesh.position.x = m.x;
