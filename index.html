@@ -14471,25 +14471,32 @@ requestAnimationFrame(tick);
         const msg = {
             type: 'clean_sync',
             sender: typeof myPlayerId !== 'undefined' ? myPlayerId : 'host',
-            portal: Boolean(typeof battleStagePortal !== 'undefined' && battleStagePortal),
             stage: curStage,
+            portal: Boolean(typeof battleStagePortal !== 'undefined' && battleStagePortal),
             m: [],
-            b: null,
-            p: []
+            p: [],
+            b: null
         };
 
-        // Yaratık listesini doldur (normalde sadece konum+hp, 10 pakette 1 tam bilgi)
+        // Yaratık listesini doldur (her pakette kısa tip kodu ile: g=golem, s=spider, c=scorpion)
         if (typeof battleMonsters !== 'undefined' && Array.isArray(battleMonsters)) {
             for (let i = 0; i < battleMonsters.length; i++) {
                 const mon = battleMonsters[i];
                 if (!mon) continue;
+                const tStr = String(mon.type || mon.name || '').toLowerCase();
+                const shortType = tStr.includes('golem') ? 'g'
+                    : (tStr.includes('spider') || tStr.includes('örümcek') || tStr.includes('orumcek')) ? 's'
+                    : (tStr.includes('scorpion') || tStr.includes('akrep')) ? 'c'
+                    : (tStr.includes('mage') || tStr.includes('priest') || tStr.includes('rahip') || tStr.includes('büyücü')) ? 'm'
+                    : 'k';
                 const row = [
                     String(mon.id ?? i),
                     Math.round((mon.x || 0) * 10) / 10,
                     Math.round((mon.z || 0) * 10) / 10,
                     mon.mesh ? Math.round(mon.mesh.rotation.y * 10) / 10 : 0,
                     Math.round(mon.hp || 0),
-                    Math.round(mon.maxHp || 100)
+                    Math.round(mon.maxHp || 100),
+                    shortType
                 ];
                 if (sendFull) {
                     row.push(
@@ -14581,6 +14588,13 @@ requestAnimationFrame(tick);
                 if (msg.type === 'clean_sync') {
                     if (Array.isArray(msg.m) && typeof battleMonsters !== 'undefined' && Array.isArray(battleMonsters)) {
                         const alive = new Set();
+                        // Misafirde donmayı bitirmek için O(1) hızlı Map indeksi
+                        const localById = new Map();
+                        for (let j = 0; j < battleMonsters.length; j++) {
+                            const bm = battleMonsters[j];
+                            if (bm) localById.set(String(bm.id ?? j), bm);
+                        }
+
                         for (let i = 0; i < msg.m.length; i++) {
                             const row = msg.m[i];
                             const id = row[0];
@@ -14589,25 +14603,34 @@ requestAnimationFrame(tick);
                                 x: row[1], z: row[2], yaw: row[3], hp: row[4], maxHp: row[5]
                             });
 
-                            // Sahnede bu yaratık yoksa hemen oluştur!
-                            let exists = battleMonsters.find((e) => e && String(e.id) === id);
+                            const st = row[6] || 'k';
+                            const resolvedType = st === 'g' ? 'golem'
+                                : st === 's' ? 'spider'
+                                : st === 'c' ? 'scorpion'
+                                : st === 'm' ? 'astral_mage'
+                                : (row[7] || 'skeleton');
+
+                            let exists = localById.get(id);
+                            if (exists && (!exists.type || exists.type === 'skeleton') && resolvedType !== 'skeleton') {
+                                exists.type = resolvedType;
+                            }
                             if (!exists && typeof createArenaMonsterMesh === 'function' && typeof addWorldMesh === 'function') {
                                 const mSpec = {
-                                    type: row[6] || 'skeleton',
-                                    name: row[7] || 'Yaratık',
+                                    type: resolvedType,
+                                    name: row[8] || (resolvedType === 'golem' ? 'Golem' : resolvedType === 'spider' ? 'Örümcek' : resolvedType === 'scorpion' ? 'Akrep' : 'Yaratık'),
                                     maxHp: row[5] || 100,
                                     damage: 15,
-                                    speed: 1.7,
-                                    bodyColor: row[8] || 0xe2e8f0,
-                                    eyeColor: row[9] || 0x38bdf8,
-                                    scale: row[10] || 1.0,
+                                    speed: resolvedType === 'golem' ? 2.4 : resolvedType === 'spider' ? 2.6 : 1.7,
+                                    bodyColor: row[9] || 0xe2e8f0,
+                                    eyeColor: row[10] || 0x38bdf8,
+                                    scale: row[11] || 1.0,
                                     goldReward: 3
                                 };
                                 const mMesh = createArenaMonsterMesh(mSpec);
                                 const y = typeof getTerrainHeightAt === 'function' ? getTerrainHeightAt(row[1], row[2]) : 0;
                                 mMesh.position.set(row[1], y, row[2]);
                                 addWorldMesh(mMesh);
-                                battleMonsters.push({
+                                const newMon = {
                                     id,
                                     ...mSpec,
                                     hp: row[4],
@@ -14616,7 +14639,9 @@ requestAnimationFrame(tick);
                                     mesh: mMesh,
                                     attackCd: 0,
                                     patrolTarget: { x: row[1], z: row[2] }
-                                });
+                                };
+                                battleMonsters.push(newMon);
+                                localById.set(id, newMon);
                             }
                         }
 
