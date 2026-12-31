@@ -12913,33 +12913,6 @@ if (h.mesh) {
             if (rp.mesh.position.y < -1) rp.mesh.position.y = 0.5;
         });
     }, 300);
-(function forceRenderRemotePlayer() {
-    if (typeof window._origHandleMp !== 'function' && typeof handleIncomingMpMessage === 'function') {
-        window._origHandleMp = handleIncomingMpMessage;
-        window.handleIncomingMpMessage = function (msg) {
-            window._origHandleMp(msg);
-            if (!msg || typeof msg !== 'object') return;
-            if (msg.type === 'state' && msg.sender && msg.sender !== myPlayerId && typeof remotePlayers !== 'undefined') {
-                if (!remotePlayers[msg.sender] && typeof ensureRemotePlayerMesh === 'function') {
-                    ensureRemotePlayerMesh(msg.sender, msg.name || 'Oyuncu');
-                }
-                const rp = remotePlayers[msg.sender];
-                if (rp && rp.mesh) {
-                    rp.mesh.visible = true;
-                    if (typeof scene !== 'undefined' && scene && !rp.mesh.parent) {
-                        scene.add(rp.mesh);
-                    }
-                    if (typeof gameMode === 'undefined' || gameMode !== 'bumper') {
-                        if (typeof msg.x === 'number') rp.mesh.position.x = msg.x;
-                        if (typeof msg.z === 'number') rp.mesh.position.z = msg.z;
-                        rp.mesh.position.y = (typeof msg.y === 'number') ? msg.y : 0.5;
-                        if (typeof msg.yaw === 'number') rp.mesh.rotation.y = msg.yaw;
-                    }
-                }
-            }
-        };
-    }
-})();
 // Hiçbir mevcut kodu silmeden, oda kurucusu (host) çıkınca odayı kapatır
 (function attachHostRoomClosePatch() {
     function notifyRoomClosed() {
@@ -14142,6 +14115,7 @@ requestAnimationFrame(tick);
                     const ud = mesh.userData;
 
                     applyWalkAndSwing(mesh, role, dt);
+                    if (typeof isMultiplayer !== 'undefined' && isMultiplayer && typeof isRoomHost !== 'undefined' && !isRoomHost) return;
 
                     if (pPos) {
                         const dx = pPos.x - mesh.position.x;
@@ -14317,7 +14291,7 @@ requestAnimationFrame(tick);
         if (now - state.lastSend < 100) return;
         state.lastSend = now;
         state.sendCount++;
-        const sendFull = (state.sendCount % 10 === 1); // Her 10 pakette 1 kez tip/renk bilgisi yolla
+        const sendFull = (state.sendCount % 10 === 1);
 
         const curStage = typeof battleStage !== 'undefined' ? battleStage : 1;
         const msg = {
@@ -14330,7 +14304,6 @@ requestAnimationFrame(tick);
             b: null
         };
 
-        // Yaratık listesini doldur (her pakette kısa tip kodu ile: g=golem, s=spider, c=scorpion)
         if (typeof battleMonsters !== 'undefined' && Array.isArray(battleMonsters)) {
             for (let i = 0; i < battleMonsters.length; i++) {
                 const mon = battleMonsters[i];
@@ -14378,7 +14351,6 @@ requestAnimationFrame(tick);
 
         if (typeof arenaBoss !== 'undefined' && arenaBoss && arenaBoss.hp > 0) {
             const isCharging = Boolean(arenaBoss.aoeChargeTimer && arenaBoss.aoeChargeTimer > 0);
-            // Boss alan saldırısını patlattığı an misafire hasar mesajı gönder
             if (state.prevBossAoe && !isCharging) {
                 try {
                     broadcastMpMessage({
@@ -14424,7 +14396,6 @@ requestAnimationFrame(tick);
                     return;
                 }
 
-                // Misafirde Boss Alan Hasarı (AoE) patlaması
                 if (msg.type === 'boss_aoe') {
                     if (typeof playMonsterRarrRuRR === 'function') playMonsterRarrRuRR(1.0);
                     if (typeof player !== 'undefined' && player && !player.inSafeZone &&
@@ -14440,7 +14411,6 @@ requestAnimationFrame(tick);
                 if (msg.type === 'clean_sync') {
                     if (Array.isArray(msg.m) && typeof battleMonsters !== 'undefined' && Array.isArray(battleMonsters)) {
                         const alive = new Set();
-                        // Misafirde donmayı bitirmek için O(1) hızlı Map indeksi
                         const localById = new Map();
                         for (let j = 0; j < battleMonsters.length; j++) {
                             const bm = battleMonsters[j];
@@ -14497,7 +14467,6 @@ requestAnimationFrame(tick);
                             }
                         }
 
-                        // Ölen yaratıkları temizle
                         for (let i = battleMonsters.length - 1; i >= 0; i--) {
                             const id = String(battleMonsters[i].id ?? i);
                             if (!alive.has(id) && battleMonsters[i].mesh && typeof scene !== 'undefined' && scene) {
@@ -14514,7 +14483,6 @@ requestAnimationFrame(tick);
                             provoked: Boolean(msg.b[5]),
                             aoe: Boolean(msg.b[6])
                         };
-                        // Misafirde Boss sahnede yoksa hemen oluştur!
                         if ((typeof arenaBoss === 'undefined' || !arenaBoss) &&
                             typeof createGiantBossMesh === 'function' && typeof addWorldMesh === 'function') {
                             const bMesh = createGiantBossMesh(msg.stage || 1);
@@ -14560,7 +14528,6 @@ requestAnimationFrame(tick);
                     return;
                 }
 
-                // Eski çakışan paketleri sessizce geç
                 if (msg.type === 'monsters_state' || msg.type === 'master_sync' || msg.type === 'lite_sync') {
                     return;
                 }
@@ -14582,7 +14549,6 @@ requestAnimationFrame(tick);
             typeof isRoomHost !== 'undefined' && !isRoomHost) {
             const alpha = 1 - Math.exp(-16 * dt);
 
-            // Karakter zıplamasını %100 kes: arkadaş karakterlerini doğrudan zemine kilitle
             if (typeof remotePlayers !== 'undefined' && remotePlayers &&
                 typeof getTerrainHeightAt === 'function' &&
                 (typeof gameMode === 'undefined' || gameMode !== 'bumper')) {
@@ -14650,7 +14616,6 @@ requestAnimationFrame(tick);
             }
         }
 
-        // Hem Host hem Misafirde arkadaş karakterlerinin yerin dibine geçmesini %100 engelle
         if (typeof remotePlayers !== 'undefined' && remotePlayers &&
             typeof getTerrainHeightAt === 'function' &&
             (typeof gameMode === 'undefined' || gameMode !== 'bumper')) {
