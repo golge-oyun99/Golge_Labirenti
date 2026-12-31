@@ -14383,14 +14383,13 @@ requestAnimationFrame(tick);
 
     requestAnimationFrame(tick);
 })();
-// ... existing code ...
 // TEK VE TEMİZ ÇÖZÜM: Online Odada Normal Oyun Gibi Akıcılık
-// 1. Çakışan eski yamaları devre dışı bırakır, tek merkezden hafif paket yollar.
-// 2. Host saniyede 12 kez (80ms) gönderir, misafir 60 FPS yumuşak kaydırır (lerp).
-// 3. Boss ateş topunu, kapıyı (portal) ve hasarları ASLA yutmaz.
-(function onlineCleanSyncV2() {
-    if (window._onlineCleanSyncV2Active) return;
-    window._onlineCleanSyncV2Active = true;
+// 1. Host tüm yaratıkları (m), Boss'u (b) ve ateş toplarını (p) tek hafif paketle gönderir.
+// 2. Misafirde yaratık veya Boss sahnede yoksa OTOMATİK olarak oluşturur (asla boş harita kalmaz!).
+// 3. Karakter zıplamaması için Y yüksekliğini zemine sabitler.
+(function onlineCleanSyncV3() {
+    if (window._onlineCleanSyncV3Active) return;
+    window._onlineCleanSyncV3Active = true;
 
     const state = {
         monsters: new Map(),
@@ -14464,8 +14463,29 @@ requestAnimationFrame(tick);
             stage: curStage,
             m: [],
             b: null,
-            p: [] // Host'taki aktif Boss ateş topları
+            p: []
         };
+
+        // Yaratık listesini doldur (type ve name dahil, misafirde yoksa oluşturulsun)
+        if (typeof battleMonsters !== 'undefined' && Array.isArray(battleMonsters)) {
+            for (let i = 0; i < battleMonsters.length; i++) {
+                const mon = battleMonsters[i];
+                if (!mon) continue;
+                msg.m.push([
+                    String(mon.id ?? i),
+                    Math.round((mon.x || 0) * 10) / 10,
+                    Math.round((mon.z || 0) * 10) / 10,
+                    mon.mesh ? Math.round(mon.mesh.rotation.y * 10) / 10 : 0,
+                    Math.round(mon.hp || 0),
+                    Math.round(mon.maxHp || 100),
+                    mon.type || 'skeleton',
+                    mon.name || 'Yaratık',
+                    mon.bodyColor || 0xe2e8f0,
+                    mon.eyeColor || 0x38bdf8,
+                    mon.scale || 1.0
+                ]);
+            }
+        }
 
         if (typeof enemyProjectiles !== 'undefined' && Array.isArray(enemyProjectiles)) {
             for (let i = 0; i < enemyProjectiles.length; i++) {
@@ -14488,14 +14508,15 @@ requestAnimationFrame(tick);
                 Math.round(arenaBoss.hp || 0),
                 Math.round(arenaBoss.maxHp || 2500),
                 arenaBoss.provoked ? 1 : 0,
-                arenaBoss.aoeChargeTimer > 0 ? 1 : 0
+                arenaBoss.aoeChargeTimer > 0 ? 1 : 0,
+                arenaBoss.name || 'Dev Boss'
             ];
         }
 
         try { broadcastMpMessage(msg); } catch (e) {}
     }
 
-    // 2. Gelen mesajları dinle (hiçbir kritik mesajı yutma)
+    // 2. Gelen mesajları dinle (misafirde eksik yaratık/boss varsa OTOMATİK oluştur)
     if (typeof handleIncomingMpMessage === 'function') {
         const prev = handleIncomingMpMessage;
         window.handleIncomingMpMessage = function (msg) {
@@ -14510,22 +14531,53 @@ requestAnimationFrame(tick);
                 }
 
                 if (msg.type === 'clean_sync') {
-                    if (Array.isArray(msg.m)) {
+                    if (Array.isArray(msg.m) && typeof battleMonsters !== 'undefined' && Array.isArray(battleMonsters)) {
                         const alive = new Set();
                         for (let i = 0; i < msg.m.length; i++) {
                             const row = msg.m[i];
-                            alive.add(row[0]);
-                            state.monsters.set(row[0], {
+                            const id = row[0];
+                            alive.add(id);
+                            state.monsters.set(id, {
                                 x: row[1], z: row[2], yaw: row[3], hp: row[4], maxHp: row[5]
                             });
+
+                            // Sahnede bu yaratık yoksa hemen oluştur!
+                            let exists = battleMonsters.find((e) => e && String(e.id) === id);
+                            if (!exists && typeof createArenaMonsterMesh === 'function' && typeof addWorldMesh === 'function') {
+                                const mSpec = {
+                                    type: row[6] || 'skeleton',
+                                    name: row[7] || 'Yaratık',
+                                    maxHp: row[5] || 100,
+                                    damage: 15,
+                                    speed: 1.7,
+                                    bodyColor: row[8] || 0xe2e8f0,
+                                    eyeColor: row[9] || 0x38bdf8,
+                                    scale: row[10] || 1.0,
+                                    goldReward: 3
+                                };
+                                const mMesh = createArenaMonsterMesh(mSpec);
+                                const y = typeof getTerrainHeightAt === 'function' ? getTerrainHeightAt(row[1], row[2]) : 0;
+                                mMesh.position.set(row[1], y, row[2]);
+                                addWorldMesh(mMesh);
+                                battleMonsters.push({
+                                    id,
+                                    ...mSpec,
+                                    hp: row[4],
+                                    x: row[1],
+                                    z: row[2],
+                                    mesh: mMesh,
+                                    attackCd: 0,
+                                    patrolTarget: { x: row[1], z: row[2] }
+                                });
+                            }
                         }
-                        if (typeof battleMonsters !== 'undefined' && Array.isArray(battleMonsters)) {
-                            for (let i = battleMonsters.length - 1; i >= 0; i--) {
-                                const id = String(battleMonsters[i].id ?? i);
-                                if (!alive.has(id) && battleMonsters[i].mesh && typeof scene !== 'undefined' && scene) {
-                                    scene.remove(battleMonsters[i].mesh);
-                                    battleMonsters.splice(i, 1);
-                                }
+
+                        // Ölen yaratıkları temizle
+                        for (let i = battleMonsters.length - 1; i >= 0; i--) {
+                            const id = String(battleMonsters[i].id ?? i);
+                            if (!alive.has(id) && battleMonsters[i].mesh && typeof scene !== 'undefined' && scene) {
+                                scene.remove(battleMonsters[i].mesh);
+                                battleMonsters.splice(i, 1);
                             }
                         }
                     }
@@ -14537,6 +14589,29 @@ requestAnimationFrame(tick);
                             provoked: Boolean(msg.b[5]),
                             aoe: Boolean(msg.b[6])
                         };
+                        // Misafirde Boss sahnede yoksa hemen oluştur!
+                        if ((typeof arenaBoss === 'undefined' || !arenaBoss) &&
+                            typeof createGiantBossMesh === 'function' && typeof addWorldMesh === 'function') {
+                            const bMesh = createGiantBossMesh(msg.stage || 1);
+                            const by = typeof getTerrainHeightAt === 'function' ? getTerrainHeightAt(msg.b[0], msg.b[1]) : 0;
+                            bMesh.position.set(msg.b[0], by, msg.b[1]);
+                            addWorldMesh(bMesh);
+                            arenaBoss = {
+                                name: msg.b[7] || 'Dev Boss',
+                                hp: msg.b[3],
+                                maxHp: msg.b[4] || 2500,
+                                speed: 1.65,
+                                x: msg.b[0],
+                                z: msg.b[1],
+                                provoked: Boolean(msg.b[5]),
+                                fireballCd: 2.5,
+                                aoeCd: 6.0,
+                                aoeChargeTimer: 0,
+                                meleeCd: 0,
+                                patrolTarget: { x: 0, z: 0 },
+                                mesh: bMesh
+                            };
+                        }
                     } else {
                         state.boss = null;
                         if (typeof arenaBoss !== 'undefined' && arenaBoss && arenaBoss.mesh && typeof scene !== 'undefined' && scene) {
@@ -14549,7 +14624,6 @@ requestAnimationFrame(tick);
                         ensureGuestPortal((msg.stage || 1) + 1);
                     }
 
-                    // Misafirde Boss ateş topu yoksa clean_sync içindeki aktif topları senkronize et
                     if (Array.isArray(msg.p) && msg.p.length > 0 &&
                         typeof enemyProjectiles !== 'undefined' && Array.isArray(enemyProjectiles) &&
                         enemyProjectiles.length === 0) {
@@ -14561,7 +14635,7 @@ requestAnimationFrame(tick);
                     return;
                 }
 
-                // Eski ağır/çakışan paketleri misafirde sessizce geç
+                // Eski çakışan paketleri sessizce geç
                 if (msg.type === 'monsters_state' || msg.type === 'master_sync' || msg.type === 'lite_sync') {
                     return;
                 }
