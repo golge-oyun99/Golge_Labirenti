@@ -14632,14 +14632,14 @@ requestAnimationFrame(tick);
 
     requestAnimationFrame(tick);
 })();
-// TEK PARÇA KALICI ÇÖZÜM: Normal oyun hızında Online Oda
-// </script> etiketinin hemen üstüne yapıştır.
-(function ultimateOnlineNoLag() {
-    if (window._ultimateOnlineNoLag) return;
-    window._ultimateOnlineNoLag = true;
+// YENİ VE KESİN ÇÖZÜM: Online Oda Sıfır Donma, Sıfır Zıplama, Akıcı Boss
+// Eski online_tek_kanal_fix.js yerine </script> etiketinin hemen üstüne yapıştır.
+(function kesinOnlineCozumV2() {
+    if (window._kesinOnlineCozumV2) return;
+    window._kesinOnlineCozumV2 = true;
 
-    // 1. FPS / GPU rahatlatma (normal oyun gibi akıcı olması için)
-    function boostRenderer() {
+    // 1. GPU / FPS Rahatlatma (Tek seferlik, sıfır ek yük)
+    function optimizeRendererOnce() {
         try {
             if (typeof renderer !== 'undefined' && renderer) {
                 renderer.setPixelRatio(1);
@@ -14650,68 +14650,28 @@ requestAnimationFrame(tick);
             }
         } catch (e) {}
     }
-    boostRenderer();
-    setTimeout(boostRenderer, 1500);
+    optimizeRendererOnce();
+    setTimeout(optimizeRendererOnce, 1200);
 
-    // 2. Çift ağ paketini (monsters_state yağmurunu) tamamen sustur
-    // Çünkü en alttaki clean_sync zaten tüm yaratıkları, boss'u ve ateş toplarını tek hafif paketle gönderiyor.
+    // 2. Eski çift ağ göndericilerini tamamen sustur (ağ tıkanmasını kökten kes)
     if (typeof window.broadcastBattleMonstersState === 'function') {
-        window._origBroadcastMonsters = window.broadcastBattleMonstersState;
-        window.broadcastBattleMonstersState = function () {
-            // Çift paket gönderme, ağı tıkama
-            return;
-        };
+        window.broadcastBattleMonstersState = function () { return; };
     }
 
-    // 2b. Boss'un topallamasını ve donmasını %100 kes:
-    // Misafir ekranında eski 'boss_state' mesajının Boss'u geri ışınlamasını engelle (sadece smooth clean_sync çalışsın).
-    if (typeof window.handleIncomingMpMessage === 'function' && !window._bossStutterKillerWrapped) {
-        const origHandle = window.handleIncomingMpMessage;
-        window._bossStutterKillerWrapped = true;
-        window.handleIncomingMpMessage = function (msg) {
-            if (msg && msg.type === 'boss_state' && typeof isRoomHost !== 'undefined' && !isRoomHost) {
-                return;
-            }
-            // Arkadaşın zıplamasını %100 kes: gelen 'state' paketindeki y değerini her zaman zemine kilitle
-            if (msg && msg.type === 'state' && typeof msg.x === 'number' && typeof msg.z === 'number') {
-                if (typeof getTerrainHeightAt === 'function' && (typeof gameMode === 'undefined' || gameMode !== 'bumper')) {
-                    msg.y = Math.max(0, getTerrainHeightAt(msg.x, msg.z));
-                }
-            }
-            return origHandle.apply(this, arguments);
-        };
-    }
-
-    // 2c. Her karede arkadaş karakterlerinin Y yüksekliğini zemine kilitle (havada zıplamayı tamamen durdur)
-    function lockRemotePlayersToGround() {
-        try {
-            if (typeof remotePlayers !== 'undefined' && remotePlayers &&
-                typeof getTerrainHeightAt === 'function' &&
-                (typeof gameMode === 'undefined' || gameMode !== 'bumper')) {
-                Object.values(remotePlayers).forEach((rp) => {
-                    if (!rp || !rp.mesh || !rp.mesh.position) return;
-                    if (rp.mesh.userData && rp.mesh.userData._isDead) return;
-                    const gY = Math.max(0, getTerrainHeightAt(rp.mesh.position.x, rp.mesh.position.z));
-                    rp.mesh.position.y = gY;
-                });
-            }
-        } catch (e) {}
-        requestAnimationFrame(lockRemotePlayersToGround);
-    }
-    requestAnimationFrame(lockRemotePlayersToGround);
-
-    // 3. PeerJS WebRTC bağlantı kuyruğu dolduğunda paket atlayarak donmayı %100 engelle
-    if (typeof window.broadcastMpMessage === 'function' && !window._safeBroadcastWrapped) {
+    // 3. WebRTC tamponu şişerse konum paketini atla (donmayı %100 engelle)
+    if (typeof window.broadcastMpMessage === 'function' && !window._v2BroadcastWrapped) {
         const origBroadcast = window.broadcastMpMessage;
-        window._safeBroadcastWrapped = true;
+        window._v2BroadcastWrapped = true;
         window.broadcastMpMessage = function (payload) {
             try {
+                if (payload && (payload.type === 'monsters_state' || payload.type === 'boss_state')) {
+                    return; // Eski çift paketleri hiç gönderme
+                }
                 if (typeof peerConnections !== 'undefined' && peerConnections) {
                     const conns = Object.values(peerConnections);
                     for (let i = 0; i < conns.length; i++) {
                         const c = conns[i];
-                        // WebRTC tamponu şiştiyse (64KB üstü) bu konum paketini atla, oyun asla donmasın
-                        if (c && c.open && c.dataChannel && c.dataChannel.bufferedAmount > 65536) {
+                        if (c && c.open && c.dataChannel && c.dataChannel.bufferedAmount > 49152) {
                             if (payload && (payload.type === 'clean_sync' || payload.type === 'state' || payload.type === 'hunters_state' || payload.type === 'bumper_cars_state')) {
                                 return;
                             }
@@ -14722,6 +14682,52 @@ requestAnimationFrame(tick);
             return origBroadcast.apply(this, arguments);
         };
     }
+
+    // 4. Gelen mesajlarda Boss topallamasını ve arkadaş zıplamasını kökten kes
+    if (typeof window.handleIncomingMpMessage === 'function' && !window._v2HandleWrapped) {
+        const origHandle = window.handleIncomingMpMessage;
+        window._v2HandleWrapped = true;
+        window.handleIncomingMpMessage = function (msg) {
+            if (!msg || typeof msg !== 'object') return;
+            const isGuest = (typeof isRoomHost !== 'undefined') && !isRoomHost;
+
+            // Misafirde eski çakışan paketleri tamamen engelle
+            if (isGuest && (msg.type === 'boss_state' || msg.type === 'monsters_state' || msg.type === 'master_sync' || msg.type === 'lite_sync')) {
+                return;
+            }
+
+            // Arkadaş karakterinin zıplamasını kes: gelen Y değerini zemine eşitle
+            if (msg.type === 'state' && typeof msg.x === 'number' && typeof msg.z === 'number') {
+                if (typeof getTerrainHeightAt === 'function' && (typeof gameMode === 'undefined' || gameMode !== 'bumper')) {
+                    msg.y = Math.max(0, getTerrainHeightAt(msg.x, msg.z));
+                }
+            }
+
+            return origHandle.apply(this, arguments);
+        };
+    }
+
+    // 5. Her karede arkadaş karakterini ve Boss'u zemine kilitle (yalnızca tek hafif döngü)
+    function singleGroundLockLoop() {
+        try {
+            if (typeof getTerrainHeightAt === 'function' && (typeof gameMode === 'undefined' || gameMode !== 'bumper')) {
+                if (typeof remotePlayers !== 'undefined' && remotePlayers) {
+                    const list = Object.values(remotePlayers);
+                    for (let i = 0; i < list.length; i++) {
+                        const rp = list[i];
+                        if (!rp || !rp.mesh || !rp.mesh.position) continue;
+                        if (rp.mesh.userData && rp.mesh.userData._isDead) continue;
+                        rp.mesh.position.y = Math.max(0, getTerrainHeightAt(rp.mesh.position.x, rp.mesh.position.z));
+                    }
+                }
+                if (typeof arenaBoss !== 'undefined' && arenaBoss && arenaBoss.mesh && arenaBoss.mesh.position) {
+                    arenaBoss.mesh.position.y = Math.max(0, getTerrainHeightAt(arenaBoss.mesh.position.x, arenaBoss.mesh.position.z));
+                }
+            }
+        } catch (e) {}
+        requestAnimationFrame(singleGroundLockLoop);
+    }
+    requestAnimationFrame(singleGroundLockLoop);
 })();
 </script>
 </body>
