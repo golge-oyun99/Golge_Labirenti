@@ -14632,6 +14632,60 @@ requestAnimationFrame(tick);
 
     requestAnimationFrame(tick);
 })();
+// TEK PARÇA KALICI ÇÖZÜM: Normal oyun hızında Online Oda
+// </script> etiketinin hemen üstüne yapıştır.
+(function ultimateOnlineNoLag() {
+    if (window._ultimateOnlineNoLag) return;
+    window._ultimateOnlineNoLag = true;
+
+    // 1. FPS / GPU rahatlatma (normal oyun gibi akıcı olması için)
+    function boostRenderer() {
+        try {
+            if (typeof renderer !== 'undefined' && renderer) {
+                renderer.setPixelRatio(1);
+                renderer.shadowMap.enabled = false;
+            }
+            if (typeof dirLight !== 'undefined' && dirLight) {
+                dirLight.castShadow = false;
+            }
+        } catch (e) {}
+    }
+    boostRenderer();
+    setTimeout(boostRenderer, 1500);
+
+    // 2. Çift ağ paketini (monsters_state yağmurunu) tamamen sustur
+    // Çünkü en alttaki clean_sync zaten tüm yaratıkları, boss'u ve ateş toplarını tek hafif paketle gönderiyor.
+    if (typeof window.broadcastBattleMonstersState === 'function') {
+        window._origBroadcastMonsters = window.broadcastBattleMonstersState;
+        window.broadcastBattleMonstersState = function () {
+            // Çift paket gönderme, ağı tıkama
+            return;
+        };
+    }
+
+    // 3. PeerJS WebRTC bağlantı kuyruğu dolduğunda paket atlayarak donmayı %100 engelle
+    if (typeof window.broadcastMpMessage === 'function' && !window._safeBroadcastWrapped) {
+        const origBroadcast = window.broadcastMpMessage;
+        window._safeBroadcastWrapped = true;
+        window.broadcastMpMessage = function (payload) {
+            try {
+                if (typeof peerConnections !== 'undefined' && peerConnections) {
+                    const conns = Object.values(peerConnections);
+                    for (let i = 0; i < conns.length; i++) {
+                        const c = conns[i];
+                        // WebRTC tamponu şiştiyse (64KB üstü) bu konum paketini atla, oyun asla donmasın
+                        if (c && c.open && c.dataChannel && c.dataChannel.bufferedAmount > 65536) {
+                            if (payload && (payload.type === 'clean_sync' || payload.type === 'state' || payload.type === 'hunters_state' || payload.type === 'bumper_cars_state')) {
+                                return;
+                            }
+                        }
+                    }
+                }
+            } catch (e) {}
+            return origBroadcast.apply(this, arguments);
+        };
+    }
+})();
 </script>
 </body>
 </html>
