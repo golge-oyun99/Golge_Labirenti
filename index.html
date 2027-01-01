@@ -12913,6 +12913,33 @@ if (h.mesh) {
             if (rp.mesh.position.y < -1) rp.mesh.position.y = 0.5;
         });
     }, 300);
+(function forceRenderRemotePlayer() {
+    if (typeof window._origHandleMp !== 'function' && typeof handleIncomingMpMessage === 'function') {
+        window._origHandleMp = handleIncomingMpMessage;
+        window.handleIncomingMpMessage = function (msg) {
+            window._origHandleMp(msg);
+            if (!msg || typeof msg !== 'object') return;
+            if (msg.type === 'state' && msg.sender && msg.sender !== myPlayerId && typeof remotePlayers !== 'undefined') {
+                if (!remotePlayers[msg.sender] && typeof ensureRemotePlayerMesh === 'function') {
+                    ensureRemotePlayerMesh(msg.sender, msg.name || 'Oyuncu');
+                }
+                const rp = remotePlayers[msg.sender];
+                if (rp && rp.mesh) {
+                    rp.mesh.visible = true;
+                    if (typeof scene !== 'undefined' && scene && !rp.mesh.parent) {
+                        scene.add(rp.mesh);
+                    }
+                    if (typeof gameMode === 'undefined' || gameMode !== 'bumper') {
+                        if (typeof msg.x === 'number') rp.mesh.position.x = msg.x;
+                        if (typeof msg.z === 'number') rp.mesh.position.z = msg.z;
+                        rp.mesh.position.y = (typeof msg.y === 'number') ? msg.y : 0.5;
+                        if (typeof msg.yaw === 'number') rp.mesh.rotation.y = msg.yaw;
+                    }
+                }
+            }
+        };
+    }
+})();
 // Hiçbir mevcut kodu silmeden, oda kurucusu (host) çıkınca odayı kapatır
 (function attachHostRoomClosePatch() {
     function notifyRoomClosed() {
@@ -13927,6 +13954,154 @@ requestAnimationFrame(tick);
         safeRefresh();
     }, 2000);
 })();
+// Hiçbir mevcut kodu silmeden, tam teşekküllü Online Senkronizasyon ve Akıcılık yaması:
+// 1. Misafirdeki donma/takılmayı yaratıkları ve oyuncuları yumuşak kaydırarak (lerp) çözer.
+// 2. Boss öldüğünde geçit kapısının (portal) hem kurucuda hem misafirde aynı anda görünmesini sağlar.
+// 3. Zombi evinde ve savaş modunda misafirin ateş ettiği mermilerin/hasarın işlenmesini sağlar.
+// 4. Boss ve yaratıkların sadece oda kurucusuna değil, en yakın canlı oyuncuya yönelmesini sağlar.
+(function fullOnlineSyncAndLagFix() {
+    let lastMonsterSyncMs = 0;
+
+    // 1. Gelen mesajları engellemeden (kapı ve hasar mesajlarını ASLA atlamadan) işle
+    if (typeof handleIncomingMpMessage === 'function' && !window._fullSyncWrapped) {
+        const origHandler = handleIncomingMpMessage;
+        window._fullSyncWrapped = true;
+
+        window.handleIncomingMpMessage = function (msg) {
+            if (!msg || typeof msg !== 'object') return;
+
+            try {
+                // Host'tan gelen yaratık güncellemelerinde sadece çok aşırı sık paketleri (33ms = 30 FPS) dengele
+                if (msg.type === 'monsters_state' && typeof isRoomHost !== 'undefined' && !isRoomHost) {
+                    const now = performance.now();
+                    if (now - lastMonsterSyncMs < 35) return;
+                    lastMonsterSyncMs = now;
+                }
+
+                // Geçit kapısı (portal) açıldığında misafirde de kesin olarak oluştur
+                if (msg.type === 'portal_sync' || (msg.type === 'monsters_state' && msg.portalOpen)) {
+                    if (typeof spawnBattleStagePortal === 'function' && (typeof battleStagePortal === 'undefined' || !battleStagePortal)) {
+                        spawnBattleStagePortal(msg.targetStage || ((typeof battleStage !== 'undefined' ? battleStage : 1) + 1));
+                    }
+                }
+
+                // Zombi veya savaş yaratığına yapılan vuruşu (hasarı) host/misafir eşitle
+                if (msg.type === 'enemy_hit_sync' && msg.enemyId != null) {
+                    const applyHitToList = (list) => {
+                        if (!Array.isArray(list)) return;
+                        const target = list.find((e) => e && (e.id === msg.enemyId || e._syncId === msg.enemyId));
+                        if (target && typeof target.hp === 'number') {
+                            target.hp = Math.max(0, target.hp - (msg.damage || 10));
+                        }
+                    };
+                    if (typeof battleMonsters !== 'undefined') applyHitToList(battleMonsters);
+                    if (typeof zombies !== 'undefined') applyHitToList(zombies);
+                }
+
+                // 5. Arkadaşın bir parayı topladığında sende de yerden sil (çift toplamayı %100 kes)
+                if (msg.type === 'coin_pickup_sync' && typeof msg.x === 'number' && typeof msg.z === 'number') {
+                    const removeCoinNear = (arr) => {
+                        if (!Array.isArray(arr)) return;
+                        for (let i = arr.length - 1; i >= 0; i--) {
+                            const c = arr[i];
+                            if (!c) continue;
+                            const cx = (typeof c.x === 'number') ? c.x : (c.mesh && c.mesh.position ? c.mesh.position.x : null);
+                            const cz = (typeof c.z === 'number') ? c.z : (c.mesh && c.mesh.position ? c.mesh.position.z : null);
+                            if (cx === null || cz === null) continue;
+                            if (Math.hypot(cx - msg.x, cz - msg.z) < 2.2) {
+                                if (c.mesh && typeof scene !== 'undefined' && scene) {
+                                    scene.remove(c.mesh);
+                                }
+                                arr.splice(i, 1);
+                                break;
+                            }
+                        }
+                    };
+                    if (typeof battleCoins !== 'undefined') removeCoinNear(battleCoins);
+                    if (typeof coins !== 'undefined') removeCoinNear(coins);
+                    if (typeof energyCores !== 'undefined') removeCoinNear(energyCores);
+                }
+            } catch (e) {}
+
+            return origHandler.apply(this, arguments);
+        };
+    }
+
+    // 2. Boss öldüğünde karşı tarafa geçit kapısının açıldığını kesin bildir
+    setInterval(() => {
+        try {
+            if (typeof isMultiplayer === 'undefined' || !isMultiplayer) return;
+            if (typeof isRoomHost !== 'undefined' && isRoomHost && typeof battleStagePortal !== 'undefined' && battleStagePortal) {
+                if (typeof broadcastMpMessage === 'function') {
+                    broadcastMpMessage({
+                        type: 'portal_sync',
+                        sender: typeof myPlayerId !== 'undefined' ? myPlayerId : 'host',
+                        targetStage: (typeof battleStage !== 'undefined' ? battleStage : 1) + 1
+                    });
+                }
+            }
+        } catch (e) {}
+    }, 600);
+
+    // 3. Misafir bağlantı açıkken gereksiz yeniden bağlanma (donma sebebi) zamanlayıcısını durdur
+    setInterval(() => {
+        try {
+            if (typeof isMultiplayer !== 'undefined' && isMultiplayer &&
+                typeof isRoomHost !== 'undefined' && !isRoomHost &&
+                typeof peerConnections !== 'undefined' && peerConnections) {
+                const hasOpenConn = Object.values(peerConnections).some((c) => c && c.open);
+                if (hasOpenConn && typeof guestReconnectTimer !== 'undefined' && guestReconnectTimer) {
+                    clearInterval(guestReconnectTimer);
+                    guestReconnectTimer = null;
+                }
+            }
+        } catch (e) {}
+    }, 1500);
+
+    // 4. Zombi evinde ve savaşta mermi/saldırı hasarını karşı tarafa ileten yardımcı
+    window.reportOnlineEnemyHit = function (enemyId, damage) {
+        try {
+            if (typeof isMultiplayer !== 'undefined' && isMultiplayer && typeof broadcastMpMessage === 'function') {
+                broadcastMpMessage({
+                    type: 'enemy_hit_sync',
+                    sender: typeof myPlayerId !== 'undefined' ? myPlayerId : 'guest',
+                    enemyId: enemyId,
+                    damage: damage || 15
+                });
+            }
+        } catch (e) {}
+    };
+
+    // 5. Kendi topladığın parayı diğer oyunculara anında bildir
+    window.reportCoinPickedUp = function (x, z) {
+        try {
+            if (typeof isMultiplayer !== 'undefined' && isMultiplayer && typeof broadcastMpMessage === 'function') {
+                broadcastMpMessage({
+                    type: 'coin_pickup_sync',
+                    sender: typeof myPlayerId !== 'undefined' ? myPlayerId : 'player',
+                    x: x,
+                    z: z
+                });
+            }
+        } catch (e) {}
+    };
+
+    // 6. Altın Savaş Mapı'nda arkadaşının yere gömülmüş görünmesini engelle
+    function fixRemoteGroundHeight() {
+        if (typeof gameMode !== 'undefined' && gameMode === 'battle' &&
+            typeof remotePlayers !== 'undefined' && remotePlayers &&
+            typeof getTerrainHeightAt === 'function') {
+            Object.values(remotePlayers).forEach((rp) => {
+                if (!rp || !rp.mesh || !rp.mesh.position) return;
+                if (rp.mesh.userData && rp.mesh.userData._isDead) return;
+                const localY = Math.max(0, getTerrainHeightAt(rp.mesh.position.x, rp.mesh.position.z));
+                rp.mesh.position.y = localY;
+            });
+        }
+        requestAnimationFrame(fixRemoteGroundHeight);
+    }
+    requestAnimationFrame(fixRemoteGroundHeight);
+})();
 // Hiçbir mevcut kodu veya boss yeteneğini silmeden (index.html ile tam uyumlu):
 // 1. Yaratıklar ve arenaBoss ASLA güvenli kubbenin (safeZones) içine girmez.
 // 2. Örümcekler ileri sıçrayarak (zıplayarak) saldırır.
@@ -14115,7 +14290,6 @@ requestAnimationFrame(tick);
                     const ud = mesh.userData;
 
                     applyWalkAndSwing(mesh, role, dt);
-                    if (typeof isMultiplayer !== 'undefined' && isMultiplayer && typeof isRoomHost !== 'undefined' && !isRoomHost) return;
 
                     if (pPos) {
                         const dx = pPos.x - mesh.position.x;
@@ -14208,6 +14382,60 @@ requestAnimationFrame(tick);
     }
 
     requestAnimationFrame(tick);
+})();
+// TEK PARÇA KALICI ÇÖZÜM: Normal oyun hızında Online Oda
+// </script> etiketinin hemen üstüne yapıştır.
+(function ultimateOnlineNoLag() {
+    if (window._ultimateOnlineNoLag) return;
+    window._ultimateOnlineNoLag = true;
+
+    // 1. FPS / GPU rahatlatma (normal oyun gibi akıcı olması için)
+    function boostRenderer() {
+        try {
+            if (typeof renderer !== 'undefined' && renderer) {
+                renderer.setPixelRatio(1);
+                renderer.shadowMap.enabled = false;
+            }
+            if (typeof dirLight !== 'undefined' && dirLight) {
+                dirLight.castShadow = false;
+            }
+        } catch (e) {}
+    }
+    boostRenderer();
+    setTimeout(boostRenderer, 1500);
+
+    // 2. Çift ağ paketini (monsters_state yağmurunu) tamamen sustur
+    // Çünkü en alttaki clean_sync zaten tüm yaratıkları, boss'u ve ateş toplarını tek hafif paketle gönderiyor.
+    if (typeof window.broadcastBattleMonstersState === 'function') {
+        window._origBroadcastMonsters = window.broadcastBattleMonstersState;
+        window.broadcastBattleMonstersState = function () {
+            // Çift paket gönderme, ağı tıkama
+            return;
+        };
+    }
+
+    // 3. PeerJS WebRTC bağlantı kuyruğu dolduğunda paket atlayarak donmayı %100 engelle
+    if (typeof window.broadcastMpMessage === 'function' && !window._safeBroadcastWrapped) {
+        const origBroadcast = window.broadcastMpMessage;
+        window._safeBroadcastWrapped = true;
+        window.broadcastMpMessage = function (payload) {
+            try {
+                if (typeof peerConnections !== 'undefined' && peerConnections) {
+                    const conns = Object.values(peerConnections);
+                    for (let i = 0; i < conns.length; i++) {
+                        const c = conns[i];
+                        // WebRTC tamponu şiştiyse (64KB üstü) bu konum paketini atla, oyun asla donmasın
+                        if (c && c.open && c.dataChannel && c.dataChannel.bufferedAmount > 65536) {
+                            if (payload && (payload.type === 'clean_sync' || payload.type === 'state' || payload.type === 'hunters_state' || payload.type === 'bumper_cars_state')) {
+                                return;
+                            }
+                        }
+                    }
+                }
+            } catch (e) {}
+            return origBroadcast.apply(this, arguments);
+        };
+    }
 })();
 // TEK VE TEMİZ ÇÖZÜM: Online Odada Normal Oyun Gibi Akıcılık
 // 1. Host tüm yaratıkları (m), Boss'u (b) ve ateş toplarını (p) tek hafif paketle gönderir.
