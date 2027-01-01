@@ -14707,7 +14707,7 @@ requestAnimationFrame(tick);
         };
     }
 
-    // 5. Her karede arkadaş karakterini ve Boss'u zemine kilitle (yalnızca tek hafif döngü)
+        // 5. Her karede arkadaş karakterini ve Boss'u zemine kilitle (yalnızca tek hafif döngü)
     function singleGroundLockLoop() {
         try {
             if (typeof getTerrainHeightAt === 'function' && (typeof gameMode === 'undefined' || gameMode !== 'bumper')) {
@@ -14717,11 +14717,9 @@ requestAnimationFrame(tick);
                         const rp = list[i];
                         if (!rp || !rp.mesh || !rp.mesh.position) continue;
                         if (rp.mesh.userData && rp.mesh.userData._isDead) continue;
-                        rp.mesh.position.y = Math.max(0, getTerrainHeightAt(rp.mesh.position.x, rp.mesh.position.z));
+                        const gy = Math.max(0, getTerrainHeightAt(rp.mesh.position.x, rp.mesh.position.z));
+                        rp.mesh.position.y += (gy - rp.mesh.position.y) * 0.5;
                     }
-                }
-                if (typeof arenaBoss !== 'undefined' && arenaBoss && arenaBoss.mesh && arenaBoss.mesh.position) {
-                    arenaBoss.mesh.position.y = Math.max(0, getTerrainHeightAt(arenaBoss.mesh.position.x, arenaBoss.mesh.position.z));
                 }
             }
         } catch (e) {}
@@ -14729,6 +14727,7 @@ requestAnimationFrame(tick);
     }
     requestAnimationFrame(singleGroundLockLoop);
 })();
+
 </script>
 </body>
 </html>
