@@ -14663,6 +14663,43 @@ requestAnimationFrame(tick);
         };
     }
 
+    // 2b. Boss'un topallamasını ve donmasını %100 kes:
+    // Misafir ekranında eski 'boss_state' mesajının Boss'u geri ışınlamasını engelle (sadece smooth clean_sync çalışsın).
+    if (typeof window.handleIncomingMpMessage === 'function' && !window._bossStutterKillerWrapped) {
+        const origHandle = window.handleIncomingMpMessage;
+        window._bossStutterKillerWrapped = true;
+        window.handleIncomingMpMessage = function (msg) {
+            if (msg && msg.type === 'boss_state' && typeof isRoomHost !== 'undefined' && !isRoomHost) {
+                return;
+            }
+            // Arkadaşın zıplamasını %100 kes: gelen 'state' paketindeki y değerini her zaman zemine kilitle
+            if (msg && msg.type === 'state' && typeof msg.x === 'number' && typeof msg.z === 'number') {
+                if (typeof getTerrainHeightAt === 'function' && (typeof gameMode === 'undefined' || gameMode !== 'bumper')) {
+                    msg.y = Math.max(0, getTerrainHeightAt(msg.x, msg.z));
+                }
+            }
+            return origHandle.apply(this, arguments);
+        };
+    }
+
+    // 2c. Her karede arkadaş karakterlerinin Y yüksekliğini zemine kilitle (havada zıplamayı tamamen durdur)
+    function lockRemotePlayersToGround() {
+        try {
+            if (typeof remotePlayers !== 'undefined' && remotePlayers &&
+                typeof getTerrainHeightAt === 'function' &&
+                (typeof gameMode === 'undefined' || gameMode !== 'bumper')) {
+                Object.values(remotePlayers).forEach((rp) => {
+                    if (!rp || !rp.mesh || !rp.mesh.position) return;
+                    if (rp.mesh.userData && rp.mesh.userData._isDead) return;
+                    const gY = Math.max(0, getTerrainHeightAt(rp.mesh.position.x, rp.mesh.position.z));
+                    rp.mesh.position.y = gY;
+                });
+            }
+        } catch (e) {}
+        requestAnimationFrame(lockRemotePlayersToGround);
+    }
+    requestAnimationFrame(lockRemotePlayersToGround);
+
     // 3. PeerJS WebRTC bağlantı kuyruğu dolduğunda paket atlayarak donmayı %100 engelle
     if (typeof window.broadcastMpMessage === 'function' && !window._safeBroadcastWrapped) {
         const origBroadcast = window.broadcastMpMessage;
